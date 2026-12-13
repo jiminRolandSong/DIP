@@ -1,51 +1,351 @@
-main {
-  max-width: 1100px;
-}
 nav,
-footer {
+footer,
+.tiles button div,
+.chart-note,
+.legend {
   display: flex;
   align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
 }
-.cards {
+nav {
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  gap: 4px;
+}
+nav button {
+  background: transparent;
+  color: var(--sub);
+  border-color: transparent;
+}
+nav button[aria-pressed="true"] {
+  border-color: transparent;
+}
+.intro p {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.intro p svg {
+  width: 15px;
+}
+.story {
   display: grid;
-  grid-template-columns: 2fr 3fr;
-  gap: 16px;
+  grid-template-columns: minmax(0, 1.98fr) minmax(360px, 1fr);
+  gap: 18px;
+  margin-top: 26px;
 }
-.bars {
+.story section {
+  margin: 0;
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+  grid-column: 1/-1;
+}
+.tiles button {
   display: block;
+  position: relative;
+  padding: 19px 20px;
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+  text-align: left;
+  background: var(--card);
+  color: var(--text);
+  --accent: var(--mint);
+}
+.tiles button:nth-child(2) {
+  --accent: var(--blue);
+}
+.tiles button:nth-child(3) {
+  --accent: var(--purple);
+}
+.tiles button:nth-child(4) {
+  --accent: var(--orange);
+}
+.tiles button:hover,
+.tiles button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background:
+    linear-gradient(
+      115deg,
+      color-mix(in srgb, var(--accent) 9%, transparent),
+      transparent
+    ),
+    var(--card);
+}
+.tiles button div {
+  gap: 8px;
+  color: var(--sub);
+  font-size: 13px;
+}
+.tiles .icon {
+  color: var(--accent);
+}
+.tiles strong {
+  display: block;
+  font-size: 32px;
+  letter-spacing: -1.1px;
+  margin: 7px 0;
+  font-weight: 600;
+}
+.tiles strong span {
+  margin-left: 6px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.tiles em {
+  color: var(--accent);
+  font-size: 12px;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  padding: 2px 6px;
+  font-style: normal;
+  border-radius: 5px;
+}
+.tiles span {
+  font-size: 12px;
+  font-weight: 400;
+}
+.spark {
+  position: absolute;
+  right: 6%;
+  top: 37%;
+  width: 32%;
+  color: var(--accent);
+}
+.legend {
+  gap: 6px;
+  font-size: 12px;
+}
+.legend i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--mint);
+  margin-left: 8px;
+}
+.legend i:last-child {
+  background: var(--orange);
+}
+.graph {
+  display: flex;
+  flex-direction: column;
+}
+.readout,
+.scale span,
+.axis span {
+  font: 12px var(--mono);
+  color: var(--sub);
+}
+.readout {
+  margin: 10px 0 20px;
+}
+.readout b {
+  color: var(--text);
+}
+.chart {
+  display: flex;
+  flex: 1;
+  min-height: 205px;
+  position: relative;
+  margin: 0 12px 0 30px;
+}
+.chart svg {
   width: 100%;
-  margin: 18px 0 8px;
+  height: 100%;
+  position: absolute;
+  overflow: visible;
+  cursor: crosshair;
+  touch-action: pan-y;
 }
-section > .line b {
-  color: #b04915;
-  font-size: 21px;
+.scale,
+.axis {
+  display: flex;
+  justify-content: space-between;
 }
-section > .line span:last-child {
-  color: #a44518;
+.scale {
+  position: absolute;
+  inset: 4% 101% 4% auto;
+  flex-direction: column;
+  align-items: flex-end;
 }
-table {
-  margin: 16px 0;
+.axis {
+  margin: 0 -4px 0 12px;
+}
+.chart-note {
+  border-top: 1px solid var(--border);
+  padding-top: 14px;
+  margin-top: 18px;
+  font-size: 12px;
+  gap: 7px;
+  color: var(--sub);
+}
+.chart-note svg {
+  width: 15px;
+}
+.diagnosis h3 {
+  color: var(--orange);
+  font-size: 19px;
+  letter-spacing: -0.35px;
+  text-transform: none;
+}
+.diagnosis h4 {
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+}
+.diagnosis p {
+  font-size: 14px;
+}
+.diagnosis .explanation {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  padding: 0;
+  margin-top: 5px;
+  background: none;
+}
+.explanation .line {
+  order: 2;
+}
+.explanation details {
+  margin: 0;
+}
+.comparison td:first-child {
+  font-family: inherit;
+}
+.comparison td:last-child {
+  color: var(--mint);
 }
 footer {
   justify-content: space-between;
-  margin: 18px 0;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+  font-size: 13px;
 }
-a {
-  color: #006959;
-  font-weight: 600;
+@media (max-width: 980px) {
+  .story {
+    grid-template-columns: 1fr;
+  }
+  .intro {
+    gap: 16px;
+  }
+  .tiles {
+    gap: 10px;
+  }
+  .tiles button {
+    padding: 13px;
+  }
+  .spark {
+    top: 43%;
+    width: 26%;
+  }
 }
-@media (max-width: 800px) {
-  .cards {
-    display: block;
+@media (max-width: 770px) {
+  .tiles {
+    grid-template-columns: 1fr 1fr;
+  }
+  .spark {
+    width: 31%;
+  }
+  .tiles strong {
+    font-size: 27px;
+  }
+  .story {
+    gap: 12px;
+    margin-top: 16px;
+  }
+}
+@media (max-width: 560px) {
+  nav {
+    width: 100%;
+    gap: 0;
+    padding: 3px;
   }
   nav button {
-    padding: 8px;
+    font-size: 11.5px;
+    padding: 9px 3px;
+    flex: auto;
+    white-space: nowrap;
+  }
+  nav svg {
+    display: none;
+  }
+  .intro p {
+    font-size: 11px;
+  }
+  .tiles button div {
+    font-size: 12px;
+    gap: 5px;
+  }
+  .tiles button {
+    padding: 12px 10px;
+  }
+  .tiles .icon {
+    width: 15px;
+  }
+  .tiles strong {
+    font-size: 25px;
+    margin: 5px 0;
+  }
+  .tiles span,
+  .tiles em {
+    font-size: 10.5px;
+  }
+  .tiles strong span {
+    margin-left: 3px;
+  }
+  .chart {
+    min-height: 158px;
+  }
+  .legend {
+    font-size: 10px;
+    gap: 4px;
+  }
+  .axis span,
+  .scale span {
+    font-size: 10px;
+  }
+  .axis span:nth-child(even) {
+    display: none;
+  }
+  .chart-note {
+    font-size: 10px;
+    gap: 4px;
+  }
+  .spark {
+    width: 26%;
+  }
+  .comparison > table {
     font-size: 12px;
   }
-  th,
-  td {
-    padding: 8px 5px;
+}
+.readout b {
+  margin-left: 12px;
+}
+@media (max-width: 640px) {
+  .chart circle {
+    transform-box: fill-box;
+    transform-origin: center;
+    transform: scaleX(2.2);
+  }
+  .chart circle:not(.selected) {
+    r: 2;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .draw {
+    animation: reveal 0.36s ease-out;
+  }
+  @keyframes reveal {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
   }
 }

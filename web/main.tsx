@@ -1,3 +1,4 @@
+import { Header, Icon } from "./chrome";
 import { createRoot } from "react-dom/client";
 import { useState } from "react";
 import {
@@ -25,7 +26,7 @@ function Health() {
     <section aria-label="Live freshness">
       <div className="line">
         <h2>
-          Collector{" "}
+          <Icon name="db" /> Collector{" "}
           <small className={h.ready ? "ok" : "warn"}>
             {h.ready ? "● Ready" : "● Degraded"}
           </small>
@@ -84,31 +85,35 @@ const series = {
 };
 function Trends({ data, range }: { data: S["Page"]; range: Span }) {
   const [key, pick] = useState<keyof typeof series>("commits_per_s");
+  const [cursor, inspect] = useState<number>();
   const start = Date.parse(range.from),
     end = Date.parse(range.to);
   const rows = data.items,
     peak = Math.max(0, ...rows.map((r) => r[key] ?? 0));
   const latest = rows.find((r) => Date.parse(r.slot_utc) === end);
+  const slot = cursor ?? end;
+  const active = rows.find((r) => Date.parse(r.slot_utc) === slot);
   const points = rows.filter((r) => r[key] != null);
   const x = (r: S["Metric"]) =>
     (1000 * (Date.parse(r.slot_utc) - start)) / (end - start);
   const y = (r: S["Metric"]) => 156 - (145 * r[key]!) / (peak || 1);
-  const path = points
-    .map(
-      (r, i) =>
-        (i &&
-        Date.parse(r.slot_utc) - Date.parse(points[i - 1].slot_utc) === 15000
-          ? "L"
-          : "M") +
-        x(r) +
-        " " +
-        y(r),
+  // Keep each area separate so the fill cannot bridge missing observations.
+  const segments: { first: number; path: string }[] = [];
+  points.forEach((r, i) => {
+    const xy = x(r) + " " + y(r);
+    if (
+      !i ||
+      Date.parse(r.slot_utc) - Date.parse(points[i - 1].slot_utc) !== 15000
     )
-    .join(" ");
+      segments.push({ first: x(r), path: "M" + xy });
+    else segments[segments.length - 1].path += "L" + xy;
+  });
   return (
     <section>
       <div className="line">
-        <h2>Database trends</h2>
+        <h2>
+          <Icon name="pulse" /> Database trends
+        </h2>
         <span>
           {data.available_slots} / {data.expected_slots} transaction slots
         </span>
@@ -122,9 +127,21 @@ function Trends({ data, range }: { data: S["Page"]; range: Span }) {
       </div>
       {points.length ? (
         <>
+          <div className="inspection">
+            {time(new Date(slot).toISOString())} UTC · {series[key]}{" "}
+            <b>{fmt(active?.[key])}</b>
+          </div>
           <div className="plot">
             <span>{fmt(peak)}</span>
             <svg
+              onPointerMove={(e) => {
+                const r = e.currentTarget.getBoundingClientRect();
+                const step = Math.round(
+                  (((e.clientX - r.left) / r.width) * (end - start)) / 15000,
+                );
+                inspect(Math.min(end, start + Math.max(1, step) * 15000));
+              }}
+              onPointerLeave={() => inspect(undefined)}
               role="img"
               aria-label={series[key] + " over time"}
               viewBox="0 0 1000 165"
@@ -134,24 +151,47 @@ function Trends({ data, range }: { data: S["Page"]; range: Span }) {
                 <path
                   key={v}
                   d={`M0 ${v}H1000`}
-                  stroke="#dae4e6"
+                  stroke="var(--grid)"
                   strokeDasharray="4 4"
                 />
               ))}
-              <path
-                d={path}
-                fill="none"
-                stroke="#007968"
-                strokeWidth="2.5"
-                vectorEffect="non-scaling-stroke"
-              />
+              <defs>
+                <linearGradient id="history" x2="0" y2="1">
+                  <stop stopColor="var(--mint)" stopOpacity=".28" />
+                  <stop offset="1" stopColor="var(--mint)" stopOpacity=".01" />
+                </linearGradient>
+              </defs>
+              {segments.map(({ first, path }, i) => {
+                return (
+                  <g key={i}>
+                    <path
+                      d={path + " V156 H" + first + "Z"}
+                      fill="url(#history)"
+                    />
+                    <path
+                      d={path}
+                      fill="none"
+                      stroke="var(--mint)"
+                      strokeWidth="2.5"
+                      vectorEffect="non-scaling-stroke"
+                    />
+                  </g>
+                );
+              })}
+              {active && (
+                <path
+                  d={`M${x(active)} 0V156`}
+                  stroke="var(--text)"
+                  opacity=".4"
+                />
+              )}
               {points.map((r) => (
                 <circle
                   key={r.slot_utc}
                   cx={x(r)}
                   cy={y(r)}
-                  r="3"
-                  fill="#007968"
+                  r={r === active ? 5 : points.length > 75 ? 1 : 3}
+                  fill="var(--mint)"
                 >
                   <title>
                     {time(r.slot_utc)} · {fmt(r[key])}
@@ -228,7 +268,9 @@ function Snapshot({ range }: { range: Span }) {
       <Trends data={metrics} range={range} />
       <div className="lower">
         <section>
-          <h2>Tracked queries</h2>
+          <h2>
+            <Icon name="bars" /> Tracked queries
+          </h2>
           <p>
             Ranked by execution time · {q.excluded_groups} excluded · Δ vs prior
             5 min
@@ -281,7 +323,9 @@ function Snapshot({ range }: { range: Span }) {
         </section>
         <section>
           <div className="line">
-            <h2>Findings</h2>
+            <h2>
+              <Icon name="scan" /> Findings
+            </h2>
             <small>{hits.length}</small>
           </div>
           {hits.map((h) => (
@@ -342,14 +386,7 @@ function App() {
   }
   return (
     <>
-      <header>
-        <div className="line">
-          <b>
-            <i>▂▆▄</i> DIP
-          </b>
-          <span>PostgreSQL　 /　 primary</span>
-        </div>
-      </header>
+      <Header />
       <main>
         <div className="line">
           <h1>Database overview</h1>

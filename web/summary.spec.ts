@@ -71,3 +71,29 @@ for (const scenario of [
     await expect(text).not.toContainText("Lock contention");
   });
 }
+
+test("mobile theme and keyboard sample investigation", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.route("https://demo.invalid/**", (route) =>
+    route.fulfill({
+      path: resolve("dist", new URL(route.request().url()).pathname.slice(1)),
+    }),
+  );
+  await page.goto("https://demo.invalid/index.html");
+  await page.getByRole("button", { name: "Use light theme" }).click();
+  await expect(
+    page.getByRole("button", { name: "Use dark theme" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: /Lock samples/ }).click();
+  const slider = page.getByRole("slider", { name: "Lock samples sample" });
+  await slider.press("ArrowLeft");
+  await slider.press("ArrowLeft");
+  await expect(slider).toHaveAttribute("aria-valuenow", "22");
+  await expect(page.locator(".readout")).toContainText("12:05:30");
+  await expect(page.locator(".readout b")).toHaveText("1 wait");
+  await page.getByRole("button", { name: "Slower calls" }).click();
+  await expect(page.locator(".readout b")).toHaveText("0 waits");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    360,
+  );
+});

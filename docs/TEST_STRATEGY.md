@@ -47,3 +47,13 @@ actual asset delivery. For a non-mocked investigation use the README
 lock scenario. Confirm all four timeline intervals, two attributed waits,
 the rule version, original windows and 25 evidence records. Measure API
 latency separately with the M4 history job. Record limitations in PLANS.md.
+
+## M7 operations acceptance
+
+Test disabled and cloud routes, the stale boundary, initial missing values,
+commit rollback, status-only observations, leak canaries and cardinality.
+Use lab/monitoring.sh on disposable PG18. Require an initial healthy scrape,
+a firing alert with the target stopped but API up, recovery after a usable
+commit, a firing alert with the API stopped and recovery after restart.
+Check all six dashboard queries through the viewer. Repeat the M4 paired
+and history benchmarks outside CI to compare application budgets.

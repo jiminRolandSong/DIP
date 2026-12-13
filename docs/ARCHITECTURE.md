@@ -32,7 +32,7 @@ flowchart LR
 | PostgreSQL repository | Separate instance for isolation, joins and transactional writes. Costs memory compared with SQLite. Measure growth before adding extensions or partitions. |
 | React and TypeScript | Add at M5 for linked selections and charts. Build static assets once, serve through FastAPI. A second toolchain is justified only once the API stabilizes. |
 | Compose, GitHub Actions | Compose for pinned local services and disposable tests. Add CI for synthetic tests once local commands exist. Keep timing benchmarks off shared runners. |
-| Prometheus, Grafana, OpenTelemetry | Defer. Stored observations and health endpoints cover the first investigation. Later export bounded collector health metrics to Prometheus, use Grafana for operations and trace collection stages with OpenTelemetry if timing attribution is needed. Avoid duplicate query storage and high-cardinality labels. |
+| Prometheus, Grafana, OpenTelemetry | M7 adds [local collector monitoring](adr/0006-monitoring.md) with Prometheus and Grafana. Defer tracing until timing attribution needs it. Keep query storage in the repository. |
 
 ## Collection and failure boundaries
 
