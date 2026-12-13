@@ -1,0 +1,365 @@
+{
+  "uid": "dip-collector",
+  "title": "DIP collector",
+  "schemaVersion": 41,
+  "timezone": "utc",
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
+  "refresh": "5s",
+  "editable": false,
+  "panels": [
+    {
+      "id": 1,
+      "title": "Collector alert",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "dip-prom"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max(ALERTS{alertname=\"DIPCollectorUnavailable\",alertstate=\"firing\"}) or vector(0)",
+          "instant": true,
+          "range": false,
+          "legendFormat": "Collector alert",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "dip-prom"
+          }
+        }
+      ],
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "noValue": "No samples",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "green"
+              },
+              {
+                "value": 1,
+                "color": "red"
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Clear"
+                },
+                "1": {
+                  "text": "Firing"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 2,
+      "title": "Scrape available",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "dip-prom"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "up{job=\"dip\"}",
+          "instant": true,
+          "range": false,
+          "legendFormat": "Scrape available",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "dip-prom"
+          }
+        }
+      ],
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "noValue": "No samples",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "red"
+              },
+              {
+                "value": 1,
+                "color": "green"
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Down"
+                },
+                "1": {
+                  "text": "Up"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 3,
+      "title": "Fresh commit",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "dip-prom"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "dip_collector_fresh{job=\"dip\"}",
+          "instant": true,
+          "range": false,
+          "legendFormat": "Fresh commit",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "dip-prom"
+          }
+        }
+      ],
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "noValue": "No samples",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "red"
+              },
+              {
+                "value": 1,
+                "color": "green"
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Stale"
+                },
+                "1": {
+                  "text": "Fresh"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 4,
+      "title": "Failures since process start",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "dip-prom"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "dip_collector_failures_total{job=\"dip\"}",
+          "instant": true,
+          "range": false,
+          "legendFormat": "Failures since process start",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "dip-prom"
+          }
+        }
+      ],
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "noValue": "No samples",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "blue"
+              },
+              {
+                "value": 1,
+                "color": "orange"
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 5,
+      "title": "Time since last commit",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "dip-prom"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 12,
+        "h": 10
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "dip_collector_last_success_age_seconds{job=\"dip\"}",
+          "instant": false,
+          "range": true,
+          "legendFormat": "Time since last commit",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "dip-prom"
+          }
+        }
+      ],
+      "options": {},
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "noValue": "No samples"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 6,
+      "title": "Poll through commit",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "dip-prom"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 5,
+        "w": 12,
+        "h": 10
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "dip_collector_last_success_duration_seconds{job=\"dip\"}",
+          "instant": false,
+          "range": true,
+          "legendFormat": "Poll through commit",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "dip-prom"
+          }
+        }
+      ],
+      "options": {},
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "noValue": "No samples"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 7,
+      "type": "text",
+      "gridPos": {
+        "x": 0,
+        "y": 15,
+        "w": 24,
+        "h": 4
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "**When firing** \u00b7 Check scrape availability first. If up, inspect DIP `/api/v1/health` for the target, repository and last failure. Confirm a fresh commit and a clear alert after recovery. Failure counts reset on process restart."
+      }
+    }
+  ]
+}

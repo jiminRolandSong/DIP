@@ -232,6 +232,7 @@ def test_collector_retry_and_duplicate_guard(monkeypatch):
                 clock[0] += 15
                 worker.cycle(conn, slot + timedelta(seconds=30))
                 assert adapter.probe.call_count == 2
+                assert worker.last_commit is None
             failures = conn.execute(
                 sa.select(sample.c.quality, database_point.c.commits)
                 .outerjoin(database_point)
