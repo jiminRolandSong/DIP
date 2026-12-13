@@ -1,0 +1,51 @@
+main {
+  max-width: 1100px;
+}
+nav,
+footer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.cards {
+  display: grid;
+  grid-template-columns: 2fr 3fr;
+  gap: 16px;
+}
+.bars {
+  display: block;
+  width: 100%;
+  margin: 18px 0 8px;
+}
+section > .line b {
+  color: #b04915;
+  font-size: 21px;
+}
+section > .line span:last-child {
+  color: #a44518;
+}
+table {
+  margin: 16px 0;
+}
+footer {
+  justify-content: space-between;
+  margin: 18px 0;
+}
+a {
+  color: #006959;
+  font-weight: 600;
+}
+@media (max-width: 800px) {
+  .cards {
+    display: block;
+  }
+  nav button {
+    padding: 8px;
+    font-size: 12px;
+  }
+  th,
+  td {
+    padding: 8px 5px;
+  }
+}

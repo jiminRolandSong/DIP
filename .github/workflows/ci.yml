@@ -48,3 +48,20 @@ jobs:
       - run: npm ci --prefix web
       - run: cd web && npx playwright install --with-deps chromium
       - run: bash lab/dashboard.sh
+  public-demo:
+    if: github.event_name == 'push' && github.repository == 'jiminRolandSong/DIP'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions: {}
+    steps:
+      - name: Verify public walkthrough and assets without credentials
+        run: |
+          site=https://jiminrolandsong.github.io/DIP
+          for asset in index.html demo.js demo.css style.css; do
+            curl --fail --silent --show-error --retry 3 --max-time 15 "$site/$asset" -o "$asset"
+            test -s "$asset"
+          done
+          curl -fsS --max-time 15 "$site/" -o root.html
+          cmp root.html index.html
+          grep -Fq 'DIP · Query investigation' index.html
+          grep -Fq 'Volume surge' demo.js

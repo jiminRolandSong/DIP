@@ -4,8 +4,9 @@
   "private": true,
   "scripts": {
     "build": "esbuild main.tsx --bundle --minify --jsx=automatic --outfile=../dip/static/dashboard.js && cp index.html style.css ../dip/static/",
-    "check": "openapi-typescript http://127.0.0.1:8765/api/v1/openapi.json -o api.d.ts && tsc --noEmit --strict --jsx react-jsx --target es2022 --moduleResolution bundler --module esnext main.tsx",
-    "test": "playwright test"
+    "check": "openapi-typescript http://127.0.0.1:8765/api/v1/openapi.json -o api.d.ts && tsc --noEmit --strict --jsx react-jsx --target es2022 --moduleResolution bundler --module esnext main.tsx demo.tsx",
+    "test": "playwright test",
+    "demo": "esbuild demo.tsx --bundle --minify --jsx=automatic --outfile=dist/demo.js && cp demo/index.html demo/demo.css style.css dist/"
   },
   "dependencies": {
     "react": "^19.3.1",

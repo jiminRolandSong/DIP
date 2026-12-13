@@ -60,3 +60,10 @@ the build and the application suppresses these routes under cloud flags.
 The optional M4 review window starts only after the sampler finishes, with
 the ordinary API credentials. The synthetic observer retains the lab statistics
 grant until project cleanup. Never expose the review endpoint publicly.
+
+## M6 public and model boundaries
+
+[ADR 0005](adr/0005-explanations.md) permits only static synthetic examples
+on Pages and user-initiated local wording selection. No hosted inference,
+model download request, additional secrets, public API or database grant.
+Never deploy the private dashboard bundle or measurement artifacts to Pages.

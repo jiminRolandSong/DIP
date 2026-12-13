@@ -3,6 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 npm run build --prefix web
+npm run demo --prefix web
 .venv/bin/python -m uvicorn dip.main:app --lifespan off --host 127.0.0.1 --port 8765 --no-access-log &
 pid=$!
 trap 'kill "$pid" 2>/dev/null || true' EXIT
