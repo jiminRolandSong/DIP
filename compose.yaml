@@ -1,0 +1,79 @@
+x-postgres: &pg
+  image: postgres:16-bookworm@sha256:cd0e9518bda5f2ea667ff84d22795d089720c883f288e215d97ce57437e8ef37
+  entrypoint: [/bin/bash, /bootstrap.sh]
+  healthcheck:
+    test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+    interval: 2s
+    timeout: 3s
+    retries: 30
+
+services:
+  target:
+    <<: *pg
+    command: ["-c", "shared_preload_libraries=pg_stat_statements"]
+    environment:
+      POSTGRES_DB: lab
+      POSTGRES_PASSWORD_FILE: /dev/shm/target_admin
+    volumes:
+      - ./lab/bootstrap.sh:/bootstrap.sh:ro
+      - ./lab/target.sh:/docker-entrypoint-initdb.d/init.sh:ro
+      - target_data:/var/lib/postgresql/data
+    secrets: [target_admin, observer, workload]
+    networks: [source]
+  store:
+    <<: *pg
+    environment:
+      POSTGRES_DB: telemetry
+      POSTGRES_PASSWORD_FILE: /dev/shm/store_admin
+    volumes:
+      - ./lab/bootstrap.sh:/bootstrap.sh:ro
+      - ./lab/store.sh:/docker-entrypoint-initdb.d/init.sh:ro
+      - store_data:/var/lib/postgresql/data
+    secrets: [store_admin, migrator, runtime]
+    networks: [storage]
+  migrate:
+    build: .
+    user: "0"
+    command: ["alembic", "upgrade", "head"]
+    networks: [storage]
+    secrets: [migrator]
+    depends_on:
+      store: {condition: service_healthy}
+  api:
+    build: .
+    user: "0"
+    ports: ["127.0.0.1:${DIP_PORT:-8000}:8000"]
+    networks: [storage, source, default]
+    secrets: [observer, runtime]
+    depends_on:
+      target: {condition: service_healthy}
+      migrate: {condition: service_completed_successfully}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health', timeout=10)"]
+      interval: 5s
+      timeout: 12s
+      retries: 12
+  tests:
+    profiles: [lab]
+    build:
+      context: .
+      target: tests
+    user: "0"
+    networks: [storage, source, default]
+    secrets: [observer, runtime, workload]
+    environment:
+      DIP_LAB: "1"
+    command: ["pytest", "-q"]
+networks:
+  source: {internal: true}
+  storage: {internal: true}
+volumes:
+  target_data:
+  store_data:
+secrets:
+  target_admin: {file: .secrets/target_admin}
+  store_admin: {file: .secrets/store_admin}
+  observer: {file: .secrets/observer}
+  workload: {file: .secrets/workload}
+  runtime: {file: .secrets/runtime}
+  migrator: {file: .secrets/migrator}

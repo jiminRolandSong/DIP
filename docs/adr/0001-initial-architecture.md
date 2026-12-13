@@ -1,6 +1,6 @@
 # ADR 0001 · Local modular monolith with an isolated telemetry store
 
-**Status** — Proposed, awaiting owner approval.
+**Status** — Accepted for M1. See [ADR 0002](0002-cloud.md) for hosting and access changes.
 
 ## Context
 

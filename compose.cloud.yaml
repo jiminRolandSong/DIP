@@ -1,0 +1,10 @@
+x-build: &build
+  build:
+    secrets: [ca]
+services:
+  api: *build
+  migrate: *build
+  tests: *build
+secrets:
+  ca:
+    file: /etc/ssl/certs/ca-certificates.crt

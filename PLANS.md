@@ -1,17 +1,11 @@
 # Execution plan
 
-**State** — Phase 0 in review. Implementation is blocked on owner approval. No stack choices have been ratified.
+**State** — Owner approved Phase 1 only. M1 covers R1, R7 and R8, FastAPI health and connectivity, isolated PostgreSQL 16 lab, adapter, SQLAlchemy target schema, Alembic, Compose, Pytest, Actions and Railway configuration. Codex Cloud is primary development, GitHub is source control. No paid provisioning. Stop before M2.
 
-## Review checklist
+## M1 evidence and decision
 
-- Confirm one developer, one local synthetic database and PostgreSQL 16 as the reference environment.
-- Confirm aggregate-only mode when statement statistics are unavailable and the limits of sampled lock evidence.
-- Confirm the [release gates](docs/ROADMAP.md) and the decision to defer external services and AI until the evidence path works.
+R1, R7, R8. PostgreSQL 16.16 on a disposable cluster with pg_stat_statements preloaded. A separate workload login ran a ten-second sleep. With default visibility the observer saw null state, wait type and query ID for that backend. Granting pg_read_all_stats exposed active state, Timeout and a non-null ID. Revoked the grant. Keep restricted defaults. This verifies visibility only, not lock attribution.
 
-## After approval
+A fresh Compose project migrated to 0001 and reached readiness. All 13 Pytest cases passed. Reapplying the migration was safe and Alembic found no drift. The API distinguished restricted, available, denied and absent statement statistics. Individual target and repository stops returned 503 and restarts restored 200. See [security](docs/SECURITY.md) for grants and [deployment](docs/DEPLOYMENT.md) for remaining cloud gates.
 
-Work serially through M1–M5. Keep one milestone in progress. For each, record the requirement IDs, proposed change, fixture or experiment, measured result, unresolved risks and decision to advance here. Use the roadmap as the single source of acceptance criteria.
-
-Start M1 with a privilege and capability experiment on a disposable target. Measure what the separate observer can see of the workload role before considering any lab-only statistics grant. Preserve only synthetic, credential-free outcomes. Then define adapter records and the first health contract. Stop expansion if the observation boundary fails.
-
-If time is constrained, reduce chart variety and lab convenience features first. Preserve evidence quality checks, isolation, reproduction and a complete investigation through the UI. M6 and M7 require separate prioritization.
+Decision: submit M1 for review. No continuous service has been provisioned. Do not start M2 without approval. Record requirement IDs, fixture, results, unresolved risks and advancement decision for each future milestone against the [roadmap](docs/ROADMAP.md).
