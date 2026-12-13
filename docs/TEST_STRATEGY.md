@@ -1,0 +1,32 @@
+# Test strategy
+
+## Fast feedback
+
+Use Pytest for deterministic tests with a fake clock and typed synthetic snapshots. Run these on every change after implementation begins.
+
+| Layer | Checks |
+|---|---|
+| Adapter contract | Full, aggregate-only, denied and timed-out sources. Verify resource closure, scope and absence of sensitive fields. |
+| Arithmetic | From 100 calls and 800 ms to 130 calls and 1,400 ms in 15 s expect 2 calls/s and 20 ms/call. Combine with 10 calls at 4 ms to get 16 ms/call. Test zero calls, resets, eviction, gaps, skew and group reappearance. |
+| Rules | Boundary values for every threshold, mixed volume and latency, unrelated waits, insufficient calls and truncated coverage. Replay identical input with fixed rule version. |
+| Repository | Migrate empty database, reject duplicate slots, race two writers, interrupt before and after each commit, replay and expire evidence. |
+| HTTP and UI | Validate OpenAPI, time bounds, stable pagination, safe errors and detail links. Browser test selection, keyboard navigation and missing-data states. |
+
+Run integration tests against disposable PostgreSQL 16 instances with and without statement tracking. Force separate target and repository outages. Confirm recovery, stale indicators, failed write probes and [security canaries](SECURITY.md). CI runs fast and integration checks on pull requests, adding frontend type checks, build and browser smoke tests at M5. Run timing-sensitive experiments locally.
+
+## Lab protocol
+
+Pin image digests and record commit, host resources, seed, data size, role profile, settings, cadence, thresholds and UTC event times in a credential-free manifest. Start each scenario from the same synthetic 100,000-order dataset, seed 42. Warm up for one minute, take an initial snapshot, then measure five complete baseline minutes, one intervention minute and two recovery minutes. Align intervention to an evaluation boundary. Run each scenario three times.
+
+- **Control** — One paced client issues the same parameterized row update twice per second. Expect no volume or contention label.
+- **Volume** — Raise the same client to six calls/s without a holder. Expect volume if mean is stable. Record achieved rate and actual mean. An unstable run needs investigation before acceptance.
+- **Contention** — After five seconds hold the hot row in another transaction for 35 seconds, then roll back. Allow the blocked update to finish before the minute ends. Use a 45 s workload statement timeout and a 50 s holder safety timeout. Expect a slowdown with at least two attributed wait observations and a contention hypothesis. Verify no remaining holder and resumed baseline throughput.
+- **Missing evidence** — Replay the contention run with wait identity removed, then with a missing statement sample. Expect no attributed contention in either case and explicit insufficient coverage in the second.
+
+Require expected outcomes in all three valid repetitions. Preserve failed manifests and diagnose variation. Use a fresh baseline before another intervention because the moving comparison window includes the previous incident.
+
+## Budget measurements
+
+On a documented reference host, run five paired 10-minute unpaced four-client trials against the same dataset, alternating collector off/on order. Keep statement tracking enabled in both. Compute median paired throughput loss as 100 × (1 − on/off) per pair, then take the median. Measure p95 poll wall time across enabled runs and report errors separately. Record target and repository resource use.
+
+Populate seven days of synthetic history at the tracked-group cap. Measure table and index sizes, pruning time and p95 per endpoint over 100 warm one-hour requests each for metrics, query ranking and findings with default pagination. Report cold reads separately. Compare with [requirements](REQUIREMENTS.md). No benchmark has run in Phase 0.

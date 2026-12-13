@@ -1,0 +1,101 @@
+# System architecture
+
+Proposed in [ADR 0001](adr/0001-initial-architecture.md). One application owns scheduling, analysis and HTTP. The lab runs separately because it needs write access.
+
+```mermaid
+flowchart LR
+  B[Browser] -->|same origin GET| A
+  subgraph DIP[Single Python process]
+    A[FastAPI and static UI] --> R[Read models]
+    C[Periodic collector] --> P[PostgreSQL adapter]
+    C --> Q[Query analyzer]
+    Q --> D[Diagnostic rules]
+    D --> W[Repository writer]
+    R -. optional later .-> I[Evidence explainer]
+  end
+  P -->|read only| T[(Synthetic PostgreSQL)]
+  L[Lab runner] -->|bounded writes| T
+  W --> S[(Telemetry PostgreSQL)]
+  R --> S
+```
+
+## Stack evaluation
+
+| Choice | Decision and trade-off |
+|---|---|
+| Python, FastAPI, Pytest | Adopt for typed HTTP contracts, OpenAPI and fixture-driven analysis. Use synchronous database calls in a dedicated collector thread and synchronous request handlers with a bounded pool. Avoid blocking the HTTP event loop. |
+| SQLAlchemy Core, psycopg 3, Alembic | Core and migrations for repository constraints and explicit analytical SQL. Use psycopg for fixed PostgreSQL probes. Two access paths keep vendor statistics separate from persistence. |
+| PostgreSQL repository | Separate instance for isolation, joins and transactional writes. Costs memory compared with SQLite. Measure growth before adding extensions or partitions. |
+| React and TypeScript | Add at M5 for linked selections and charts. Build static assets once, serve through FastAPI. A second toolchain is justified only once the API stabilizes. |
+| Compose, GitHub Actions | Compose for pinned local services and disposable tests. Add CI for synthetic tests once local commands exist. Keep timing benchmarks off shared runners. |
+| Prometheus, Grafana, OpenTelemetry | Defer. Stored observations and health endpoints cover the first investigation. Later export bounded collector health metrics to Prometheus, use Grafana for operations and trace collection stages with OpenTelemetry if timing attribution is needed. Avoid duplicate query storage and high-cardinality labels. |
+
+## Collection and failure boundaries
+
+```mermaid
+sequenceDiagram
+  participant C as Collector
+  participant T as Target adapter
+  participant S as Repository
+  participant D as Pure analysis
+  C->>S: Check writer ownership and last sample
+  C->>T: Probe and read bounded snapshot
+  T-->>C: Counters, gauges, quality per family
+  C->>S: Insert unique sample and observations atomically
+  C->>D: Supply comparable intervals and baseline
+  D-->>C: Derived metrics and evidence
+  C->>S: Commit findings and analysis checkpoint
+```
+
+- Run one server worker with one lifespan-managed scheduler. Hold a session advisory lock in the repository on a dedicated connection. A second instance stays passive. On connection loss stop scheduling until ownership is reacquired. Unique slot keys handle ambiguous commits.
+- Schedule on a monotonic clock every 15 s. Skip missed slots, never queue catch-up polls. Bound connection and statement times to 2 s each, cancel a cycle at 10 s. Retry target errors on subsequent ticks with capped exponential backoff up to 60 s. Reprobe on reconnect or capability error.
+- If storage fails, expose degraded readiness and a process-local failure count. Discard uncommitted samples, infer gaps on recovery and retry pending analysis in slot order. No durable queue. See [storage](DATA_MODEL.md).
+- Collect database transaction counters from pg_stat_database for the configured database. From pg_stat_activity count visible active sessions and active Lock waits, excluding the observer backend. Group by visible query identity when possible. Never infer a blocker from a wait alone.
+- Optionally read pg_stat_statements counters for completed top-level statements in the configured workload role and database. Use pg_stat_statements(false) to omit text. Read reset and eviction markers before and after. Use separate short read-only transactions for optional probes so failure preserves core metrics. Order by cumulative execution time, take 101 rows to detect truncation, retain 100. This favors historic heavy queries. Label rankings as tracked coverage and suppress global conclusions on truncation. The limit bounds output, not source scan cost.
+- Statistics are approximate across probes. Capture collection span, target clock and restart time. Flag clock differences over 5 s and suppress time correlation while skewed. Use collector UTC for display and monotonic elapsed time within one process epoch for rates.
+
+PostgreSQL references for [statistics visibility and snapshots](https://www.postgresql.org/docs/16/monitoring-stats.html) and [statement identities, counters and deallocation](https://www.postgresql.org/docs/16/pgstatstatements.html).
+
+## Adapter boundary
+
+A registry selects an adapter from trusted configuration. Each implements three operations.
+
+| Operation | Output |
+|---|---|
+| probe() | Engine version, source identity, visibility scope and supported metric families with reason codes |
+| collect(deadline, capabilities) | Immutable snapshot envelope with typed counters, gauges, opaque group IDs, reset markers, timestamps and per-family quality |
+| close() | Release connections even after cancellation |
+
+Translate driver failures into timeout, denied, unsupported or unavailable. Never return driver objects or SQL to the core. Capabilities include transactions, activity, statement totals and wait attribution independently. An engine lacking query IDs may supply database gauges alone. Only compare metrics with matching semantics and units. A fake adapter must exercise that path before adding another driver.
+
+## Diagnostic method
+
+For each group compare a completed 60 s window with the immediately preceding 300 s. Use four and twenty consecutive valid 15 s intervals respectively at default cadence. Require full coverage, at least 20 calls in each window and positive baseline mean and rate. Apply [delta rules](DATA_MODEL.md) first. Evaluate once per minute aligned to UTC. Initial thresholds are hypotheses.
+
+1. Rank groups by total execution milliseconds. For contribution to change, subtract baseline milliseconds per second from current milliseconds per second. Show negative changes too.
+2. Flag slowdown when weighted mean doubles and rises by at least 10 ms. Flag volume growth when call rate doubles and mean stays within 20% of baseline. Both rate and mean can grow. Report both ratios and avoid a volume-only label in that case.
+3. Add **possible lock contention** only to a slowdown with matching database, role and query ID observed actively waiting on Lock in at least two distinct current samples. Require unambiguous top-level mapping in the controlled workload. Otherwise present database waits separately. Sampled waits can miss short events or reflect unrelated work.
+4. Include rule version, windows, input IDs, values, thresholds, evidence limits, alternative causes and next check. For contention suggest repeating without the holder and comparing the same group. For unexplained slowdown consider data distribution or I/O. No automatic action. Return insufficient evidence with reasons separately from a valid window with no rule matched.
+
+Example with equal call rates of 2/s and means of 8 and 32 ms gives +48 execution ms/s. Two matching wait samples support contention. Zero observed waits leaves the slowdown unexplained.
+
+## HTTP contract
+
+Same-origin JSON under /api/v1. One configured target. All routes GET only. Return UTC RFC 3339 times, unit-bearing field names, opaque IDs and explicit null reasons. Publish OpenAPI and test the TypeScript client against it.
+
+| Path | Contract |
+|---|---|
+| /health | Liveness, readiness, last successes, lag, capability scope and sanitized failures. Return 503 when repository or core sampling is unavailable. |
+| /metrics?from=…&to=… | Ordered database rates, activity and wait gauges with quality and gaps |
+| /queries?from=…&to=… | Ranked group IDs, calls, execution_ms, mean_ms, calls_per_s, coverage and prior-window comparison where available |
+| /queries/{id}?from=…&to=… | Group timeline and sampled waits |
+| /findings?from=…&to=… | Findings by evaluation time, assessment status and abstention reasons |
+| /findings/{id} | Rule, current and baseline summaries, linked sample IDs, alternatives and next check |
+
+Time filters use (from, to] on interval ends, default last hour, maximum 24 h. Compare with the preceding five minutes for query summaries. Findings retain their original windows. Page lists with opaque cursor and limit 50, maximum 100, stable ID tie-break and fixed upper cutoff. Use 422 for invalid inputs, 404 for unknown or expired detail, 503 for storage failure. Error body carries code and request_id. Empty valid ranges return 200 with coverage metadata.
+
+Dashboard opens on freshness and database trends. Selecting a window refreshes rankings and findings together. Selecting a group opens its timeline. Finding detail pins the original windows and shows arithmetic and missing evidence. Display stale and denied states even when older data exists.
+
+## Optional intelligence
+
+A future explainer accepts only a bounded finding summary and permitted evidence IDs. Validate returned references and numeric claims against that summary. On timeout, unsupported claims or unavailable model show the deterministic explanation. No database tools, model-driven ranking or outbound transmission by default.

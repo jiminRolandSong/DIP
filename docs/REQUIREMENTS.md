@@ -1,0 +1,25 @@
+# Requirements
+
+These are proposed acceptance targets. See the [roadmap](ROADMAP.md) for sequencing and [test strategy](TEST_STRATEGY.md) for measurement.
+
+| ID | Observable behavior | Gate |
+|---|---|---|
+| R1 | Probe one configured PostgreSQL 16 database and report capabilities, scope and reasons for missing metrics. No setup writes by the observer. | M1 |
+| R2 | Sample every 15 seconds by default, persist UTC history and distinguish zero, stale, unavailable and partial data. Recover from outages without overlapping polls. | M2 |
+| R3 | Rank comparable statement groups by interval execution time, show calls, rate and weighted mean, and distinguish increased volume from slower calls. | M3 |
+| R4 | Produce reproducible findings with versioned rules, measured evidence, competing explanations and a safe next check. Abstain on inadequate evidence. | M3 |
+| R5 | Reproduce baseline, volume and contention runs in an isolated disposable lab with recorded settings and recovery. | M4 |
+| R6 | Serve documented read-only HTTP resources and a dashboard linking freshness, trends, rankings and finding evidence for the same window. | M5 |
+| R7 | Use synthetic data only, separate credentials and bounded access. Exclude SQL text, literals and secrets throughout. | All |
+| R8 | Keep core analysis engine-neutral. Demonstrate a second capability profile with a fake adapter. | M1, M3 |
+| R9 | Optional AI can explain existing findings with evidence references and deterministic fallback. | M6 |
+
+## Operational budgets
+
+For the [reference workload](TEST_STRATEGY.md), aim for p95 poll duration below 3 seconds, under 5% median throughput loss, and p95 below 500 ms for local one-hour API reads. Keep seven days of history by default. These are lab goals, with no availability guarantee.
+
+A sample becomes stale after 30 seconds without fresh usable data for that metric. Show last success and the latest failure independently. A fresh heartbeat cannot make missing statement evidence current.
+
+## Outside MVP
+
+Multiple users or targets, remote exposure, arbitrary SQL, plan capture, per-call percentiles, host tracing, paging integrations, model inference and another live engine are deferred. Changing the deployment boundary requires a new security review.
