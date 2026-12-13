@@ -1,0 +1,7 @@
+[build]
+builder = "DOCKERFILE"
+dockerfilePath = "Dockerfile.setup"
+
+[deploy]
+restartPolicyType = "NEVER"
+numReplicas = 1

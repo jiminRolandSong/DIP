@@ -1,5 +1,7 @@
 # Railway의 기존 PostgreSQL 18 두 대에 DIP 연결하기
 
+이미 lab, telemetry와 세 역할을 생성했다면 [중간부터 자동 설정](RESUME_KO.md)을 따른다. 아래 신규 설치 명령은 실행하지 않는다.
+
 서비스 이름과 PostgreSQL 내부 DB 이름은 별개다. 볼륨 이름, 마운트 경로, 이미지, PGDATA, POSTGRES_DB는 변경하지 않는다. 이 문서는 관리자용 절차이며 GitHub 병합으로 DB 초기화가 실행되지는 않는다.
 
 | Railway 서비스 | 내부 DB | 계정 | 용도 |

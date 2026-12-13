@@ -6,3 +6,4 @@
 !pyproject.toml
 !uv.lock
 **/__pycache__
+!deploy/resume.py

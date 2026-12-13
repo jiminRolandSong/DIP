@@ -122,3 +122,15 @@ def test_postgres_identity_boundaries():
     assert source_identity(180007, 42) != source_identity(160016, 42)
     with pytest.raises(ProbeError, match="unsupported"):
         source_identity(170000, 42)
+
+
+def test_cloud_rejects_untrusted_ca_input(monkeypatch):
+    from dip.config import ca_file
+
+    monkeypatch.setenv("DIP_CA_PEM", "invalid")
+    monkeypatch.delenv("DIP_CA_FILE", raising=False)
+    with pytest.raises(ValueError, match="Invalid DIP_CA_PEM"):
+        ca_file()
+    monkeypatch.setenv("DIP_CA_FILE", "/unused")
+    with pytest.raises(ValueError, match="Choose only one"):
+        ca_file()

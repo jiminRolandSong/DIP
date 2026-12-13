@@ -1,11 +1,38 @@
 import os
+import ssl
+from functools import lru_cache
 from pathlib import Path
+from tempfile import NamedTemporaryFile
+from typing import IO
 
 from sqlalchemy import URL
 
 
 def _cloud() -> bool:
     return bool(os.getenv("DIP_CLOUD") or os.getenv("RAILWAY_ENVIRONMENT_ID"))
+
+
+@lru_cache(maxsize=1)
+def _bundle(pem: str) -> IO[str]:
+    if "PRIVATE KEY" in pem or "-----BEGIN CERTIFICATE-----" not in pem:
+        raise ValueError("Invalid DIP_CA_PEM")
+    try:
+        ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT).load_verify_locations(cadata=pem)
+    except (ValueError, ssl.SSLError):
+        raise ValueError("Invalid DIP_CA_PEM") from None
+    file = NamedTemporaryFile(mode="w", encoding="ascii")  # noqa: SIM115 - cached until process exit
+    file.write(pem)
+    file.flush()
+    return file
+
+
+def ca_file() -> str:
+    pem = os.getenv("DIP_CA_PEM")
+    if pem:
+        if os.getenv("DIP_CA_FILE"):
+            raise ValueError("Choose only one of DIP_CA_FILE and DIP_CA_PEM")
+        return _bundle(pem).name
+    return os.getenv("DIP_CA_FILE", "")
 
 
 def validate_cloud(*roles: str) -> None:
@@ -29,7 +56,7 @@ def validate_cloud(*roles: str) -> None:
             and 1 <= int(port) <= 65535
         ):
             invalid.add(f"{prefix}_PORT")
-    ca = Path(os.getenv("DIP_CA_FILE", ""))
+    ca = Path(ca_file())
     if not ca.is_file() or not os.access(ca, os.R_OK):
         invalid.add("DIP_CA_FILE")
     if invalid:
@@ -50,7 +77,7 @@ def database(role: str) -> URL:
         raise ValueError("invalid database configuration")
     query = {"connect_timeout": "2"}
     if _cloud():
-        query.update(sslmode="verify-full", sslrootcert=os.environ["DIP_CA_FILE"])
+        query.update(sslmode="verify-full", sslrootcert=ca_file())
     return URL.create(
         "postgresql+psycopg",
         username=role,
