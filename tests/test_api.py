@@ -63,15 +63,52 @@ def test_health(failure, storage, caplog):
     assert adapter.closed
 
 
-def test_cloud_requires_ca(monkeypatch):
+def test_cloud_requires_ca(monkeypatch, tmp_path):
     from dip.config import database
 
     monkeypatch.setenv("DIP_CLOUD", "1")
     monkeypatch.setenv("OBSERVER_PASSWORD", "synthetic-canary")
     monkeypatch.delenv("DIP_CA_FILE", raising=False)
-    with pytest.raises(KeyError):
+    monkeypatch.setenv("TARGET_HOST", "target.internal")
+    with pytest.raises(ValueError, match="DIP_CA_FILE"):
         database("observer")
-    monkeypatch.setenv("DIP_CA_FILE", "/tmp/ca")
+    ca = tmp_path / "ca.pem"
+    ca.touch()
+    monkeypatch.setenv("DIP_CA_FILE", str(ca))
     url = database("observer")
     assert url.query["sslmode"] == "verify-full"
     assert "synthetic-canary" not in str(url)
+
+
+def test_railway_startup_reports_keys_only(monkeypatch):
+    monkeypatch.setenv("RAILWAY_ENVIRONMENT_ID", "fixture")
+    monkeypatch.setenv("STORE_PORT", "synthetic-canary")
+    missing = [
+        "TARGET_HOST",
+        "STORE_HOST",
+        "OBSERVER_PASSWORD",
+        "RUNTIME_PASSWORD",
+        "DIP_CA_FILE",
+    ]
+    for name in missing:
+        monkeypatch.delenv(name, raising=False)
+    with pytest.raises(ValueError) as error, TestClient(create_app()):
+        pytest.fail("Unexpected startup")
+    message = str(error.value)
+    assert all(name in message for name in [*missing, "STORE_PORT"])
+    assert "synthetic-canary" not in message
+    assert "MIGRATOR_PASSWORD" not in message
+
+
+def test_migrator_only_needs_store(monkeypatch, tmp_path):
+    from dip.config import database
+
+    monkeypatch.setenv("RAILWAY_ENVIRONMENT_ID", "fixture")
+    monkeypatch.setenv("STORE_HOST", "store.internal")
+    monkeypatch.setenv("MIGRATOR_PASSWORD", "synthetic-canary")
+    monkeypatch.delenv("OBSERVER_PASSWORD", raising=False)
+    monkeypatch.delenv("RUNTIME_PASSWORD", raising=False)
+    ca = tmp_path / "ca.pem"
+    ca.touch()
+    monkeypatch.setenv("DIP_CA_FILE", str(ca))
+    assert database("migrator").database == "telemetry"
