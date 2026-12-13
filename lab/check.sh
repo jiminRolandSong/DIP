@@ -43,9 +43,27 @@ target_sql "REVOKE EXECUTE ON FUNCTION public.pg_stat_statements(boolean) FROM P
 probe 200 denied
 target_sql "DROP EXTENSION pg_stat_statements"
 probe 200 absent
+# Run these read-only identity checks inside the disposable database containers.
+# Cluster identity distinguishes persisted data from a newly seeded volume.
+volume_state() {
+  docker compose exec -T target psql -XAt -v ON_ERROR_STOP=1 -U postgres -d lab -c "
+    SELECT system_identifier, (SELECT array_agg(id ORDER BY id) FROM synthetic.orders)
+    FROM pg_control_system()"
+  docker compose exec -T store psql -XAt -v ON_ERROR_STOP=1 -U postgres -d telemetry -c "
+    SELECT system_identifier, version_num, 'public.target'::regclass
+    FROM pg_control_system(), alembic_version"
+}
+
+before=$(volume_state)
 for service in target store; do
   docker compose stop "$service"
   if [ "$service" = store ]; then probe 503 repository; else probe 503 target; fi
   docker compose up -d --wait "$service"
   probe 200 absent
+  after=$(volume_state)
+  if [[ "$before" != "$after" ]]; then
+    echo "Database state changed after restarting $service" >&2
+    exit 1
+  fi
+  echo "Verified persistence after restarting $service"
 done
