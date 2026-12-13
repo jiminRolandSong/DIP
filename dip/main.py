@@ -1,20 +1,30 @@
 import logging
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
+from datetime import UTC, datetime
 from threading import BoundedSemaphore
 from uuid import UUID, uuid4
 
-from fastapi import FastAPI, Response
+import sqlalchemy as sa
+from fastapi import FastAPI, Request, Response
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from dip.adapters.base import Adapter, Capabilities, ProbeError, Status
 from dip.adapters.postgres import Postgres
+from dip.collector import Collector
 from dip.config import database
+from dip.history import Freshness, freshness, router
 from dip.repository import ready, repository
 
 
 class Health(BaseModel):
+    freshness: dict[str, Freshness] | None = None
+    failure_count: int = 0
+    last_failure: dict | None = None
+    last_cleanup: datetime | None = None
     request_id: UUID
     ready: bool
     repository: Status
@@ -40,9 +50,15 @@ def create_app(
                 return ready(store)
 
             check = check_store
+            app.state.store = store
+            app.state.collector = Collector(adapter, store)
+            app.state.collector.thread.start()
         try:
             yield
         finally:
+            if store is not None:
+                app.state.collector.stop.set()
+                app.state.collector.thread.join(timeout=12)
             adapter.close()
             if store is not None:
                 store.dispose()
@@ -53,10 +69,20 @@ def create_app(
         redoc_url=None,
         openapi_url="/api/v1/openapi.json",
     )
+    app.include_router(router)
     app.add_middleware(
         TrustedHostMiddleware,
         allowed_hosts=["localhost", "127.0.0.1", "healthcheck.railway.app"],
     )
+
+    @app.exception_handler(RequestValidationError)
+    async def invalid_input(
+        request: Request, exc: RequestValidationError
+    ) -> JSONResponse:
+        return JSONResponse(
+            status_code=422,
+            content={"detail": {"code": "invalid_input", "request_id": str(uuid4())}},
+        )
 
     @app.get("/api/v1/live")
     async def live() -> dict[str, bool]:
@@ -68,12 +94,19 @@ def create_app(
         assert adapter and check
         request_id = uuid4()
         capabilities = None
+        ages = None
+        worker = getattr(app.state, "collector", None)
         source: Status = "unavailable"
         storage: Status = "unavailable"
         if slots.acquire(blocking=False):
             try:
                 if check():
                     storage = "available"
+                    if worker:
+                        try:
+                            ages = freshness(app.state.store, datetime.now(UTC))
+                        except sa.exc.SQLAlchemyError:
+                            storage = "unavailable"
                 try:
                     capabilities = adapter.probe()
                     source = capabilities.transactions
@@ -82,6 +115,8 @@ def create_app(
             finally:
                 slots.release()
         ok = source == storage == "available"
+        if ages and ages["transactions"].stale:
+            ok = False
         if not ok:
             response.status_code = 503
             logging.getLogger(__name__).warning(
@@ -89,6 +124,10 @@ def create_app(
             )
         response.headers["Cache-Control"] = "no-store"
         return Health(
+            freshness=ages,
+            failure_count=worker.failures if worker else 0,
+            last_failure=worker.last_error if worker else None,
+            last_cleanup=worker.last_cleanup if worker else None,
             request_id=request_id,
             ready=ok,
             repository=storage,

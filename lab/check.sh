@@ -38,6 +38,9 @@ PY
 probe 200 restricted
 target_sql "GRANT pg_read_all_stats TO observer"
 probe 200 available
+python3 lab/history.py "$address" full
+docker compose exec -T store psql -XAt -U postgres -d telemetry -v ON_ERROR_STOP=1 -c \
+  "SELECT EXISTS (SELECT FROM group_point)" | grep -qx t
 target_sql "REVOKE pg_read_all_stats FROM observer"
 target_sql "REVOKE EXECUTE ON FUNCTION public.pg_stat_statements(boolean) FROM PUBLIC"
 probe 200 denied
@@ -58,7 +61,19 @@ before=$(volume_state)
 for service in target store; do
   docker compose stop "$service"
   if [ "$service" = store ]; then probe 503 repository; else probe 503 target; fi
+  if [ "$service" = target ]; then
+    python3 lab/history.py "$address" source_down
+  else
+    python3 lab/history.py "$address" storage_down
+    # Span a full UTC slot even if recovery retries inside the current slot.
+    sleep 33
+  fi
   docker compose up -d --wait "$service"
+  if [ "$service" = target ]; then
+    python3 lab/history.py "$address" source_back
+  else
+    python3 lab/history.py "$address" storage_back
+  fi
   probe 200 absent
   after=$(volume_state)
   if [[ "$before" != "$after" ]]; then
@@ -67,3 +82,6 @@ for service in target store; do
   fi
   echo "Verified persistence after restarting $service"
 done
+docker compose restart api
+docker compose up --wait -d --no-deps --no-recreate api
+python3 lab/history.py "$(docker compose port api 8000)" restart

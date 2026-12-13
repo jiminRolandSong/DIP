@@ -30,3 +30,9 @@ Require expected outcomes in all three valid repetitions. Preserve failed manife
 On a documented reference host, run five paired 10-minute unpaced four-client trials against the same dataset, alternating collector off/on order. Keep statement tracking enabled in both. Compute median paired throughput loss as 100 × (1 − on/off) per pair, then take the median. Measure p95 poll wall time across enabled runs and report errors separately. Record target and repository resource use.
 
 Populate seven days of synthetic history at the tracked-group cap. Measure table and index sizes, pruning time and p95 per endpoint over 100 warm one-hour requests each for metrics, query ranking and findings with default pagination. Report cold reads separately. Compare with [requirements](REQUIREMENTS.md). No benchmark has run in Phase 0.
+
+## M2 acceptance run
+
+Start a fresh Compose lab with the restricted observer. Wait for a healthy sample and record its UTC slot S. Leave the same API worker running through S + 600 seconds. Request /api/v1/metrics with from=S minus 15 seconds, to=S plus 585 seconds and limit=50. Verify exactly 40 available slots, all unique with a 15-second separation, and no fabricated activity or wait counts. Confirm one epoch and 40 matching database points in telemetry. The elapsed_ms field measures probe and capture time before persistence. Measure total poll overhead separately in M4.
+
+Run bash lab/check.sh on a separate randomly named Compose project. It exercises failed writes, retention with shared group references, lock exclusion, transaction rollback, capability changes, target failure records, storage gaps, pagination and restart boundaries. The ten-minute observation stays outside shared CI.

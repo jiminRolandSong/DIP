@@ -2,7 +2,7 @@
 
 [ADR 0001](adr/0001-initial-architecture.md) defines the modular monolith. [ADR 0002](adr/0002-cloud.md) selects continuous private Railway hosting independent of the developer laptop. Codex Cloud and GitHub support development and review. Docker Compose isolates local tests. See the [deployment plan](DEPLOYMENT.md).
 
-M1 implements synchronous probes, HTTP and the target registry schema. The diagram includes future milestones. The lab runs separately because it needs write access.
+M2 implements synchronous probes, a lifespan worker, atomic history, bounded retention and metrics reads. The diagram includes future milestones. The lab runs separately because it needs write access.
 
 ```mermaid
 flowchart LR
@@ -60,7 +60,7 @@ PostgreSQL references for [statistics visibility and snapshots](https://www.post
 
 ## Adapter boundary
 
-The application factory injects a typed adapter, defaulting to PostgreSQL. M1 uses probe and close. M2 adds collect.
+The application factory injects a typed adapter, defaulting to PostgreSQL. M2 implements probe, collect and close.
 
 | Operation | Output |
 |---|---|
@@ -89,7 +89,7 @@ Same-origin JSON under /api/v1. One configured target. All routes GET only. Retu
 |---|---|
 | /live | Process liveness without database access |
 | /connectivity | Same live checks as M1 health, including repository schema access |
-| /health | M1 readiness, sanitized target and repository status, request ID and capabilities. 503 on unavailable core transaction statistics, repository or capacity. Restricted optional families preserve readiness. Add sampling freshness and lag in M2. |
+| /health | M1 readiness, sanitized target and repository status, request ID and capabilities. 503 on unavailable core transaction statistics, repository or capacity. Restricted optional families preserve readiness. M2 reports per-family freshness and lag, and rejects stale core data. |
 | /metrics?from=…&to=… | Ordered database rates, activity and wait gauges with quality and gaps |
 | /queries?from=…&to=… | Ranked group IDs, calls, execution_ms, mean_ms, calls_per_s, coverage and prior-window comparison where available |
 | /queries/{id}?from=…&to=… | Group timeline and sampled waits |

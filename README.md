@@ -1,6 +1,6 @@
 # Database Intelligence Platform (DIP)
 
-M1 probes one synthetic PostgreSQL 16 target and checks a separate telemetry database. The API reports visibility limits before collection begins. Polling, findings and the dashboard are future milestones.
+M2 samples a synthetic PostgreSQL 16 target every 15 seconds. A separate telemetry database retains seven days of history. The API distinguishes measured zero, restricted visibility, collection failures and missing intervals. Findings and the dashboard remain future milestones.
 
 ## Run locally or in Codex Cloud
 
@@ -16,6 +16,18 @@ Expect ready=true, both dependencies available and restricted cross-role visibil
 
 The one-shot migrator runs before API startup. Keep .secrets private and together with the corresponding volumes. Generation preserves existing passwords. Compose uses container UID 0 to read host-only secret mounts. The standalone Railway image defaults to UID 10001. Run `docker compose down` to stop and retain data. Only for disposable lab resets, `docker compose down -v` permanently deletes both database volumes.
 
+## Read history
+
+After two consecutive healthy polls, inspect the rates and coverage.
+
+```sh
+curl -fsS 'http://127.0.0.1:8000/api/v1/metrics?limit=50'
+```
+
+Use timezone-aware ISO 8601 `from` and `to` bounds for a UTC slot range (from, to]. The default is one hour and the maximum is 24 hours. Supply `cursor` alone with an optional limit of 1–100 to continue a page. The next cursor keeps the original bounds. Expected and available slot counts cover the entire range. Database rates include monitoring and health-check transactions.
+
+A missing rate has a reason. The first observation after a gap, reset, scope change or restart cannot establish a rate. Active sessions and lock waits are null for restricted observers. A missing target can produce status-only slots. During repository downtime samples are discarded. Health reports last success and staleness by family, process-local failures and last cleanup. An unavailable core probe or core sample older than 30 seconds makes readiness fail. Historical reads still work during target outages.
+
 ## Validate
 
 ```sh
@@ -23,7 +35,7 @@ The one-shot migrator runs before API startup. Keep .secrets private and togethe
 uv sync --locked
 uv run ruff check
 uv run ruff format --check
-uv run pytest -q tests/test_api.py
+uv run pytest -q tests/test_api.py tests/test_history.py
 
 # Full suite including fresh Compose instances, ACLs, migrations and outages
 bash lab/check.sh
@@ -33,9 +45,9 @@ If the home cache is read-only, set UV_CACHE_DIR to a writable directory. The fu
 
 ## Project map
 
-- dip/ contains the FastAPI factory, secret configuration, SQLAlchemy Core model and adapters/ protocol and PostgreSQL implementation.
+- dip/ contains the FastAPI factory, secret configuration, collector, history API, SQLAlchemy Core models and adapters/ protocol and PostgreSQL implementation.
 - migrations/ holds the Alembic environment and revision history.
 - lab/ bootstraps isolated databases and runs integration checks. tests/ holds Pytest contracts and permission tests.
 - .github/workflows/ runs CI. Dockerfile and railway.toml prepare future private hosting.
 
-Read the [vision](docs/PROJECT_VISION.md), [requirements](docs/REQUIREMENTS.md), [architecture](docs/ARCHITECTURE.md), [data model](docs/DATA_MODEL.md), [security](docs/SECURITY.md), [deployment plan](docs/DEPLOYMENT.md), [tests](docs/TEST_STRATEGY.md), [research questions](docs/RESEARCH_QUESTIONS.md), [roadmap](docs/ROADMAP.md) and [execution record](PLANS.md). Follow [AGENTS.md](AGENTS.md). No paid deployment or M2 work is authorized.
+Read the [vision](docs/PROJECT_VISION.md), [requirements](docs/REQUIREMENTS.md), [architecture](docs/ARCHITECTURE.md), [data model](docs/DATA_MODEL.md), [security](docs/SECURITY.md), [deployment plan](docs/DEPLOYMENT.md), [tests](docs/TEST_STRATEGY.md), [research questions](docs/RESEARCH_QUESTIONS.md), [roadmap](docs/ROADMAP.md) and [execution record](PLANS.md). Follow [AGENTS.md](AGENTS.md). No paid deployment or M3 work is authorized.

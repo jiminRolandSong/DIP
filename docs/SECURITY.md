@@ -28,3 +28,9 @@ Use distinct unprivileged logins. Provision separately. Review inherited and PUB
 Observer needs LOGIN, CONNECT on lab, existing PUBLIC statistics view reads and public schema USAGE for extension reads. Keep the standard pg_stat_statements(boolean) execution and info view read for optional probes. No workload schema rights, TEMP, database or schema CREATE, reset function access or predefined monitoring role is needed for restricted operation. Role defaults and adapter transactions both request read-only access. ACL tests explicitly switch to read-write to test independent enforcement. This assumes the reviewed disposable schema and grants. Re-audit all memberships and executable functions after any change.
 
 The disposable test project alone grants pg_read_all_stats temporarily and revokes it before removal. Never grant it to the default development or hosted observer. The migrator owns the target table. Runtime gets only SELECT, INSERT, UPDATE and DELETE on that table. The API receives neither workload nor migration credentials.
+
+## M2 runtime access
+
+Revision 0003 narrows the M1 target grants. Runtime can select and insert registrations and refresh only their capabilities. It cannot change the registered identity or delete a target. History tables allow SELECT and INSERT. Only sample and query_group allow DELETE for retention. Points cascade with their parent. No additional observer privileges are required. The workload OID and numeric statement identity stay inside the repository. The metrics API excludes engine keys, SQL and raw driver exceptions.
+
+Before replacing a source, stop collection and re-register it with a new generation. A database OID mismatch stops sampling. OIDs may be reused across clusters, so operator verification is still required.
