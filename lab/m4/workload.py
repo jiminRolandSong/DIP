@@ -9,6 +9,11 @@ from .common import cli, connect, emit, origin, wait
 UPDATE = """UPDATE synthetic.orders SET digest=md5(repeat(digest,16384)), revisions=revisions+1 WHERE id=%s"""
 
 
+# Only the paced fixture includes a fixed service delay. This holds the
+# per-call cost steady across rates without changing the four-client benchmark.
+PACED_UPDATE = UPDATE.replace(" WHERE", " FROM pg_sleep(0.012) WHERE")
+
+
 def seed() -> None:
     with connect("workload") as c, c.transaction():
         c.execute(
@@ -61,7 +66,7 @@ def paced(mode: str, start: float, offset: int, duration: int) -> None:
                 if time.monotonic() > due:
                     continue
                 wait(due)
-                if c.execute(UPDATE, (1,)).rowcount != 1:
+                if c.execute(PACED_UPDATE, (1,)).rowcount != 1:
                     raise RuntimeError("seed")
                 count += 1
             emit(minute=minute, calls=count)

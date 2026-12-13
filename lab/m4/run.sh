@@ -62,7 +62,10 @@ phase(){
   label=$1
   dc run --no-deps --rm -T workload seed >>"$out/$label.runner"
   start=$(( $(date +%s) + 30 ))
-  if [[ $mode != pair ]]; then start=$(( (start+89)/60*60 )); fi
+  if [[ $mode != pair ]]; then
+    start=${M4_START:-$(( (start+89)/60*60 ))}
+    [[ $start =~ ^[0-9]{10}$ ]] && ((start % 60 == 0)) || exit 2
+  fi
   echo "$start" > "$out/$label.start"
   if [[ $label != off ]]; then
     dc run --no-deps --rm -T sampler "$scenario" "$start" >"$out/$label.polls" &
@@ -70,7 +73,7 @@ phase(){
   fi
   dc run --no-deps --rm -T workload "$scenario" "$start" "${offset}" "${duration}" >>"$out/$label.runner" &
   client=$!
-  while kill -0 "$client" 2>/dev/null; do
+  while [[ $mode == pair ]] && kill -0 "$client" 2>/dev/null; do
     sleep 15
     record "$label"
   done

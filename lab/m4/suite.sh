@@ -21,6 +21,8 @@ monitor=$!
 for pid in "${pairs[@]}"; do wait "$pid"; done
 wait "$monitor"
 bash lab/m4/run.sh history 1
+# Align warmup and teardown so Compose startup cannot disrupt a baseline.
+export M4_START=$(( ($(date +%s)+299)/60*60 ))
 cases=()
 for n in {1..3}; do
   for case in control volume lock; do
@@ -29,7 +31,9 @@ for n in {1..3}; do
     sleep 5
   done
 done
-bash lab/m4/run.sh sweep 1
-for pid in "${cases[@]}"; do wait "$pid"; done
+status=0
+for pid in "${cases[@]}"; do wait "$pid" || status=1; done
+bash lab/m4/run.sh sweep 1 || status=1
 python3 lab/m4/report.py "$root" > "$root/manifest.json"
 echo "Review $root/manifest.json"
+exit "$status"

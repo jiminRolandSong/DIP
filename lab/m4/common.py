@@ -73,7 +73,7 @@ def wait(deadline: float) -> None:
 
 def origin(start: int) -> float:
     delay = start - time.time()
-    if not 0 < delay < 240:
+    if not 0 < delay < 480:
         raise ValueError("invalid start")
     return time.monotonic() + delay
 
