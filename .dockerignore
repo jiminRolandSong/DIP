@@ -7,3 +7,9 @@
 !uv.lock
 **/__pycache__
 !deploy/resume.py
+
+!web/package*.json
+!web/*.tsx
+!web/index.html
+!web/style.css
+dip/static/

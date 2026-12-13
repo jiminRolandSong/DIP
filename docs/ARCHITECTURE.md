@@ -107,3 +107,18 @@ Dashboard opens on freshness and database trends. Selecting a window refreshes r
 A future explainer accepts only a bounded finding summary and permitted evidence IDs. Validate returned references and numeric claims against that summary. On timeout, unsupported claims or unavailable model show the deterministic explanation. No database tools, model-driven ranking or outbound transmission by default.
 
 [ADR 0004](adr/0004-analysis.md) defines M3 recovery and evidence. Query and finding routes use one repeatable-read snapshot per request. Pagination fixes the upper time bound and orders by execution time then group UUID, or newest assessment then UUID. Recovered assessments can appear between requests.
+
+## M5 local dashboard
+
+The local Docker build bundles React and TypeScript with esbuild. FastAPI serves
+three exact same-origin files. Node is build-only. CI regenerates types against
+the running OpenAPI document. No new runtime service, database grants,
+migration or cloud routes are required.
+
+Live health is independent of the frozen historical selection. The client
+rounds the latest window down to a 15-second slot after a five-second grace
+period. A lab link may pin the one-minute view with an end epoch in seconds.
+Use a synchronized client clock. Requests share explicit UTC bounds and
+follow server cursors alone, up to four pages per resource. Changing windows
+aborts old reads. Separate requests can see different recovery commits.
+Finding evidence always uses the stored original windows.

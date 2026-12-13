@@ -1,6 +1,6 @@
 # Execution plan
 
-**State** — M4 approved. Run the isolated seed-42 control, volume, lock and missing-evidence protocol, five paired overhead trials and a seven-day read fixture. Keep hosted services untouched and stop before M5.
+**State** — M5 approved. Deliver the local R6 dashboard, browser coverage and investigation guide. Keep Railway unchanged and stop before M6.
 
 ## M1 evidence and decision
 
@@ -43,3 +43,22 @@ Three repetitions per scenario reproduced the expected decisions with
 complete recovery. Keep the current thresholds and cadence pending further
 coverage measurements. Short holds and late groups can escape observation.
 No migration or hosted change is needed. Stop for review before M5.
+
+## M5 local review
+
+R6 links the frozen UTC snapshot to ranked queries, group timelines and
+stored finding evidence. Health refreshes independently. R7 keeps static
+assets local and the opt-in investigation within the disposable M4 profile.
+See README for fresh setup and reproduction. No hosted change or schema
+migration. Hold at M5 for owner review.
+
+On 2026-12-13 in Codex Cloud, the PostgreSQL 18.7 history fixture populated
+4,032,000 synthetic points alongside a separate paced lab. First / warm p95
+milliseconds for 100 warm default-page loopback requests per one-hour range
+were 143.064 / 113.913 (metrics), 109.882 / 213.792 (queries), and
+7.958 / 4.742 (findings). Removing 240 slots took 215.379 ms. A repository
+EXPLAIN of the one-hour sample and group-point join selected group_point_pkey
+and target_alias_key. No index changes justified by the 500 ms budget.
+These figures exclude subsequent cursor pages and browser rendering.
+The seven-day fixture contains no-match assessments. Exercise evidence
+separately using the bounded lock scenario.

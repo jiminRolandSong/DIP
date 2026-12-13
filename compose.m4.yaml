@@ -17,6 +17,9 @@ services:
     command: ["-c", "shared_preload_libraries=pg_stat_statements", "-c", "cluster_name=${COMPOSE_PROJECT_NAME}"]
   store:
     command: ["-c", "cluster_name=${COMPOSE_PROJECT_NAME}"]
+  api:
+    image: dip-m4-local
+    pull_policy: never
   workload:
     <<: *job
     networks: [source]

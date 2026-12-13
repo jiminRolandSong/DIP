@@ -36,3 +36,14 @@ Populate seven days of synthetic history at the tracked-group cap. Measure table
 Start a fresh Compose lab with the restricted observer. Wait for a healthy sample and record its UTC slot S. Leave the same API worker running through S + 600 seconds. Request /api/v1/metrics with from=S minus 15 seconds, to=S plus 585 seconds and limit=50. Verify exactly 40 available slots, all unique with a 15-second separation, and no fabricated activity or wait counts. Confirm one epoch and 40 matching database points in telemetry. The elapsed_ms field measures probe and capture time before persistence. Measure total poll overhead separately in M4.
 
 Run bash lab/check.sh on a separate randomly named Compose project. It exercises failed writes, retention with shared group references, lock exclusion, transaction rollback, capability changes, target failure records, storage gaps, pagination and restart boundaries. The ten-minute observation stays outside shared CI.
+
+## M5 checks
+
+Run the README frontend checks for strict generated-schema type checking
+and Chromium tests covering keyboard drill-down, fixed-window selection,
+pagination, missing observations, 503 freshness, mobile restricted access
+and suppression of response canaries. The Compose matrix also verifies
+actual asset delivery. For a non-mocked investigation use the README
+lock scenario. Confirm all four timeline intervals, two attributed waits,
+the rule version, original windows and 25 evidence records. Measure API
+latency separately with the M4 history job. Record limitations in PLANS.md.
