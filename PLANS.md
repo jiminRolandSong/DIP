@@ -1,6 +1,6 @@
 # Execution plan
 
-**State** — M3 approved. Deliver pure interval math and versioned rules, atomic replay and retention, bounded query and finding APIs, synthetic fixtures and dual-version CI. Stop before M4. No hosted changes.
+**State** — M4 approved. Run the isolated seed-42 control, volume, lock and missing-evidence protocol, five paired overhead trials and a seven-day read fixture. Keep hosted services untouched and stop before M5.
 
 ## M1 evidence and decision
 
