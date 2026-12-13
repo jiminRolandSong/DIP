@@ -4,7 +4,7 @@ These are proposed acceptance targets. See the [roadmap](ROADMAP.md) for sequenc
 
 | ID | Observable behavior | Gate |
 |---|---|---|
-| R1 | Probe one configured PostgreSQL 16 database and report capabilities, scope and reasons for missing metrics. No setup writes by the observer. | M1 |
+| R1 | Probe one configured PostgreSQL 16 or 18 database and report capabilities, scope and reasons for missing metrics. No setup writes by the observer. | M1 |
 | R2 | Sample every 15 seconds by default, persist UTC history and distinguish zero, stale, unavailable and partial data. Recover from outages without overlapping polls. | M2 |
 | R3 | Rank comparable statement groups by interval execution time, show calls, rate and weighted mean, and distinguish increased volume from slower calls. | M3 |
 | R4 | Produce reproducible findings with versioned rules, measured evidence, competing explanations and a safe next check. Abstain on inadequate evidence. | M3 |

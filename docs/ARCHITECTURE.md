@@ -21,6 +21,8 @@ flowchart LR
   R --> S
 ```
 
+[ADR 0003](adr/0003-postgresql18.md) extends the adapter and isolated lab to PostgreSQL 18.
+
 ## Stack evaluation
 
 | Choice | Decision and trade-off |

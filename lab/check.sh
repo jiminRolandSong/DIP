@@ -2,9 +2,25 @@
 # Use a fresh project. No admin secrets enter API or test containers.
 set -euo pipefail
 export COMPOSE_PROJECT_NAME="dip-check-$(openssl rand -hex 8)" DIP_PORT=0
+case "${PG_MAJOR:-16}" in
+  16) ;;
+  18) export COMPOSE_FILE="${COMPOSE_FILE:-compose.yaml}:compose.pg18.yaml" ;;
+  *) echo "Expected PG_MAJOR 16 or 18" >&2; exit 1 ;;
+esac
 sh lab/secrets.sh
 trap 'docker compose --profile lab down --volumes' EXIT
 docker compose up --build --wait -d
+for service in target store; do
+  version=$(docker compose exec -T "$service" psql -XAt -U postgres -d postgres -c 'SHOW server_version_num')
+  [[ $((version / 10000)) == "${PG_MAJOR:-16}" ]]
+  echo "Verified $service server_version_num $version"
+  # A second run must stop before touching any role or password.
+  if result=$(docker compose exec -T "$service" psql -X -U postgres -d postgres -f "/deploy/$service.sql" </dev/null 2>&1); then
+    echo "Unexpected bootstrap success" >&2
+    exit 1
+  fi
+  [[ "$result" == *"Expected a fresh dedicated"* ]]
+done
 docker compose run --rm --build tests
 docker compose run --rm --no-deps migrate alembic upgrade head
 docker compose run --rm --no-deps migrate alembic check

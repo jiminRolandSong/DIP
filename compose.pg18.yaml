@@ -1,0 +1,19 @@
+x-pg18: &pg18 postgres:18-bookworm@sha256:e742a2668255221388004f3a42b6150a2103f5054ab3a4a93ae9e4f01e551c35
+services:
+  target:
+    image: *pg18
+    volumes: !override
+      - ./deploy:/deploy:ro
+      - ./lab/bootstrap.sh:/bootstrap.sh:ro
+      - ./lab/target.sh:/docker-entrypoint-initdb.d/init.sh:ro
+      - target18_data:/var/lib/postgresql
+  store:
+    image: *pg18
+    volumes: !override
+      - ./deploy:/deploy:ro
+      - ./lab/bootstrap.sh:/bootstrap.sh:ro
+      - ./lab/store.sh:/docker-entrypoint-initdb.d/init.sh:ro
+      - store18_data:/var/lib/postgresql
+volumes:
+  target18_data:
+  store18_data:

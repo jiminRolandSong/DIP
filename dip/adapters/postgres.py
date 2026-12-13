@@ -19,6 +19,16 @@ def reason(error: psycopg.Error) -> Status:
     return "unavailable"
 
 
+def source_identity(version: int, oid: int) -> str:
+    """Preserve M2 registrations and separate incompatible query ID generations."""
+    major = version // 10000
+    if major == 16:
+        return str(oid)
+    if major == 18:
+        return f"18:{oid}"
+    raise ProbeError("unsupported")
+
+
 class Postgres:
     def __init__(self, url: URL):
         self.url = url
@@ -50,9 +60,10 @@ class Postgres:
                            current_setting('track_counts') = 'on'
                     FROM pg_catalog.pg_stat_database d WHERE datname=current_database()
                 """).fetchone()
-                if not row or conn.info.server_version // 10000 != 16:
+                if not row:
                     raise ProbeError("unsupported")
                 oid, full, ids, installed, activity, counts = row
+                identity = source_identity(conn.info.server_version, oid)
                 if not counts:
                     raise ProbeError("unsupported")
                 conn.execute(
@@ -65,7 +76,7 @@ class Postgres:
                 return Capabilities(
                     engine="postgresql",
                     version=conn.info.server_version,
-                    source_id=str(oid),
+                    source_id=identity,
                     scope="database" if full else "observer",
                     transactions="available",
                     activity=activity_status,
@@ -104,6 +115,12 @@ class Postgres:
             with self.connect() as conn:
                 conn.execute("SET TRANSACTION READ ONLY")
                 self._budget(conn, deadline)
+                oid = int(capabilities.source_id.split(":")[-1])
+                if (
+                    source_identity(conn.info.server_version, oid)
+                    != capabilities.source_id
+                ):
+                    raise ProbeError("unsupported")
                 row = conn.execute(
                     """
                     SELECT clock_timestamp(), pg_postmaster_start_time(), stats_reset,
@@ -111,7 +128,7 @@ class Postgres:
                     FROM pg_catalog.pg_stat_database
                     WHERE datname=current_database() AND datid=%s
                 """,
-                    (int(capabilities.source_id),),
+                    (oid,),
                 ).fetchone()
                 if row is None:
                     raise ProbeError("unavailable")
@@ -157,7 +174,7 @@ class Postgres:
                               AND queryid IS NOT NULL
                             ORDER BY total_exec_time DESC, queryid LIMIT 101
                         """,
-                            (int(capabilities.source_id),),
+                            (oid,),
                         ).fetchall()
                         self._budget(conn, deadline)
                         if not before or before != conn.execute(marker).fetchone():

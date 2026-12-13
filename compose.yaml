@@ -12,9 +12,9 @@ services:
     <<: *pg
     command: ["-c", "shared_preload_libraries=pg_stat_statements"]
     environment:
-      POSTGRES_DB: lab
       POSTGRES_PASSWORD_FILE: /dev/shm/target_admin
     volumes:
+      - ./deploy:/deploy:ro
       - ./lab/bootstrap.sh:/bootstrap.sh:ro
       - ./lab/target.sh:/docker-entrypoint-initdb.d/init.sh:ro
       - target_data:/var/lib/postgresql/data
@@ -23,9 +23,9 @@ services:
   store:
     <<: *pg
     environment:
-      POSTGRES_DB: telemetry
       POSTGRES_PASSWORD_FILE: /dev/shm/store_admin
     volumes:
+      - ./deploy:/deploy:ro
       - ./lab/bootstrap.sh:/bootstrap.sh:ro
       - ./lab/store.sh:/docker-entrypoint-initdb.d/init.sh:ro
       - store_data:/var/lib/postgresql/data

@@ -112,3 +112,13 @@ def test_migrator_only_needs_store(monkeypatch, tmp_path):
     ca.touch()
     monkeypatch.setenv("DIP_CA_FILE", str(ca))
     assert database("migrator").database == "telemetry"
+
+
+def test_postgres_identity_boundaries():
+    from dip.adapters.postgres import source_identity
+
+    assert source_identity(160016, 42) == "42"
+    assert source_identity(180007, 42) == source_identity(180001, 42)
+    assert source_identity(180007, 42) != source_identity(160016, 42)
+    with pytest.raises(ProbeError, match="unsupported"):
+        source_identity(170000, 42)
