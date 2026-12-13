@@ -1,4 +1,5 @@
 import logging
+import os
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
@@ -17,6 +18,7 @@ from dip.adapters.postgres import Postgres
 from dip.collector import Collector
 from dip.config import database, validate_cloud
 from dip.history import Freshness, freshness, router
+from dip.insights import router as insights
 from dip.repository import ready, repository
 
 
@@ -42,6 +44,17 @@ def create_app(
         nonlocal adapter, check
         store = None
         if adapter is None and check is None:
+            if any(
+                os.getenv(k)
+                for k in (
+                    "TARGET_ADMIN_PASSWORD",
+                    "STORE_ADMIN_PASSWORD",
+                    "MIGRATOR_PASSWORD",
+                )
+            ):
+                raise ValueError(
+                    "Operator credentials detected in API image. Verify Dockerfile.setup and service variables."
+                )
             validate_cloud("observer", "runtime")
         if adapter is None:
             adapter = Postgres(database("observer"))
@@ -72,6 +85,7 @@ def create_app(
         openapi_url="/api/v1/openapi.json",
     )
     app.include_router(router)
+    app.include_router(insights)
     app.add_middleware(
         TrustedHostMiddleware,
         allowed_hosts=["localhost", "127.0.0.1", "healthcheck.railway.app"],

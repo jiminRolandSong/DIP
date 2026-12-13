@@ -10,7 +10,15 @@ import sqlalchemy as sa
 from sqlalchemy.dialects.postgresql import insert
 
 from dip.adapters.base import Adapter, Capabilities, ProbeError, Snapshot
-from dip.repository import database_point, group_point, query_group, sample, target
+from dip.evaluations import checkpoint
+from dip.repository import (
+    assessment,
+    database_point,
+    group_point,
+    query_group,
+    sample,
+    target,
+)
 
 CADENCE = 15
 LOCK = 137022
@@ -22,6 +30,18 @@ def slot_for(now: datetime) -> datetime:
 
 
 def prune(conn: sa.Connection, now: datetime) -> int:
+    oldest = (
+        sa.select(assessment.c.id)
+        .where(assessment.c.start_at < now - timedelta(days=7))
+        .order_by(assessment.c.end_at)
+        .limit(1000)
+    )
+    if (
+        conn.execute(assessment.delete().where(assessment.c.id.in_(oldest))).rowcount
+        == 1000
+    ):
+        # Finish expiring dependent reports before deleting any referenced slots.
+        return 1000
     expired = (
         sa.select(sample.c.id)
         .where(sample.c.slot_utc < now - timedelta(days=7))
@@ -102,7 +122,7 @@ def persist(
             restart=point.restart if point else None,
             eviction_count=point.eviction_count if point else None,
             statement_reset=point.statement_reset if point else None,
-            analysis_state="pending" if point else "unavailable",
+            analysis_state="pending" if not slot.second else "skipped",
         )
     )
     if not point:
@@ -193,6 +213,15 @@ class Collector:
                 persist(
                     conn, registration, slot, self.epoch, started, caps, point, status
                 )
+        if registration and not self.stop.is_set():
+            # Drain a bounded backlog without coupling the poll commit to analysis.
+            for _ in range(4):
+                with conn.begin():
+                    if (
+                        not checkpoint(conn, registration.id)
+                        or monotonic() - started > 11
+                    ):
+                        break
         if monotonic() >= self.cleanup_due:
             with conn.begin():
                 count = prune(conn, datetime.now(UTC))

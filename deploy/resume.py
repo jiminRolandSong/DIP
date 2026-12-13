@@ -45,8 +45,12 @@ def inspect_cluster(conn: psycopg.Connection, db: str, roles: list[str]) -> list
     require(
         not conn.execute(
             """
-        SELECT 1 FROM pg_roles WHERE rolname !~ '^pg_' AND rolname <> 'postgres'
+        SELECT 1 FROM pg_roles r WHERE rolname !~ '^pg_' AND rolname <> 'postgres'
         AND NOT (rolname = ANY(%s))
+        AND NOT (current_database()='lab' AND rolname='workload'
+            AND NOT (rolcanlogin OR rolsuper OR rolcreatedb OR rolcreaterole OR rolreplication OR rolbypassrls)
+            AND NOT EXISTS (SELECT FROM pg_auth_members WHERE member=r.oid OR roleid=r.oid)
+            AND NOT EXISTS (SELECT FROM pg_database WHERE datdba=r.oid))
     """,
             (roles,),
         ).fetchone(),

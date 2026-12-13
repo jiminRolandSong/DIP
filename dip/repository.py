@@ -31,6 +31,7 @@ def ready(engine: sa.Engine) -> bool:
     try:
         with engine.connect() as conn:
             conn.execute(sa.select(target).limit(0))
+            conn.execute(sa.select(assessment.c.id).limit(0))
             return True
     except sa.exc.SQLAlchemyError:
         return False
@@ -95,4 +96,54 @@ group_point = sa.Table(
     C("total_exec_ms", sa.Float, nullable=False),
     C("lock_wait_count", sa.Integer),
     sa.Index("ix_point_group", "group_id", "sample_id"),
+)
+
+assessment = sa.Table(
+    "assessment",
+    metadata,
+    C("id", sa.Uuid, primary_key=True),
+    C("end_sample_id", sa.Uuid, sa.ForeignKey("sample.id"), nullable=False),
+    C("rule_version", sa.String(16), nullable=False),
+    C("start_at", timestamp, nullable=False),
+    C("end_at", timestamp, nullable=False, index=True),
+    C("result", JSONB, nullable=False),
+    sa.UniqueConstraint("end_sample_id", "rule_version"),
+)
+finding = sa.Table(
+    "finding",
+    metadata,
+    C("id", sa.Uuid, primary_key=True),
+    C(
+        "assessment_id",
+        sa.Uuid,
+        sa.ForeignKey("assessment.id", ondelete="CASCADE"),
+        nullable=False,
+    ),
+    C("group_id", sa.Uuid, sa.ForeignKey("query_group.id"), nullable=False),
+    C("rule_code", sa.String(48), nullable=False),
+    C("details", JSONB, nullable=False),
+    sa.UniqueConstraint("assessment_id", "group_id", "rule_code"),
+)
+evidence = sa.Table(
+    "evidence",
+    metadata,
+    C(
+        "finding_id",
+        sa.Uuid,
+        sa.ForeignKey("finding.id", ondelete="CASCADE"),
+        primary_key=True,
+    ),
+    C("sample_id", sa.Uuid, primary_key=True),
+    C("group_id", sa.Uuid, nullable=False),
+    C("metric", sa.String(24), primary_key=True),
+    C("window", sa.String(16), nullable=False),
+    sa.ForeignKeyConstraint(
+        ["sample_id", "group_id"], ["group_point.sample_id", "group_point.group_id"]
+    ),
+    sa.Index("ix_evidence_point", "sample_id", "group_id"),
+)
+sa.Index(
+    "ix_pending",
+    sample.c.slot_utc,
+    postgresql_where=sa.text("analysis_state='pending'"),
 )
