@@ -4,8 +4,8 @@ Proceed in order, one developer and one vertical slice at a time. [Test protocol
 
 | Milestone | Deliverable | Pass when |
 |---|---|---|
-| M0 · Review | Design package | Twelve requested documents exist, local links resolve and the owner explicitly approves the scope. Approval pending. |
-| M1 · Safe connection | R1, R8. Local Compose lab, repository migrations, probe and health endpoint | A clean setup reaches health. Observer write and DDL attempts fail. Extension present, absent and restricted profiles have distinct capability results. Fake adapter requires no core changes. Record the minimum lab grants. |
+| M0 · Review | Design package | Twelve requested documents exist, local links resolve and the owner explicitly approves the scope. Approved for M1. |
+| M1 · Safe connection | R1, R8. Compose lab, Actions CI, Railway image and deployment plan, repository migrations, probe and health endpoint | A clean setup reaches health. Observer write and DDL attempts fail. Extension present, absent and restricted profiles have distinct capability results. Fake adapter requires no core changes. Record the minimum lab grants. |
 | M2 · Reliable history | R2. Poller, persistence and metric reads | Ten minutes at default cadence produce 40 unique healthy slots in a controlled run. Duplicate writer, timeout, restart and outage tests show no overlap, false zeros or duplicate samples. Retention preserves evidence integrity. |
 | M3 · Explainable analysis | R3, R4, R8. Ranking, rules and finding API | Hand-calculated fixtures match rates and weighted means. Slowdown, volume, lock and abstention cases pass. Crash replay produces identical findings once. Every evidence reference resolves. |
 | M4 · Reproducible experiments | R5. Bounded lab runner and measurement report | Three seeded repetitions meet the scenario checks. Wrong destinations fail closed. Recovery leaves no holder. Publish overhead, latency and storage measurements and meet R2 collection budgets from requirements. |
@@ -14,3 +14,5 @@ Proceed in order, one developer and one vertical slice at a time. [Test protocol
 | M7 · Optional expansion | One additional adapter or operations integration selected by evidence | For another engine, pass adapter contracts and replay comparable fixtures unchanged. For operations, demonstrate one actionable collector alert, bounded label counts and unchanged MVP budgets. |
 
 M5 is the release boundary. M6 and M7 are independent. Revisit failed budgets with measured evidence and document any approved target changes before declaring a pass.
+
+Continuous hosting is a separate operational gate under [ADR 0002](adr/0002-cloud.md). M1 prepares configuration only. Before activating Railway, obtain cost approval and complete the [private deployment checks](DEPLOYMENT.md), including operation with the laptop offline.

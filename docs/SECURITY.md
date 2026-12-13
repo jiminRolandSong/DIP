@@ -1,6 +1,6 @@
 # Security boundary
 
-The supported environment is a trusted single-user workstation with disposable synthetic data. A local process or user with host access may read telemetry. No remote or shared-host deployment is approved.
+M1 supports trusted single-user Compose in Codex Cloud or locally with disposable synthetic data. Host and Docker administrators can read secrets. Future continuous private Railway operation requires the [deployment gates](DEPLOYMENT.md). No public access is authorized. Require verified TLS, private networks, per-service secret rotation, audited access, encrypted backups and tested recovery before hosting. Review authentication and authorization before any remote user traffic.
 
 ## Identity and access
 
@@ -22,3 +22,9 @@ Use distinct unprivileged logins. Provision separately. Review inherited and PUB
 - Use allowlisted fields at collection and serialization. Exclude query text, plans, parameters, user names, client addresses and raw exceptions. Log safe error codes, durations and correlation IDs. Treat opaque IDs as potentially linkable. Apply the [retention policy](DATA_MODEL.md).
 - Lab writes require a dedicated Compose lab profile, fixed destination, matching disposable database marker and lab role. Fail closed before any write on mismatch. Cap clients and timeouts, always roll back the holder and close sessions. Never use an observer connection for simulation.
 - Test with synthetic canaries in credentials and SQL. Inspect logs, stored fields, errors and API responses for leaks. On exposure stop collection, revoke credentials, remove affected local artifacts and repeat the canary test before resuming. No external model calls in MVP.
+
+## M1 grant baseline
+
+Observer needs LOGIN, CONNECT on lab, existing PUBLIC statistics view reads and public schema USAGE for extension reads. Keep the standard pg_stat_statements(boolean) execution and info view read for optional probes. No workload schema rights, TEMP, database or schema CREATE, reset function access or predefined monitoring role is needed for restricted operation. Role defaults and adapter transactions both request read-only access. ACL tests explicitly switch to read-write to test independent enforcement. This assumes the reviewed disposable schema and grants. Re-audit all memberships and executable functions after any change.
+
+The disposable test project alone grants pg_read_all_stats temporarily and revokes it before removal. Never grant it to the default development or hosted observer. The migrator owns the target table. Runtime gets only SELECT, INSERT, UPDATE and DELETE on that table. The API receives neither workload nor migration credentials.

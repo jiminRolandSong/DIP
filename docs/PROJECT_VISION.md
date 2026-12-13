@@ -14,4 +14,4 @@ A second developer can reproduce that comparison from a seed and run manifest, i
 
 ## Boundaries
 
-Local experiments only. No production connections, customer data, automated tuning, query replay from logs, fleet management or claims of proving causality. Distributed-systems concerns enter through independent failure of source and repository, partial observations, clock skew and retries. A distributed deployment is outside the first release.
+Synthetic experiments in Compose, eventually on private Railway infrastructure. No production connections, customer data, automated tuning, query replay from logs, fleet management or claims of proving causality. Distributed-systems concerns enter through independent failure of source and repository, partial observations, clock skew and retries. A distributed deployment is outside the first release.

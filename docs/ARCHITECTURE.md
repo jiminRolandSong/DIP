@@ -1,6 +1,8 @@
 # System architecture
 
-Proposed in [ADR 0001](adr/0001-initial-architecture.md). One application owns scheduling, analysis and HTTP. The lab runs separately because it needs write access.
+[ADR 0001](adr/0001-initial-architecture.md) defines the modular monolith. [ADR 0002](adr/0002-cloud.md) selects continuous private Railway hosting independent of the developer laptop. Codex Cloud and GitHub support development and review. Docker Compose isolates local tests. See the [deployment plan](DEPLOYMENT.md).
+
+M1 implements synchronous probes, HTTP and the target registry schema. The diagram includes future milestones. The lab runs separately because it needs write access.
 
 ```mermaid
 flowchart LR
@@ -58,7 +60,7 @@ PostgreSQL references for [statistics visibility and snapshots](https://www.post
 
 ## Adapter boundary
 
-A registry selects an adapter from trusted configuration. Each implements three operations.
+The application factory injects a typed adapter, defaulting to PostgreSQL. M1 uses probe and close. M2 adds collect.
 
 | Operation | Output |
 |---|---|
@@ -81,11 +83,13 @@ Example with equal call rates of 2/s and means of 8 and 32 ms gives +48 executio
 
 ## HTTP contract
 
-Same-origin JSON under /api/v1. One configured target. All routes GET only. Return UTC RFC 3339 times, unit-bearing field names, opaque IDs and explicit null reasons. Publish OpenAPI and test the TypeScript client against it.
+Same-origin JSON under /api/v1. One configured target. All routes GET only. Return UTC RFC 3339 times, unit-bearing field names, opaque IDs and explicit null reasons. Publish OpenAPI at /api/v1/openapi.json and eventually test the TypeScript client against it.
 
 | Path | Contract |
 |---|---|
-| /health | Liveness, readiness, last successes, lag, capability scope and sanitized failures. Return 503 when repository or core sampling is unavailable. |
+| /live | Process liveness without database access |
+| /connectivity | Same live checks as M1 health, including repository schema access |
+| /health | M1 readiness, sanitized target and repository status, request ID and capabilities. 503 on unavailable core transaction statistics, repository or capacity. Restricted optional families preserve readiness. Add sampling freshness and lag in M2. |
 | /metrics?from=…&to=… | Ordered database rates, activity and wait gauges with quality and gaps |
 | /queries?from=…&to=… | Ranked group IDs, calls, execution_ms, mean_ms, calls_per_s, coverage and prior-window comparison where available |
 | /queries/{id}?from=…&to=… | Group timeline and sampled waits |

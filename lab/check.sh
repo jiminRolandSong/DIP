@@ -1,0 +1,69 @@
+#!/bin/bash
+# Use a fresh project. No admin secrets enter API or test containers.
+set -euo pipefail
+export COMPOSE_PROJECT_NAME="dip-check-$(openssl rand -hex 8)" DIP_PORT=0
+sh lab/secrets.sh
+trap 'docker compose --profile lab down --volumes' EXIT
+docker compose up --build --wait -d
+docker compose run --rm --build tests
+docker compose run --rm --no-deps migrate alembic upgrade head
+docker compose run --rm --no-deps migrate alembic check
+address=$(docker compose port api 8000)
+
+target_sql() {
+  docker compose exec -T target psql -X -v ON_ERROR_STOP=1 -U postgres -d lab -c "$1"
+}
+
+probe() {
+  python3 - "$address" "$@" <<'PY'
+import json, sys, urllib.request, urllib.error
+address, status, expected = sys.argv[1:]
+try:
+    response = urllib.request.urlopen(f"http://{address}/api/v1/health", timeout=15)
+except urllib.error.HTTPError as error:
+    response = error
+body = json.load(response)
+assert response.status == int(status), body
+if response.status == 200:
+    assert body["capabilities"]["statements"] == expected, body
+    if expected == "available":
+        assert body["capabilities"]["wait_attribution"] == "available", body
+else:
+    assert body[expected] != "available", body
+    assert body["repository" if expected == "target" else "target"] == "available", body
+print("Verified", status, expected)
+PY
+}
+
+probe 200 restricted
+target_sql "GRANT pg_read_all_stats TO observer"
+probe 200 available
+target_sql "REVOKE pg_read_all_stats FROM observer"
+target_sql "REVOKE EXECUTE ON FUNCTION public.pg_stat_statements(boolean) FROM PUBLIC"
+probe 200 denied
+target_sql "DROP EXTENSION pg_stat_statements"
+probe 200 absent
+# Run these read-only identity checks inside the disposable database containers.
+# Cluster identity distinguishes persisted data from a newly seeded volume.
+volume_state() {
+  docker compose exec -T target psql -XAt -v ON_ERROR_STOP=1 -U postgres -d lab -c "
+    SELECT system_identifier, (SELECT array_agg(id ORDER BY id) FROM synthetic.orders)
+    FROM pg_control_system()"
+  docker compose exec -T store psql -XAt -v ON_ERROR_STOP=1 -U postgres -d telemetry -c "
+    SELECT system_identifier, version_num, 'public.target'::regclass
+    FROM pg_control_system(), alembic_version"
+}
+
+before=$(volume_state)
+for service in target store; do
+  docker compose stop "$service"
+  if [ "$service" = store ]; then probe 503 repository; else probe 503 target; fi
+  docker compose up -d --wait "$service"
+  probe 200 absent
+  after=$(volume_state)
+  if [[ "$before" != "$after" ]]; then
+    echo "Database state changed after restarting $service" >&2
+    exit 1
+  fi
+  echo "Verified persistence after restarting $service"
+done

@@ -22,4 +22,4 @@ A sample becomes stale after 30 seconds without fresh usable data for that metri
 
 ## Outside MVP
 
-Multiple users or targets, remote exposure, arbitrary SQL, plan capture, per-call percentiles, host tracing, paging integrations, model inference and another live engine are deferred. Changing the deployment boundary requires a new security review.
+Multiple users or targets, public exposure, arbitrary SQL, plan capture, per-call percentiles, host tracing, paging integrations, model inference and another live engine are deferred. Continuous private hosting must meet the [deployment gates](DEPLOYMENT.md).
