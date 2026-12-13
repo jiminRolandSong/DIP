@@ -1,6 +1,6 @@
 # Database Intelligence Platform (DIP)
 
-M3 samples a synthetic PostgreSQL 16 or 18 target every 15 seconds. A separate telemetry database retains seven days of history. The API distinguishes measured zero, restricted visibility, collection failures and missing intervals. Versioned findings link to their input observations. The dashboard remains a future milestone.
+DIP samples a synthetic PostgreSQL 16 or 18 target every 15 seconds. A separate telemetry database retains seven days of history. The API distinguishes measured zero, restricted visibility, collection failures and missing intervals. Versioned findings link to their input observations. The local React dashboard links these views at http://127.0.0.1:8000/.
 
 ## Run locally or in Codex Cloud
 
@@ -15,6 +15,53 @@ curl -fsS http://127.0.0.1:8000/api/v1/health
 Expect ready=true, both dependencies available and restricted cross-role visibility. GET /api/v1/live tests the process alone. GET /api/v1/connectivity repeats the database checks. See /api/v1/openapi.json for schemas. Only the API publishes a loopback port. Set DIP_PORT to change the host port.
 
 The one-shot migrator runs before API startup. Keep .secrets private and together with the corresponding volumes. Generation preserves existing passwords. Compose uses container UID 0 to read host-only secret mounts. The standalone Railway image defaults to UID 10001. Run `docker compose down` to stop and retain data. Only for disposable lab resets, `docker compose down -v` permanently deletes both database volumes.
+
+## Investigate locally
+
+Open the loopback URL above after Compose reports healthy. The collector
+panel checks current permissions and last success every 15 seconds. The
+snapshot stays fixed while you investigate. Select Latest to move it forward.
+After two polls, inspect Commits/s. Choose 1m, 5m, 15m or 1h to update
+trends, tracked groups and assessments together. Arrows move one window.
+The graph breaks across gaps. A dash means no value at the last slot.
+Expand the sample table for reasons. All times are UTC.
+
+The default observer is restricted. For a complete investigation including
+a real finding, run the following from a fresh checkout on Linux with
+Docker Compose 2.24.4+, Bash, OpenSSL and Git. This uses a separate, disposable
+PostgreSQL 18 pair. The managed proxy overlay described above also applies.
+
+```bash
+docker compose -p dip-m5-build build migrate
+docker tag dip-m5-build-migrate dip-m4-local
+M4_REVIEW=1 bash lab/m4/run.sh lock 1
+```
+
+Allow about 11 minutes for seeding and the paced experiment. After validation,
+open the printed loopback URL including its fragment. It selects the exact
+intervention minute even if you open it later. The live collector restarts
+after the experiment, so later intervals may show a restart gap.
+
+1. Choose Lock waits and inspect the two sampled waits.
+2. Open the top tracked group to compare calls, mean milliseconds and waits
+   across the four intervals. Press Escape to return.
+3. Open Possible lock contention. Compare the one-minute mean with the
+   five-minute baseline. Inspect thresholds, alternative explanations,
+   the next check and the 25 input samples. Waits alone cannot identify a blocker.
+
+The runner removes the project and volumes after 15 minutes of review or
+on Ctrl+C. Keep this lab private. The regular Compose project is independent.
+
+### Frontend checks
+
+Use Node 24 and Python 3.12. Run `uv sync --locked`, `npm ci --prefix web`,
+then `(cd web && npx playwright install --with-deps chromium)` and
+`bash lab/dashboard.sh`. With a system Chromium already installed, skip
+browser installation and set `CHROMIUM_PATH=/usr/bin/chromium` for the script.
+It builds local assets, starts a loopback FastAPI instance on 8765 without
+database startup, regenerates TypeScript types from OpenAPI, checks the
+client and runs synthetic browser tests. Docker builds the UI separately
+from the Python runtime. The Railway image remains API-only.
 
 ## Read history
 
@@ -53,7 +100,7 @@ If the home cache is read-only, set UV_CACHE_DIR to a writable directory. The fu
 - lab/ bootstraps isolated databases and runs integration checks. tests/ holds Pytest contracts and permission tests.
 - .github/workflows/ runs CI. Dockerfile and railway.toml prepare future private hosting.
 
-Read the [vision](docs/PROJECT_VISION.md), [requirements](docs/REQUIREMENTS.md), [architecture](docs/ARCHITECTURE.md), [data model](docs/DATA_MODEL.md), [security](docs/SECURITY.md), [deployment plan](docs/DEPLOYMENT.md), [tests](docs/TEST_STRATEGY.md), [research questions](docs/RESEARCH_QUESTIONS.md), [roadmap](docs/ROADMAP.md) and [execution record](PLANS.md). Follow [AGENTS.md](AGENTS.md). No paid deployment or M3 work is authorized.
+Read the [vision](docs/PROJECT_VISION.md), [requirements](docs/REQUIREMENTS.md), [architecture](docs/ARCHITECTURE.md), [data model](docs/DATA_MODEL.md), [security](docs/SECURITY.md), [deployment plan](docs/DEPLOYMENT.md), [tests](docs/TEST_STRATEGY.md), [research questions](docs/RESEARCH_QUESTIONS.md), [roadmap](docs/ROADMAP.md) and [execution record](PLANS.md). Follow [AGENTS.md](AGENTS.md). M5 is local only. M6 and paid deployment require separate approval.
 
 For existing Railway databases and roles see [one-shot setup](docs/RESUME_KO.md). Test locally with `PG_MAJOR=18 bash lab/check-resume.sh`.
 

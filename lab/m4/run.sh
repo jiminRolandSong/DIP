@@ -99,3 +99,12 @@ else
   phase "$mode"
   dc run --no-deps --rm -T --entrypoint python sampler -m m4.review "$mode" "$(cat "$out/$mode.start")" "$offset" "$duration" > "$out/result.jsonl"
 fi
+
+# Optional, bounded local inspection after the sampler and client have exited.
+if [[ ${M4_REVIEW:-} == 1 && $mode =~ ^(control|volume|lock)$ ]]; then
+  export DIP_PORT=0
+  dc up --no-deps --no-build -d --wait api
+  end=$(( $(cat "$out/$mode.start") + 420 ))
+  echo "Review http://$(dc port api 8000)/#end=$end for up to 15 minutes"
+  sleep 900
+fi

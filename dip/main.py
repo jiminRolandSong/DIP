@@ -3,13 +3,14 @@ import os
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
+from pathlib import Path
 from threading import BoundedSemaphore
 from uuid import UUID, uuid4
 
 import sqlalchemy as sa
 from fastapi import FastAPI, Request, Response
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
@@ -90,6 +91,33 @@ def create_app(
         TrustedHostMiddleware,
         allowed_hosts=["localhost", "127.0.0.1", "healthcheck.railway.app"],
     )
+
+    assets = Path(__file__).with_name("static")
+    if (assets / "index.html").is_file() and not (
+        os.getenv("DIP_CLOUD") or os.getenv("RAILWAY_ENVIRONMENT_ID")
+    ):
+
+        @app.get("/", include_in_schema=False)
+        def dashboard() -> FileResponse:
+            return FileResponse(
+                assets / "index.html",
+                headers={
+                    "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'",
+                    "Cache-Control": "no-store",
+                },
+            )
+
+        @app.get("/dashboard.js", include_in_schema=False)
+        def script() -> FileResponse:
+            return FileResponse(
+                assets / "dashboard.js", headers={"Cache-Control": "no-cache"}
+            )
+
+        @app.get("/style.css", include_in_schema=False)
+        def stylesheet() -> FileResponse:
+            return FileResponse(
+                assets / "style.css", headers={"Cache-Control": "no-cache"}
+            )
 
     @app.exception_handler(RequestValidationError)
     async def invalid_input(

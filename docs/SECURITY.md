@@ -50,3 +50,13 @@ statement statistics. The cleanup trap attempts revocation before dropping
 the project volumes. After a hard kill verify that the exact disposable
 project is removed. Keep raw captures local. Never transfer this grant,
 workload login or runner into a hosted environment.
+
+## M5 local interface
+
+Serve only the local build at the loopback port. The browser uses same-origin
+GETs, local scripts and styles, text rendering and a restrictive document CSP.
+No third-party assets or browser storage are required. The Railway image omits
+the build and the application suppresses these routes under cloud flags.
+The optional M4 review window starts only after the sampler finishes, with
+the ordinary API credentials. The synthetic observer retains the lab statistics
+grant until project cleanup. Never expose the review endpoint publicly.

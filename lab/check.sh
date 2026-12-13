@@ -25,6 +25,8 @@ docker compose run --rm --build tests
 docker compose run --rm --no-deps migrate alembic upgrade head
 docker compose run --rm --no-deps migrate alembic check
 address=$(docker compose port api 8000)
+curl -fsS "http://$address/" | grep -q dashboard.js
+curl -fsS "http://$address/dashboard.js" >/dev/null
 
 target_sql() {
   docker compose exec -T target psql -X -v ON_ERROR_STOP=1 -U postgres -d lab -c "$1"

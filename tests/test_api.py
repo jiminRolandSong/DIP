@@ -174,3 +174,35 @@ def test_aggregate_only_adapter_keeps_rules_inconclusive():
         {"status": "insufficient", "reason": "unsupported"},
         {},
     )
+
+
+def test_dashboard_is_local_and_allowlisted(monkeypatch, tmp_path):
+    monkeypatch.setattr("dip.main.__file__", str(tmp_path / "main.py"))
+    monkeypatch.delenv("DIP_CLOUD", raising=False)
+    monkeypatch.delenv("RAILWAY_ENVIRONMENT_ID", raising=False)
+    assets = tmp_path / "static"
+    assets.mkdir()
+    for name in ["index.html", "dashboard.js", "style.css", "private.txt"]:
+        (assets / name).write_text(name)
+    with TestClient(
+        create_app(AggregateOnly(None), lambda: True), base_url="http://localhost"
+    ) as client:
+        assert client.get("/").text == "index.html"
+        assert (
+            "frame-ancestors 'none'"
+            in client.get("/").headers["content-security-policy"]
+        )
+        assert client.get("/dashboard.js").text == "dashboard.js"
+        assert client.get("/style.css").text == "style.css"
+        assert client.post("/").status_code == 405
+        assert client.get("/", headers={"host": "foreign.invalid"}).status_code == 400
+        assert client.get("/private.txt").status_code == 404
+        assert client.get("/static/private.txt").status_code == 404
+    for flag in ("DIP_CLOUD", "RAILWAY_ENVIRONMENT_ID"):
+        monkeypatch.setenv(flag, "1")
+        with TestClient(
+            create_app(AggregateOnly(None), lambda: True), base_url="http://localhost"
+        ) as client:
+            assert client.get("/").status_code == 404
+            assert client.get("/dashboard.js").status_code == 404
+        monkeypatch.delenv(flag)

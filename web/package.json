@@ -1,0 +1,23 @@
+{
+  "name": "web",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "esbuild main.tsx --bundle --minify --jsx=automatic --outfile=../dip/static/dashboard.js && cp index.html style.css ../dip/static/",
+    "check": "openapi-typescript http://127.0.0.1:8765/api/v1/openapi.json -o api.d.ts && tsc --noEmit --strict --jsx react-jsx --target es2022 --moduleResolution bundler --module esnext main.tsx",
+    "test": "playwright test"
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "esbuild": "^0.28.2",
+    "openapi-typescript": "^7.13.0",
+    "prettier": "^3.10.2",
+    "typescript": "^5.9.3"
+  }
+}

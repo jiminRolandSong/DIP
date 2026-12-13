@@ -129,6 +129,24 @@ def run() -> None:
     end = slot_for(datetime.now(UTC))
     with connect("runtime") as db:
         seed(db, end)
+        # Repository-only diagnostic on the synthetic fixture. Record index
+        # names, never SQL, parameters or raw plans.
+        plan = db.execute(
+            """EXPLAIN (FORMAT JSON)
+            SELECT p.calls FROM public.sample s
+            JOIN public.group_point p ON p.sample_id = s.id
+            WHERE s.target_id = (SELECT id FROM public.target WHERE alias='primary')
+              AND s.slot_utc BETWEEN %s AND %s""",
+            (end - timedelta(hours=1), end),
+        ).fetchone()[0][0]["Plan"]
+        nodes = [plan]
+        indexes = []
+        while nodes:
+            node = nodes.pop()
+            nodes.extend(node.get("Plans", []))
+            if "Index Name" in node:
+                indexes.append(node["Index Name"])
+        emit(history_indexes=sorted(indexes))
     engine = repository(endpoint("runtime"))
     try:
         benchmark(engine, end)
