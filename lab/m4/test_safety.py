@@ -72,3 +72,17 @@ def test_holder_rolls_back_on_interrupt(monkeypatch):
         workload.hold(0, 5, 35)
     conn.__enter__.return_value.execute.assert_called_with("ROLLBACK")
     conn.__exit__.assert_called_once()
+
+
+def test_duplicate_poll_fails_even_if_all_slots_present(tmp_path):
+    import json
+
+    from .report import timings
+
+    log = tmp_path / "on.polls"
+    rows = [json.dumps({"slot": i, "wall_ms": i, "errors": 0}) for i in range(40)]
+    log.write_text("\n".join(rows))
+    assert len(timings(tmp_path, "on")) == 40
+    log.write_text("\n".join(rows + rows[:1]))
+    with pytest.raises(ValueError, match="incomplete poll run"):
+        timings(tmp_path, "on")

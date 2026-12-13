@@ -49,8 +49,11 @@ def phase(folder: Path, label: str) -> dict:
 
 def timings(folder: Path, label: str) -> list[float]:
     rows = [x for x in records(folder / (label + ".polls")) if "wall_ms" in x]
-    if len({r["slot"] for r in rows}) != (40 if label == "on" else 33) or any(
-        r["errors"] for r in rows
+    expected = 40 if label == "on" else 33
+    if (
+        len(rows) != expected
+        or len({r["slot"] for r in rows}) != expected
+        or any(r["errors"] for r in rows)
     ):
         raise ValueError("incomplete poll run")
     return [r["wall_ms"] for r in rows]
@@ -64,6 +67,7 @@ def scenario(folder: Path, mode: str) -> dict:
         rows[-1]["holders"]
         or len(calls) != 9
         or any(n != 120 for n in calls[:6] + calls[7:])
+        or (mode != "lock" and calls[6] != (360 if mode == "volume" else 120))
     ):
         raise ValueError("check client recovery")
     return {
@@ -141,7 +145,11 @@ def summarize(root: Path) -> dict:
                 observations=records(path / "sweep.polls"),
             )
         elif mode != "smoke":
-            base.update(scenario(path, mode))
+            try:
+                base.update(scenario(path, mode))
+            except ValueError as exc:
+                failed.append({**base, "reason": str(exc)})
+                continue
         results.append(base)
     return {
         "environment": {
@@ -165,6 +173,14 @@ def summarize(root: Path) -> dict:
             "orders": 100000,
             "pg_stat_statements.track": "top",
             "phase_seconds": 600,
+            "cpu_model": next(
+                (
+                    line.partition(":")[2].strip()
+                    for line in Path("/proc/cpuinfo").read_text().splitlines()
+                    if line.startswith("model name")
+                ),
+                None,
+            ),
             "unpaced_clients": 4,
             "statement_timeout_s": 45,
             "holder_idle_timeout_s": 50,
@@ -179,4 +195,7 @@ def summarize(root: Path) -> dict:
 
 if __name__ == "__main__":
     root = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("measurements")
-    print(json.dumps(summarize(root), indent=2))
+    report = summarize(root)
+    print(json.dumps(report, indent=2))
+    if report["failed"]:
+        sys.exit(1)

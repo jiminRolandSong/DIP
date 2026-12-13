@@ -38,3 +38,15 @@ Before replacing a source, stop collection and re-register it with a new generat
 ## M3 evidence
 
 Revision 0004 grants runtime SELECT and INSERT on analysis tables, DELETE on assessment for retention and column UPDATE on sample.analysis_state only. Cascading deletion removes associated findings and evidence. No additional source permissions. Absence of the optional workload role is safe. Membership still fails the probe. Operator credentials stop API startup before the first connection.
+
+### M4 experiment isolation
+
+Run only against disposable Compose projects on a trusted lab machine.
+The runner generates per-project credentials and checks the cluster marker,
+database, login and privileges before synthetic workload writes. The marker
+guards against routing mistakes. It cannot authenticate a hostile server.
+Only the lab observer temporarily receives pg_read_all_stats to see synthetic
+statement statistics. The cleanup trap attempts revocation before dropping
+the project volumes. After a hard kill verify that the exact disposable
+project is removed. Keep raw captures local. Never transfer this grant,
+workload login or runner into a hosted environment.
