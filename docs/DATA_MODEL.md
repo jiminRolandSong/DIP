@@ -1,6 +1,6 @@
 # Telemetry data model
 
-M1 migrates target only. Remaining relations are planned. Use a separate PostgreSQL instance. Store timestamps as timestamptz, counters as bigint or double precision matching the source, durations in milliseconds. Use explicit typed columns for hot metrics. JSONB is reserved for bounded capability details, quality reasons and versioned evidence.
+M2 migrates target, sample, database_point, query_group and group_point. Assessments, findings and evidence are planned for M3. Use a separate PostgreSQL instance. Store timestamps as timestamptz, counters as bigint or double precision matching the source, durations in milliseconds. Use explicit typed columns for hot metrics. JSONB is reserved for bounded capability details, quality reasons and versioned evidence.
 
 ```mermaid
 erDiagram

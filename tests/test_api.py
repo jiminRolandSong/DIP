@@ -1,7 +1,9 @@
+from datetime import UTC, datetime
+
 import pytest
 from fastapi.testclient import TestClient
 
-from dip.adapters.base import Capabilities, ProbeError, Status
+from dip.adapters.base import Capabilities, ProbeError, Snapshot, Status
 from dip.main import create_app
 
 
@@ -24,6 +26,10 @@ class AggregateOnly:
             statements="unsupported",
             wait_attribution="unsupported",
         )
+
+    def collect(self, deadline: float, capabilities: Capabilities) -> Snapshot:
+        now = datetime.now(UTC)
+        return Snapshot(now, now, None, 2, 0, None, None, "unsupported", "unsupported")
 
     def close(self) -> None:
         self.closed = True

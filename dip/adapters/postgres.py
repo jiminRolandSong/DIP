@@ -1,7 +1,10 @@
+from dataclasses import replace
+from time import monotonic
+
 import psycopg
 from sqlalchemy import URL
 
-from .base import Capabilities, ProbeError, Status
+from .base import Capabilities, Group, ProbeError, Snapshot, Status
 
 
 def reason(error: psycopg.Error) -> Status:
@@ -95,3 +98,100 @@ class Postgres:
     def close(self) -> None:
         # Each probe owns and closes its connection, including on error.
         pass
+
+    def collect(self, deadline: float, capabilities: Capabilities) -> Snapshot:
+        try:
+            with self.connect() as conn:
+                conn.execute("SET TRANSACTION READ ONLY")
+                self._budget(conn, deadline)
+                row = conn.execute(
+                    """
+                    SELECT clock_timestamp(), pg_postmaster_start_time(), stats_reset,
+                           xact_commit, xact_rollback
+                    FROM pg_catalog.pg_stat_database
+                    WHERE datname=current_database() AND datid=%s
+                """,
+                    (int(capabilities.source_id),),
+                ).fetchone()
+                if row is None:
+                    raise ProbeError("unavailable")
+                if (
+                    capabilities.scope == "database"
+                    and not conn.execute(
+                        "SELECT pg_has_role('pg_read_all_stats','USAGE')"
+                    ).fetchone()[0]
+                ):
+                    return Snapshot(*row, None, None, "restricted", "restricted")
+                active = waits = None
+                by_id = {}
+                activity = capabilities.activity
+                if activity == "available":
+                    try:
+                        with conn.transaction():
+                            self._budget(conn, deadline)
+                            rows = conn.execute("""
+                                SELECT CASE WHEN usename='workload' THEN query_id END,
+                                       count(*), count(*) FILTER (WHERE wait_event_type='Lock')
+                                FROM pg_catalog.pg_stat_activity
+                                WHERE datname=current_database() AND pid<>pg_backend_pid()
+                                  AND state='active' GROUP BY 1
+                            """).fetchall()
+                            active = sum(r[1] for r in rows)
+                            waits = sum(r[2] for r in rows)
+                            by_id = {r[0]: r[2] for r in rows}
+                    except psycopg.Error as error:
+                        activity = reason(error)
+                point = Snapshot(*row, active, waits, activity, capabilities.statements)
+                if capabilities.statements != "available":
+                    return point
+                try:
+                    with conn.transaction():
+                        self._budget(conn, deadline)
+                        marker = "SELECT dealloc, stats_reset FROM public.pg_stat_statements_info"
+                        before = conn.execute(marker).fetchone()
+                        rows = conn.execute(
+                            """
+                            SELECT dbid, userid, queryid, calls, total_exec_time
+                            FROM public.pg_stat_statements(false)
+                            WHERE dbid=%s AND userid='workload'::regrole AND toplevel
+                              AND queryid IS NOT NULL
+                            ORDER BY total_exec_time DESC, queryid LIMIT 101
+                        """,
+                            (int(capabilities.source_id),),
+                        ).fetchall()
+                        self._budget(conn, deadline)
+                        if not before or before != conn.execute(marker).fetchone():
+                            return replace(point, statements="unavailable")
+                        attribute = (
+                            activity == "available"
+                            and capabilities.wait_attribution == "available"
+                        )
+                        groups = tuple(
+                            Group(
+                                f"{db}:{role}:{qid}:top",
+                                calls,
+                                ms,
+                                by_id.get(qid, 0) if attribute else None,
+                            )
+                            for db, role, qid, calls, ms in rows[:100]
+                        )
+                        return replace(
+                            point,
+                            groups=groups,
+                            eviction_count=before[0],
+                            statement_reset=before[1],
+                            truncated=len(rows) > 100,
+                        )
+                except psycopg.Error as error:
+                    return replace(point, statements=reason(error))
+        except psycopg.Error as error:
+            raise ProbeError(reason(error)) from None
+
+    @staticmethod
+    def _budget(conn: psycopg.Connection, deadline: float) -> None:
+        remaining = min(2000, int((deadline - monotonic()) * 1000))
+        if remaining <= 0:
+            raise ProbeError("timeout")
+        conn.execute(
+            "SELECT set_config('statement_timeout', %s, true)", (str(remaining),)
+        )

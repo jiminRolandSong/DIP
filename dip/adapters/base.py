@@ -1,3 +1,5 @@
+from dataclasses import dataclass
+from datetime import datetime
 from typing import Literal, Protocol
 
 from pydantic import BaseModel, ConfigDict
@@ -31,6 +33,32 @@ class ProbeError(Exception):
         super().__init__(reason)
 
 
+@dataclass(frozen=True)
+class Group:
+    key: str
+    calls: int
+    execution_ms: float
+    lock_waits: int | None
+
+
+@dataclass(frozen=True)
+class Snapshot:
+    target_time: datetime
+    restart: datetime
+    reset: datetime | None
+    commits: int
+    rollbacks: int
+    active: int | None
+    waits: int | None
+    activity: Status
+    statements: Status
+    groups: tuple[Group, ...] = ()
+    eviction_count: int | None = None
+    statement_reset: datetime | None = None
+    truncated: bool = False
+
+
 class Adapter(Protocol):
+    def collect(self, deadline: float, capabilities: Capabilities) -> Snapshot: ...
     def probe(self) -> Capabilities: ...
     def close(self) -> None: ...

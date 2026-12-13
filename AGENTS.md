@@ -2,7 +2,7 @@
 
 ## Current boundary
 
-M1 is approved. Keep work within the owner-approved scope in [PLANS.md](PLANS.md). Obtain approval before M2 or provisioning infrastructure.
+M2 is approved. Keep work within the owner-approved scope in [PLANS.md](PLANS.md). Obtain approval before M3 or provisioning infrastructure.
 
 ## Engineering rules
 
