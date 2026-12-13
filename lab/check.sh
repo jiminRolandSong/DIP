@@ -65,8 +65,8 @@ for service in target store; do
     python3 lab/history.py "$address" source_down
   else
     python3 lab/history.py "$address" storage_down
-    # Keep the repository down through at least one scheduled poll.
-    sleep 18
+    # Span a full UTC slot even if recovery retries inside the current slot.
+    sleep 33
   fi
   docker compose up -d --wait "$service"
   if [ "$service" = target ]; then
