@@ -94,3 +94,8 @@ Owner also approved a UI refresh. The synthetic demo and live dashboard share
 a theme switch and identity. Only the demo contains scenario fixtures. The
 public asset commit efd81ca derives from 94ac13b. Further expansion is pending
 owner approval.
+
+The initial Cloud monitoring run inherited an HTTP proxy, resulting in false
+unhealthy checks and blocked Grafana data-source requests despite successful
+scraping. Direct loopback health checks and an explicit Grafana bypass for
+loopback and the internal Prometheus name keep these requests local.
