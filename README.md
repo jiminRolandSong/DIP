@@ -1,6 +1,6 @@
 # Database Intelligence Platform (DIP)
 
-M2 samples a synthetic PostgreSQL 16 target every 15 seconds. A separate telemetry database retains seven days of history. The API distinguishes measured zero, restricted visibility, collection failures and missing intervals. Findings and the dashboard remain future milestones.
+M2 samples a synthetic PostgreSQL 16 or 18 target every 15 seconds. A separate telemetry database retains seven days of history. The API distinguishes measured zero, restricted visibility, collection failures and missing intervals. Findings and the dashboard remain future milestones.
 
 ## Run locally or in Codex Cloud
 
@@ -30,15 +30,18 @@ A missing rate has a reason. The first observation after a gap, reset, scope cha
 
 ## Validate
 
+The default lab stays on PostgreSQL 16. The 18 test uses Compose 2.24.4+ with a separate volume layout. For the existing Railway pair see [Railway setup (한국어)](docs/RAILWAY_KO.md).
+
 ```sh
 # Fast feedback with uv 0.13.9
 uv sync --locked
 uv run ruff check
 uv run ruff format --check
-uv run pytest -q tests/test_api.py tests/test_history.py
+uv run pytest -q tests/test_api.py tests/test_history.py tests/test_history.py
 
 # Full suite including fresh Compose instances, ACLs, migrations and outages
-bash lab/check.sh
+PG_MAJOR=16 bash lab/check.sh
+PG_MAJOR=18 bash lab/check.sh
 ```
 
 If the home cache is read-only, set UV_CACHE_DIR to a writable directory. The full check creates a randomly named Compose project on a dynamic loopback port and deletes its volumes on exit. Run on a trusted local Docker daemon with the supplied configuration only. It temporarily changes grants and removes the extension in that disposable project. Never point the lab at an external database.

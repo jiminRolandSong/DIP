@@ -1,6 +1,6 @@
 # Execution plan
 
-**State** — Owner merged M1 and approved M2 (R2, R7). Stop before M3 or infrastructure changes.
+**State** — M2 merged. Owner approved M2.5 for PostgreSQL 16 and 18 compatibility, isolated database bootstrap, Railway instructions and migration tests (R1, R2, R7). No hosted changes or M3.
 
 ## M1 evidence and decision
 
@@ -25,3 +25,7 @@ Scope covers R2 and R7. Preserve the M1 probe and restricted defaults. Use the [
 The collector and HTTP API use the M1 observer. Revision 0002 adds history and 0003 limits runtime target updates. Validate with the disposable Compose suite and a separate ten-minute run. Record the measured slot count, timing, footprint and CI status in the M2 pull request. No automatic transition to M3.
 
 PostgreSQL 16.16 statement scan experiment in Codex Cloud used a disposable preloaded cluster with pg_stat_statements.max set to 10,000. Seed distinct arithmetic expressions as workload, then pause workload traffic at each size. Count workload entries before timing five identical top-101 projections with pg_stat_statements(false) through local psql. Temporary pg_read_all_stats membership was revoked. Median wall times for 100, 1,000 and 5,000 entries were 0.390, 1.190 and 4.143 ms respectively. Keep the 15-second cadence. These isolated scan costs exclude ongoing workload contention, network latency and storage.
+
+## M2.5 review record
+
+Disposable PostgreSQL 16.16 and 18.7 clusters passed migration drift, privilege denial, outage recovery and restart checks. CI repeats the lab on both majors. Railway TLS, role provisioning and continuous collection remain unverified on the live services. Follow [the operator guide](docs/RAILWAY_KO.md) before rollout.

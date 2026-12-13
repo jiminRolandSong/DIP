@@ -4,6 +4,11 @@ permissions:
   contents: read
 jobs:
   foundation:
+    strategy:
+      matrix:
+        postgres: [16, 18]
+    env:
+      PG_MAJOR: ${{ matrix.postgres }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

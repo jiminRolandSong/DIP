@@ -12,7 +12,7 @@ Use Pytest for deterministic tests with a fake clock and typed synthetic snapsho
 | Repository | Migrate empty database, reject duplicate slots, race two writers, interrupt before and after each commit, replay and expire evidence. |
 | HTTP and UI | Validate OpenAPI, time bounds, stable pagination, safe errors and detail links. Browser test selection, keyboard navigation and missing-data states. |
 
-Run integration tests against disposable PostgreSQL 16 instances with and without statement tracking. Force separate target and repository outages. Confirm recovery, stale indicators, failed write probes and [security canaries](SECURITY.md). CI runs fast and integration checks on pull requests, adding frontend type checks, build and browser smoke tests at M5. Run timing-sensitive experiments locally.
+Run integration tests against disposable PostgreSQL 16 and 18 instances with and without statement tracking. Force separate target and repository outages. Confirm recovery, stale indicators, failed write probes and [security canaries](SECURITY.md). CI runs fast and integration checks on pull requests, adding frontend type checks, build and browser smoke tests at M5. Run timing-sensitive experiments locally.
 
 ## Lab protocol
 

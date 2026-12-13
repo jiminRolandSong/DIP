@@ -4,8 +4,8 @@ M1 ships configuration only. No Railway resources, public domain, deployment tok
 
 ## Before provisioning
 
-1. Obtain budget and security approval for a private synthetic environment. Verify regional storage, backup restoration, network isolation, PostgreSQL 16 configuration and a certificate chain valid for both database hostnames. Verify cloud-to-cloud reachability without any laptop tunnel.
-2. Prepare separate persistent PostgreSQL instances for lab and telemetry. Review the grants in lab/target.sh and lab/store.sh with the administrator. Provision equivalent roles through private administration, never ship bootstrap scripts or administrator credentials to the app. Keep the observer restricted.
+1. Obtain budget and security approval for a private synthetic environment. Verify regional storage, backup restoration, network isolation, PostgreSQL 16 or 18 configuration and a certificate chain valid for both database hostnames. Verify cloud-to-cloud reachability without any laptop tunnel.
+2. Prepare separate persistent PostgreSQL instances for lab and telemetry. Follow the [private bootstrap guide](RAILWAY_KO.md) with an administrator. The deploy scripts stay outside the application image. Keep the observer restricted.
 3. Build the reviewed GitHub commit using Dockerfile.railway and railway.toml. Use one replica, disable sleeping and public ingress. The image runs as UID 10001 and listens on the assigned PORT. Allow Railway's deployment health checker. For future private clients review and add their exact service Host before enabling access.
 
 ## Release procedure after approval
