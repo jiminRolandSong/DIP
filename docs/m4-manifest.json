@@ -1,0 +1,1473 @@
+{
+  "environment": {
+    "collector": {
+      "settings": {
+        "min_calls": 20,
+        "mean_ratio": 2,
+        "rise_ms": 10,
+        "rate_ratio": 2,
+        "stable_fraction": 0.2,
+        "lock_samples": 2
+      },
+      "cadence": 15,
+      "scope": "database",
+      "server_version_num": 180007
+    },
+    "postgres": "postgres:18-bookworm@sha256:e742a2668255221388004f3a42b6150a2103f5054ab3a4a93ae9e4f01e551c35",
+    "image": "sha256:140785a8d29ea5c05653691be24e05ab201f57805e555a3f55e8b08af7efa7ee",
+    "cpu_max": "400000 100000",
+    "memory_max": "34359738368",
+    "roles": [
+      "workload",
+      "observer + pg_read_all_stats (temporary)",
+      "runtime"
+    ],
+    "seed": 42,
+    "orders": 100000,
+    "pg_stat_statements.track": "top",
+    "phase_seconds": 600,
+    "cpu_model": "AMD EPYC 9V74 80-Core Processor",
+    "unpaced_clients": 4,
+    "statement_timeout_s": 45,
+    "holder_idle_timeout_s": 50,
+    "paced_delay_ms_at_fee5a7e": 12
+  },
+  "runs": [
+    {
+      "mode": "control",
+      "trial": 1,
+      "commit": "fee5a7ec6fa13595e5892459803b2d46e4e0f940",
+      "runner_calls": [
+        120,
+        120,
+        120,
+        120,
+        120,
+        120,
+        120,
+        120,
+        120
+      ],
+      "holders": 0,
+      "start": "2026-12-13T14:34:00+00:00",
+      "end": "2026-12-13T14:43:00.009881+00:00",
+      "holder_events": [],
+      "p95_ms": 391.631,
+      "assessment": [
+        {
+          "utc": "2026-12-13T14:43:26.233592+00:00",
+          "mode": "control",
+          "offset": 5,
+          "duration": 35,
+          "end": "2026-12-13T14:41:00+00:00",
+          "windows": [
+            {
+              "calls": 600,
+              "calls_per_s": 2.0,
+              "mean_ms": 15.755,
+              "lock_samples": 0
+            },
+            {
+              "calls": 120,
+              "calls_per_s": 1.9999,
+              "mean_ms": 13.8416,
+              "lock_samples": 0
+            },
+            {
+              "calls": 120,
+              "calls_per_s": 2.0001,
+              "mean_ms": 14.4398,
+              "lock_samples": 0
+            },
+            {
+              "calls": 120,
+              "calls_per_s": 2.0,
+              "mean_ms": 13.9655,
+              "lock_samples": 0
+            }
+          ],
+          "status": "no_match",
+          "rules": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "mode": "control",
+      "trial": 2,
+      "commit": "fee5a7ec6fa13595e5892459803b2d46e4e0f940",
+      "runner_calls": [
+        120,
+        120,
+        120,
+        120,
+        120,
+        120,
+        120,
+        120,
+        120
+      ],
+      "holders": 0,
+      "start": "2026-12-13T14:34:00+00:00",
+      "end": "2026-12-13T14:43:00.009853+00:00",
+      "holder_events": [],
+      "p95_ms": 416.509,
+      "assessment": [
+        {
+          "utc": "2026-12-13T14:43:26.164173+00:00",
+          "mode": "control",
+          "offset": 5,
+          "duration": 35,
+          "end": "2026-12-13T14:41:00+00:00",
+          "windows": [
+            {
+              "calls": 600,
+              "calls_per_s": 2.0,
+              "mean_ms": 15.288,
+              "lock_samples": 0
+            },
+            {
+              "calls": 120,
+              "calls_per_s": 2.0,
+              "mean_ms": 13.7738,
+              "lock_samples": 0
+            },
+            {
+              "calls": 120,
+              "calls_per_s": 1.9998,
+              "mean_ms": 14.3086,
+              "lock_samples": 0
+            },
+            {
+              "calls": 120,
+              "calls_per_s": 2.0,
+              "mean_ms": 14.0573,
+              "lock_samples": 0
+            }
+          ],
+          "status": "no_match",
+          "rules": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "mode": "control",
+      "trial": 3,
+      "commit": "fee5a7ec6fa13595e5892459803b2d46e4e0f940",
+      "runner_calls": [
+        120,
+        120,
+        120,
+        120,
+        120,
+        120,
+        120,
+        120,
+        120
+      ],
+      "holders": 0,
+      "start": "2026-12-13T14:34:00+00:00",
+      "end": "2026-12-13T14:43:00.005766+00:00",
+      "holder_events": [],
+      "p95_ms": 434.08,
+      "assessment": [
+        {
+          "utc": "2026-12-13T14:43:23.501103+00:00",
+          "mode": "control",
+          "offset": 5,
+          "duration": 35,
+          "end": "2026-12-13T14:41:00+00:00",
+          "windows": [
+            {
+              "calls": 600,
+              "calls_per_s": 2.0,
+              "mean_ms": 16.0006,
+              "lock_samples": 0
+            },
+            {
+              "calls": 120,
+              "calls_per_s": 2.0,
+              "mean_ms": 14.2681,
+              "lock_samples": 0
+            },
+            {
+              "calls": 120,
+              "calls_per_s": 1.9999,
+              "mean_ms": 15.0616,
+              "lock_samples": 0
+            },
+            {
+              "calls": 120,
+              "calls_per_s": 2.0002,
+              "mean_ms": 14.074,
+              "lock_samples": 0
+            }
+          ],
+          "status": "no_match",
+          "rules": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "mode": "history",
+      "trial": 1,
+      "commit": "ca7485f7d3fedee0e97e37c89caae2a9d02da1d0",
+      "results": [
+        {
+          "utc": "2026-12-13T14:15:47.526526+00:00",
+          "points": 4032000,
+          "table_and_index_bytes": [
+            [
+              "alembic_version",
+              8192,
+              16384
+            ],
+            [
+              "assessment",
+              1630208,
+              1277952
+            ],
+            [
+              "database_point",
+              2785280,
+              1638400
+            ],
+            [
+              "evidence",
+              0,
+              16384
+            ],
+            [
+              "finding",
+              8192,
+              16384
+            ],
+            [
+              "group_point",
+              340639744,
+              597098496
+            ],
+            [
+              "query_group",
+              40960,
+              32768
+            ],
+            [
+              "sample",
+              13803520,
+              4939776
+            ],
+            [
+              "target",
+              16384,
+              32768
+            ]
+          ],
+          "end": "2026-12-13T14:14:30+00:00"
+        },
+        {
+          "utc": "2026-12-13T14:15:55.932388+00:00",
+          "route": "metrics",
+          "first_ms": 150.617,
+          "p95_ms": 102.491
+        },
+        {
+          "utc": "2026-12-13T14:16:08.687934+00:00",
+          "route": "queries",
+          "first_ms": 123.87,
+          "p95_ms": 203.29
+        },
+        {
+          "utc": "2026-12-13T14:16:09.189335+00:00",
+          "route": "findings",
+          "first_ms": 11.951,
+          "p95_ms": 5.307
+        },
+        {
+          "utc": "2026-12-13T14:16:09.537637+00:00",
+          "pruned": 240,
+          "prune_ms": 232.41316499843379
+        }
+      ]
+    },
+    {
+      "mode": "lock",
+      "trial": 1,
+      "commit": "fee5a7ec6fa13595e5892459803b2d46e4e0f940",
+      "runner_calls": [
+        120,
+        120,
+        120,
+        120,
+        120,
+        120,
+        51,
+        120,
+        120
+      ],
+      "holders": 0,
+      "start": "2026-12-13T14:34:00+00:00",
+      "end": "2026-12-13T14:43:00.020762+00:00",
+      "holder_events": [
+        "2026-12-13T14:40:05.005023+00:00",
+        "2026-12-13T14:40:40.011339+00:00"
+      ],
+      "p95_ms": 393.139,
+      "assessment": [
+        {
+          "utc": "2026-12-13T14:43:26.200655+00:00",
+          "mode": "lock",
+          "offset": 5,
+          "duration": 35,
+          "end": "2026-12-13T14:41:00+00:00",
+          "windows": [
+            {
+              "calls": 600,
+              "calls_per_s": 2.0,
+              "mean_ms": 16.6607,
+              "lock_samples": 0
+            },
+            {
+              "calls": 51,
+              "calls_per_s": 0.85,
+              "mean_ms": 695.4855,
+              "lock_samples": 2
+            },
+            {
+              "calls": 120,
+              "calls_per_s": 2.0,
+              "mean_ms": 14.7484,
+              "lock_samples": 0
+            },
+            {
+              "calls": 120,
+              "calls_per_s": 1.9998,
+              "mean_ms": 14.6906,
+              "lock_samples": 0
+            }
+          ],
+          "status": "matched",
+          "rules": [
+            "possible_lock_contention",
+            "slowdown"
+          ],
+          "evidence": [
+            25,
+            25
+          ]
+        },
+        {
+          "utc": "2026-12-13T14:43:26.206204+00:00",
+          "no_identity": [
+            "slowdown"
+          ],
+          "missing": {
+            "status": "insufficient",
+            "reason": "unavailable"
+          }
+        }
+      ]
+    },
+    {
+      "mode": "lock",
+      "trial": 2,
+      "commit": "fee5a7ec6fa13595e5892459803b2d46e4e0f940",
+      "runner_calls": [
+        120,
+        120,
+        120,
+        120,
+        120,
+        120,
+        51,
+        120,
+        120
+      ],
+      "holders": 0,
+      "start": "2026-12-13T14:34:00+00:00",
+      "end": "2026-12-13T14:43:00.010241+00:00",
+      "holder_events": [
+        "2026-12-13T14:40:05.005008+00:00",
+        "2026-12-13T14:40:40.017033+00:00"
+      ],
+      "p95_ms": 484.47,
+      "assessment": [
+        {
+          "utc": "2026-12-13T14:43:26.787897+00:00",
+          "mode": "lock",
+          "offset": 5,
+          "duration": 35,
+          "end": "2026-12-13T14:41:00+00:00",
+          "windows": [
+            {
+              "calls": 600,
+              "calls_per_s": 2.0001,
+              "mean_ms": 15.7737,
+              "lock_samples": 0
+            },
+            {
+              "calls": 51,
+              "calls_per_s": 0.85,
+              "mean_ms": 695.1911,
+              "lock_samples": 2
+            },
+            {
+              "calls": 120,
+              "calls_per_s": 2.0,
+              "mean_ms": 14.4652,
+              "lock_samples": 0
+            },
+            {
+              "calls": 120,
+              "calls_per_s": 2.0001,
+              "mean_ms": 13.94,
+              "lock_samples": 0
+            }
+          ],
+          "status": "matched",
+          "rules": [
+            "possible_lock_contention",
+            "slowdown"
+          ],
+          "evidence": [
+            25,
+            25
+          ]
+        },
+        {
+          "utc": "2026-12-13T14:43:26.789225+00:00",
+          "no_identity": [
+            "slowdown"
+          ],
+          "missing": {
+            "status": "insufficient",
+            "reason": "unavailable"
+          }
+        }
+      ]
+    },
+    {
+      "mode": "lock",
+      "trial": 3,
+      "commit": "fee5a7ec6fa13595e5892459803b2d46e4e0f940",
+      "runner_calls": [
+        120,
+        120,
+        120,
+        120,
+        120,
+        120,
+        51,
+        120,
+        120
+      ],
+      "holders": 0,
+      "start": "2026-12-13T14:34:00+00:00",
+      "end": "2026-12-13T14:43:00.004218+00:00",
+      "holder_events": [
+        "2026-12-13T14:40:05.004539+00:00",
+        "2026-12-13T14:40:40.017904+00:00"
+      ],
+      "p95_ms": 422.033,
+      "assessment": [
+        {
+          "utc": "2026-12-13T14:43:25.797461+00:00",
+          "mode": "lock",
+          "offset": 5,
+          "duration": 35,
+          "end": "2026-12-13T14:41:00+00:00",
+          "windows": [
+            {
+              "calls": 600,
+              "calls_per_s": 2.0001,
+              "mean_ms": 15.1762,
+              "lock_samples": 0
+            },
+            {
+              "calls": 51,
+              "calls_per_s": 0.85,
+              "mean_ms": 695.1806,
+              "lock_samples": 2
+            },
+            {
+              "calls": 120,
+              "calls_per_s": 1.9998,
+              "mean_ms": 14.1686,
+              "lock_samples": 0
+            },
+            {
+              "calls": 120,
+              "calls_per_s": 2.0002,
+              "mean_ms": 13.9679,
+              "lock_samples": 0
+            }
+          ],
+          "status": "matched",
+          "rules": [
+            "possible_lock_contention",
+            "slowdown"
+          ],
+          "evidence": [
+            25,
+            25
+          ]
+        },
+        {
+          "utc": "2026-12-13T14:43:25.798797+00:00",
+          "no_identity": [
+            "slowdown"
+          ],
+          "missing": {
+            "status": "insufficient",
+            "reason": "unavailable"
+          }
+        }
+      ]
+    },
+    {
+      "mode": "pair",
+      "trial": 1,
+      "commit": "4299e9471e8eef6375f16a4ac3b0ee00152de6d1",
+      "on": {
+        "start": "2026-12-13T14:03:44+00:00",
+        "end": "2026-12-13T14:13:44.022664+00:00",
+        "calls": [
+          87559,
+          88555,
+          88207,
+          87365
+        ],
+        "tps": 586.1433,
+        "target": {
+          "mean_cores": 0.5939,
+          "peak_pss_mib": 73.78,
+          "observations": 18
+        },
+        "store": {
+          "mean_cores": 0.003,
+          "peak_pss_mib": 46.65,
+          "observations": 17
+        }
+      },
+      "off": {
+        "start": "2026-12-13T13:52:46+00:00",
+        "end": "2026-12-13T14:02:46.085489+00:00",
+        "calls": [
+          89288,
+          90105,
+          89871,
+          88834
+        ],
+        "tps": 596.83,
+        "target": {
+          "mean_cores": 0.5949,
+          "peak_pss_mib": 67.29,
+          "observations": 16
+        },
+        "store": {
+          "mean_cores": 0.0027,
+          "peak_pss_mib": 42.87,
+          "observations": 20
+        }
+      },
+      "loss_pct": 1.791,
+      "poll_p95_ms": 402.702
+    },
+    {
+      "mode": "pair",
+      "trial": 2,
+      "commit": "4299e9471e8eef6375f16a4ac3b0ee00152de6d1",
+      "on": {
+        "start": "2026-12-13T13:52:46+00:00",
+        "end": "2026-12-13T14:02:46.086508+00:00",
+        "calls": [
+          89741,
+          88786,
+          89423,
+          88104
+        ],
+        "tps": 593.4233,
+        "target": {
+          "mean_cores": 0.5938,
+          "peak_pss_mib": 67.51,
+          "observations": 16
+        },
+        "store": {
+          "mean_cores": 0.0031,
+          "peak_pss_mib": 48.86,
+          "observations": 17
+        }
+      },
+      "off": {
+        "start": "2026-12-13T14:03:44+00:00",
+        "end": "2026-12-13T14:13:44.024006+00:00",
+        "calls": [
+          88188,
+          87955,
+          87402,
+          88722
+        ],
+        "tps": 587.1117,
+        "target": {
+          "mean_cores": 0.5897,
+          "peak_pss_mib": 73.54,
+          "observations": 13
+        },
+        "store": {
+          "mean_cores": 0.0023,
+          "peak_pss_mib": 41.81,
+          "observations": 17
+        }
+      },
+      "loss_pct": -1.075,
+      "poll_p95_ms": 363.224
+    },
+    {
+      "mode": "pair",
+      "trial": 3,
+      "commit": "4299e9471e8eef6375f16a4ac3b0ee00152de6d1",
+      "on": {
+        "start": "2026-12-13T14:03:44+00:00",
+        "end": "2026-12-13T14:13:44.017630+00:00",
+        "calls": [
+          87137,
+          87974,
+          87851,
+          87545
+        ],
+        "tps": 584.1783,
+        "target": {
+          "mean_cores": 0.5916,
+          "peak_pss_mib": 73.7,
+          "observations": 15
+        },
+        "store": {
+          "mean_cores": 0.0029,
+          "peak_pss_mib": 46.39,
+          "observations": 17
+        }
+      },
+      "off": {
+        "start": "2026-12-13T13:52:46+00:00",
+        "end": "2026-12-13T14:02:46.089423+00:00",
+        "calls": [
+          88752,
+          88930,
+          88507,
+          87948
+        ],
+        "tps": 590.2283,
+        "target": {
+          "mean_cores": 0.5886,
+          "peak_pss_mib": 67.61,
+          "observations": 18
+        },
+        "store": {
+          "mean_cores": 0.0027,
+          "peak_pss_mib": 42.77,
+          "observations": 17
+        }
+      },
+      "loss_pct": 1.025,
+      "poll_p95_ms": 362.581
+    },
+    {
+      "mode": "pair",
+      "trial": 4,
+      "commit": "4299e9471e8eef6375f16a4ac3b0ee00152de6d1",
+      "on": {
+        "start": "2026-12-13T13:52:46+00:00",
+        "end": "2026-12-13T14:02:46.080331+00:00",
+        "calls": [
+          89008,
+          89978,
+          89876,
+          89238
+        ],
+        "tps": 596.8333,
+        "target": {
+          "mean_cores": 0.5951,
+          "peak_pss_mib": 70.86,
+          "observations": 18
+        },
+        "store": {
+          "mean_cores": 0.0029,
+          "peak_pss_mib": 48.94,
+          "observations": 17
+        }
+      },
+      "off": {
+        "start": "2026-12-13T14:03:44+00:00",
+        "end": "2026-12-13T14:13:44.026630+00:00",
+        "calls": [
+          87057,
+          87471,
+          86776,
+          86085
+        ],
+        "tps": 578.9817,
+        "target": {
+          "mean_cores": 0.5845,
+          "peak_pss_mib": 73.79,
+          "observations": 19
+        },
+        "store": {
+          "mean_cores": 0.0024,
+          "peak_pss_mib": 40.73,
+          "observations": 17
+        }
+      },
+      "loss_pct": -3.083,
+      "poll_p95_ms": 403.73
+    },
+    {
+      "mode": "pair",
+      "trial": 5,
+      "commit": "4299e9471e8eef6375f16a4ac3b0ee00152de6d1",
+      "on": {
+        "start": "2026-12-13T14:03:43+00:00",
+        "end": "2026-12-13T14:13:43.012011+00:00",
+        "calls": [
+          86286,
+          86067,
+          85199,
+          85908
+        ],
+        "tps": 572.4333,
+        "target": {
+          "mean_cores": 0.5788,
+          "peak_pss_mib": 74.3,
+          "observations": 19
+        },
+        "store": {
+          "mean_cores": 0.0031,
+          "peak_pss_mib": 46.56,
+          "observations": 19
+        }
+      },
+      "off": {
+        "start": "2026-12-13T13:52:46+00:00",
+        "end": "2026-12-13T14:02:46.081444+00:00",
+        "calls": [
+          89245,
+          89457,
+          89281,
+          88667
+        ],
+        "tps": 594.4167,
+        "target": {
+          "mean_cores": 0.5919,
+          "peak_pss_mib": 67.43,
+          "observations": 18
+        },
+        "store": {
+          "mean_cores": 0.0028,
+          "peak_pss_mib": 42.52,
+          "observations": 16
+        }
+      },
+      "loss_pct": 3.698,
+      "poll_p95_ms": 459.465
+    },
+    {
+      "mode": "sweep",
+      "trial": 1,
+      "commit": "ca7485f7d3fedee0e97e37c89caae2a9d02da1d0",
+      "events": [
+        {
+          "utc": "2026-12-13T14:18:29.554109+00:00",
+          "seed": 42,
+          "orders": 100000
+        },
+        {
+          "utc": "2026-12-13T14:19:35.005856+00:00",
+          "holder": "locked",
+          "duration": 5
+        },
+        {
+          "utc": "2026-12-13T14:19:40.011367+00:00",
+          "holder": "released"
+        },
+        {
+          "utc": "2026-12-13T14:19:40.012982+00:00",
+          "offset": 5,
+          "duration": 5,
+          "blocked_s": 4.762864078998973
+        },
+        {
+          "utc": "2026-12-13T14:20:42.008090+00:00",
+          "holder": "locked",
+          "duration": 5
+        },
+        {
+          "utc": "2026-12-13T14:20:47.009629+00:00",
+          "holder": "released"
+        },
+        {
+          "utc": "2026-12-13T14:20:47.013077+00:00",
+          "offset": 12,
+          "duration": 5,
+          "blocked_s": 4.762941417997354
+        },
+        {
+          "utc": "2026-12-13T14:21:35.006019+00:00",
+          "holder": "locked",
+          "duration": 15
+        },
+        {
+          "utc": "2026-12-13T14:21:50.010465+00:00",
+          "holder": "released"
+        },
+        {
+          "utc": "2026-12-13T14:21:50.011299+00:00",
+          "offset": 5,
+          "duration": 15,
+          "blocked_s": 14.76119542000015
+        },
+        {
+          "utc": "2026-12-13T14:22:42.002182+00:00",
+          "holder": "locked",
+          "duration": 15
+        },
+        {
+          "utc": "2026-12-13T14:22:57.003995+00:00",
+          "holder": "released"
+        },
+        {
+          "utc": "2026-12-13T14:22:57.005519+00:00",
+          "offset": 12,
+          "duration": 15,
+          "blocked_s": 14.75539534699783
+        },
+        {
+          "utc": "2026-12-13T14:23:35.017082+00:00",
+          "holder": "locked",
+          "duration": 35
+        },
+        {
+          "utc": "2026-12-13T14:24:10.020028+00:00",
+          "holder": "released"
+        },
+        {
+          "utc": "2026-12-13T14:24:10.021228+00:00",
+          "offset": 5,
+          "duration": 35,
+          "blocked_s": 34.7708982969998
+        },
+        {
+          "utc": "2026-12-13T14:24:42.001685+00:00",
+          "holder": "locked",
+          "duration": 35
+        },
+        {
+          "utc": "2026-12-13T14:25:17.009360+00:00",
+          "holder": "released"
+        },
+        {
+          "utc": "2026-12-13T14:25:17.011498+00:00",
+          "offset": 12,
+          "duration": 35,
+          "blocked_s": 34.761369253999874
+        },
+        {
+          "utc": "2026-12-13T14:25:35.069961+00:00",
+          "previous": 164,
+          "attempt": 1,
+          "rank": 154,
+          "calls": 1,
+          "total_ms": 20.088233,
+          "tracked": false
+        },
+        {
+          "utc": "2026-12-13T14:25:35.113446+00:00",
+          "previous": 164,
+          "attempt": 2,
+          "rank": 8,
+          "calls": 2,
+          "total_ms": 40.176355,
+          "tracked": true
+        }
+      ],
+      "observations": [
+        {
+          "utc": "2026-12-13T14:20:15.051361+00:00",
+          "offset": 5,
+          "duration": 5,
+          "hit_seconds": []
+        },
+        {
+          "utc": "2026-12-13T14:21:15.080064+00:00",
+          "offset": 12,
+          "duration": 5,
+          "hit_seconds": [
+            15
+          ]
+        },
+        {
+          "utc": "2026-12-13T14:22:15.089053+00:00",
+          "offset": 5,
+          "duration": 15,
+          "hit_seconds": [
+            15
+          ]
+        },
+        {
+          "utc": "2026-12-13T14:23:15.036557+00:00",
+          "offset": 12,
+          "duration": 15,
+          "hit_seconds": [
+            15
+          ]
+        },
+        {
+          "utc": "2026-12-13T14:24:15.128758+00:00",
+          "offset": 5,
+          "duration": 35,
+          "hit_seconds": [
+            15,
+            30
+          ]
+        },
+        {
+          "utc": "2026-12-13T14:25:15.052763+00:00",
+          "offset": 12,
+          "duration": 35,
+          "hit_seconds": [
+            15,
+            30,
+            45
+          ]
+        }
+      ]
+    },
+    {
+      "mode": "volume",
+      "trial": 1,
+      "commit": "fee5a7ec6fa13595e5892459803b2d46e4e0f940",
+      "runner_calls": [
+        120,
+        120,
+        120,
+        120,
+        120,
+        120,
+        360,
+        120,
+        120
+      ],
+      "holders": 0,
+      "start": "2026-12-13T14:34:00+00:00",
+      "end": "2026-12-13T14:43:00.017045+00:00",
+      "holder_events": [],
+      "p95_ms": 412.909,
+      "assessment": [
+        {
+          "utc": "2026-12-13T14:43:25.960253+00:00",
+          "mode": "volume",
+          "offset": 5,
+          "duration": 35,
+          "end": "2026-12-13T14:41:00+00:00",
+          "windows": [
+            {
+              "calls": 600,
+              "calls_per_s": 2.0,
+              "mean_ms": 16.575,
+              "lock_samples": 0
+            },
+            {
+              "calls": 360,
+              "calls_per_s": 6.0,
+              "mean_ms": 13.6928,
+              "lock_samples": 0
+            },
+            {
+              "calls": 120,
+              "calls_per_s": 2.0,
+              "mean_ms": 14.6942,
+              "lock_samples": 0
+            },
+            {
+              "calls": 120,
+              "calls_per_s": 2.0,
+              "mean_ms": 14.6127,
+              "lock_samples": 0
+            }
+          ],
+          "status": "matched",
+          "rules": [
+            "volume"
+          ],
+          "evidence": [
+            25
+          ]
+        }
+      ]
+    },
+    {
+      "mode": "volume",
+      "trial": 2,
+      "commit": "fee5a7ec6fa13595e5892459803b2d46e4e0f940",
+      "runner_calls": [
+        120,
+        120,
+        120,
+        120,
+        120,
+        120,
+        360,
+        120,
+        120
+      ],
+      "holders": 0,
+      "start": "2026-12-13T14:34:00+00:00",
+      "end": "2026-12-13T14:43:00.012015+00:00",
+      "holder_events": [],
+      "p95_ms": 400.963,
+      "assessment": [
+        {
+          "utc": "2026-12-13T14:43:23.600674+00:00",
+          "mode": "volume",
+          "offset": 5,
+          "duration": 35,
+          "end": "2026-12-13T14:41:00+00:00",
+          "windows": [
+            {
+              "calls": 600,
+              "calls_per_s": 2.0,
+              "mean_ms": 15.6046,
+              "lock_samples": 0
+            },
+            {
+              "calls": 360,
+              "calls_per_s": 5.9999,
+              "mean_ms": 13.6528,
+              "lock_samples": 0
+            },
+            {
+              "calls": 120,
+              "calls_per_s": 2.0,
+              "mean_ms": 14.8096,
+              "lock_samples": 0
+            },
+            {
+              "calls": 120,
+              "calls_per_s": 2.0001,
+              "mean_ms": 13.9022,
+              "lock_samples": 0
+            }
+          ],
+          "status": "matched",
+          "rules": [
+            "volume"
+          ],
+          "evidence": [
+            25
+          ]
+        }
+      ]
+    },
+    {
+      "mode": "volume",
+      "trial": 3,
+      "commit": "fee5a7ec6fa13595e5892459803b2d46e4e0f940",
+      "runner_calls": [
+        120,
+        120,
+        120,
+        120,
+        120,
+        120,
+        360,
+        120,
+        120
+      ],
+      "holders": 0,
+      "start": "2026-12-13T14:34:00+00:00",
+      "end": "2026-12-13T14:43:00.003767+00:00",
+      "holder_events": [],
+      "p95_ms": 437.86,
+      "assessment": [
+        {
+          "utc": "2026-12-13T14:43:26.184970+00:00",
+          "mode": "volume",
+          "offset": 5,
+          "duration": 35,
+          "end": "2026-12-13T14:41:00+00:00",
+          "windows": [
+            {
+              "calls": 600,
+              "calls_per_s": 2.0,
+              "mean_ms": 16.0865,
+              "lock_samples": 0
+            },
+            {
+              "calls": 360,
+              "calls_per_s": 5.9996,
+              "mean_ms": 13.6859,
+              "lock_samples": 0
+            },
+            {
+              "calls": 120,
+              "calls_per_s": 2.0001,
+              "mean_ms": 14.1939,
+              "lock_samples": 0
+            },
+            {
+              "calls": 120,
+              "calls_per_s": 1.9999,
+              "mean_ms": 14.3053,
+              "lock_samples": 0
+            }
+          ],
+          "status": "matched",
+          "rules": [
+            "volume"
+          ],
+          "evidence": [
+            25
+          ]
+        }
+      ]
+    }
+  ],
+  "median_loss_pct": 1.025,
+  "poll_p95_ms": 409.21,
+  "polls": 200,
+  "excluded": [
+    {
+      "mode": "control",
+      "trial": 2,
+      "commit": "ca7485f7d3fedee0e97e37c89caae2a9d02da1d0",
+      "exit": 1,
+      "first": "2026-12-13T14:17:39.369484+00:00",
+      "last": "2026-12-13T14:28:12.197157+00:00",
+      "calls": [
+        120,
+        120,
+        120,
+        120,
+        120,
+        120,
+        118,
+        120,
+        117
+      ],
+      "errors": [
+        "RuntimeError"
+      ],
+      "rules": [
+        []
+      ]
+    },
+    {
+      "mode": "control",
+      "trial": 3,
+      "commit": "ca7485f7d3fedee0e97e37c89caae2a9d02da1d0",
+      "exit": 127,
+      "first": "2026-12-13T14:18:25.692114+00:00",
+      "last": "2026-12-13T14:29:00.006432+00:00",
+      "calls": [
+        120,
+        120,
+        120,
+        120,
+        120,
+        117,
+        120,
+        118,
+        119
+      ],
+      "errors": [],
+      "rules": []
+    },
+    {
+      "mode": "lock",
+      "trial": 1,
+      "commit": "ca7485f7d3fedee0e97e37c89caae2a9d02da1d0",
+      "exit": 127,
+      "first": "2026-12-13T14:16:58.917529+00:00",
+      "last": "2026-12-13T14:28:00.010002+00:00",
+      "calls": [
+        120,
+        120,
+        120,
+        120,
+        120,
+        120,
+        50,
+        120,
+        118
+      ],
+      "errors": [],
+      "rules": []
+    },
+    {
+      "mode": "lock",
+      "trial": 2,
+      "commit": "ca7485f7d3fedee0e97e37c89caae2a9d02da1d0",
+      "exit": 1,
+      "first": "2026-12-13T14:18:14.023102+00:00",
+      "last": "2026-12-13T14:29:27.310541+00:00",
+      "calls": [
+        120,
+        120,
+        120,
+        120,
+        120,
+        118,
+        51,
+        116,
+        117
+      ],
+      "errors": [
+        "RuntimeError"
+      ],
+      "rules": [
+        [
+          "possible_lock_contention",
+          "slowdown"
+        ]
+      ]
+    },
+    {
+      "mode": "lock",
+      "trial": 3,
+      "commit": "ca7485f7d3fedee0e97e37c89caae2a9d02da1d0",
+      "exit": 127,
+      "first": "2026-12-13T14:18:29.672128+00:00",
+      "last": "2026-12-13T14:29:00.005039+00:00",
+      "calls": [
+        120,
+        120,
+        120,
+        120,
+        120,
+        118,
+        51,
+        118,
+        119
+      ],
+      "errors": [],
+      "rules": []
+    },
+    {
+      "mode": "pair",
+      "trial": 1,
+      "commit": "955cfd4156f52bf5f301ccae99f26a9e1921f3a5",
+      "exit": 1,
+      "first": "2026-12-13T13:51:37.056944+00:00",
+      "last": "2026-12-13T13:51:37.056944+00:00",
+      "calls": [],
+      "errors": [
+        "PermissionError"
+      ],
+      "rules": []
+    },
+    {
+      "mode": "pair",
+      "trial": 1,
+      "commit": "955cfd4156f52bf5f301ccae99f26a9e1921f3a5",
+      "exit": 1
+    },
+    {
+      "mode": "pair",
+      "trial": 2,
+      "commit": "955cfd4156f52bf5f301ccae99f26a9e1921f3a5",
+      "exit": 1,
+      "first": "2026-12-13T13:51:36.860285+00:00",
+      "last": "2026-12-13T13:51:36.860285+00:00",
+      "calls": [],
+      "errors": [
+        "PermissionError"
+      ],
+      "rules": []
+    },
+    {
+      "mode": "pair",
+      "trial": 3,
+      "commit": "955cfd4156f52bf5f301ccae99f26a9e1921f3a5",
+      "exit": 1,
+      "first": "2026-12-13T13:51:36.694200+00:00",
+      "last": "2026-12-13T13:51:36.694200+00:00",
+      "calls": [],
+      "errors": [
+        "PermissionError"
+      ],
+      "rules": []
+    },
+    {
+      "mode": "pair",
+      "trial": 4,
+      "commit": "955cfd4156f52bf5f301ccae99f26a9e1921f3a5",
+      "exit": 1,
+      "first": "2026-12-13T13:51:36.627808+00:00",
+      "last": "2026-12-13T13:51:36.627808+00:00",
+      "calls": [],
+      "errors": [
+        "PermissionError"
+      ],
+      "rules": []
+    },
+    {
+      "mode": "pair",
+      "trial": 5,
+      "commit": "955cfd4156f52bf5f301ccae99f26a9e1921f3a5",
+      "exit": 1,
+      "first": "2026-12-13T13:51:37.014777+00:00",
+      "last": "2026-12-13T13:51:37.014777+00:00",
+      "calls": [],
+      "errors": [
+        "PermissionError"
+      ],
+      "rules": []
+    },
+    {
+      "mode": "volume",
+      "trial": 1,
+      "commit": "ca7485f7d3fedee0e97e37c89caae2a9d02da1d0",
+      "exit": 1,
+      "first": "2026-12-13T14:16:40.768681+00:00",
+      "last": "2026-12-13T14:27:16.315318+00:00",
+      "calls": [
+        120,
+        120,
+        120,
+        120,
+        120,
+        120,
+        360,
+        117,
+        120
+      ],
+      "errors": [
+        "RuntimeError"
+      ],
+      "rules": [
+        []
+      ]
+    },
+    {
+      "mode": "volume",
+      "trial": 2,
+      "commit": "ca7485f7d3fedee0e97e37c89caae2a9d02da1d0",
+      "exit": 1,
+      "first": "2026-12-13T14:17:59.629620+00:00",
+      "last": "2026-12-13T14:29:24.618823+00:00",
+      "calls": [
+        120,
+        120,
+        120,
+        120,
+        120,
+        117,
+        359,
+        117,
+        117
+      ],
+      "errors": [
+        "RuntimeError"
+      ],
+      "rules": [
+        []
+      ]
+    },
+    {
+      "mode": "volume",
+      "trial": 3,
+      "commit": "ca7485f7d3fedee0e97e37c89caae2a9d02da1d0",
+      "exit": 1,
+      "first": "2026-12-13T14:18:24.414398+00:00",
+      "last": "2026-12-13T14:29:24.605761+00:00",
+      "calls": [
+        120,
+        120,
+        120,
+        120,
+        120,
+        117,
+        359,
+        117,
+        116
+      ],
+      "errors": [
+        "RuntimeError"
+      ],
+      "rules": [
+        []
+      ]
+    },
+    {
+      "mode": "control",
+      "trial": 1,
+      "commit": "ca7485f7d3fedee0e97e37c89caae2a9d02da1d0",
+      "runner_calls": [
+        120,
+        120,
+        120,
+        120,
+        120,
+        120,
+        120,
+        120,
+        120
+      ],
+      "holders": 0,
+      "start": "2026-12-13T14:18:00+00:00",
+      "end": "2026-12-13T14:27:00.007150+00:00",
+      "holder_events": [],
+      "p95_ms": 569.724,
+      "assessment": [
+        {
+          "utc": "2026-12-13T14:27:16.429772+00:00",
+          "mode": "control",
+          "offset": 5,
+          "duration": 35,
+          "end": "2026-12-13T14:25:00+00:00",
+          "windows": [
+            {
+              "calls": 600,
+              "execution_ms": 1445.2290980000014,
+              "seconds": 300.00389465600165,
+              "calls_per_s": 1.9999740359637257,
+              "mean_ms": 2.4087151633333357,
+              "execution_ms_per_s": 4.817367786698796,
+              "lock_samples": 0
+            },
+            {
+              "calls": 121,
+              "execution_ms": 180.1293029999988,
+              "seconds": 59.99758883699906,
+              "calls_per_s": 2.0167477117910817,
+              "mean_ms": 1.4886719256198249,
+              "execution_ms_per_s": 3.0022756996014053,
+              "lock_samples": 0
+            },
+            {
+              "calls": 119,
+              "execution_ms": 763.2187220000021,
+              "seconds": 60.00106239800152,
+              "calls_per_s": 1.9832982157989851,
+              "mean_ms": 6.41360270588237,
+              "execution_ms_per_s": 12.720086803420049,
+              "lock_samples": 0
+            },
+            {
+              "calls": 120,
+              "execution_ms": 266.67716500000233,
+              "seconds": 59.99987341999804,
+              "calls_per_s": 2.0000042193423,
+              "mean_ms": 2.222309708333353,
+              "execution_ms_per_s": 4.444628793352062,
+              "lock_samples": 0
+            }
+          ],
+          "status": "no_match",
+          "rules": [],
+          "evidence": []
+        }
+      ]
+    }
+  ]
+}

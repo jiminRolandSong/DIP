@@ -1,6 +1,6 @@
 # Execution plan
 
-**State** — M3 approved. Deliver pure interval math and versioned rules, atomic replay and retention, bounded query and finding APIs, synthetic fixtures and dual-version CI. Stop before M4. No hosted changes.
+**State** — M4 approved. Run the isolated seed-42 control, volume, lock and missing-evidence protocol, five paired overhead trials and a seven-day read fixture. Keep hosted services untouched and stop before M5.
 
 ## M1 evidence and decision
 
@@ -35,3 +35,11 @@ M2.5 follow-up automates completion of the partially configured dedicated Railwa
 ## M3 verification
 
 Use synthetic arithmetic and negative fixtures, a rollback before the checkpoint commit, replay after completion, evidence expiry, least-privilege denials and HTTP detail resolution on both PostgreSQL versions. Verify optional workload absence and refusal of operator credentials in the API. Coordinate 0004 before API rollout. M4 experiments and hosted changes remain separate.
+
+## M4 review record
+
+R2 and R5 passed the [isolated reference run](docs/M4_REPORT.md).
+Three repetitions per scenario reproduced the expected decisions with
+complete recovery. Keep the current thresholds and cadence pending further
+coverage measurements. Short holds and late groups can escape observation.
+No migration or hosted change is needed. Stop for review before M5.

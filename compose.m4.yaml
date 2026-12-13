@@ -1,0 +1,44 @@
+x-job: &job
+  profiles: [lab]
+  image: dip-m4-local
+  pull_policy: never
+  user: "${M4_UID:-1000}"
+  working_dir: /app
+  volumes: ["./lab/m4:/app/m4:ro"]
+  environment:
+    DIP_LAB: "1"
+    LAB_ID: ${COMPOSE_PROJECT_NAME}
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+services:
+  target:
+    command: ["-c", "shared_preload_libraries=pg_stat_statements", "-c", "cluster_name=${COMPOSE_PROJECT_NAME}"]
+  store:
+    command: ["-c", "cluster_name=${COMPOSE_PROJECT_NAME}"]
+  workload:
+    <<: *job
+    networks: [source]
+    secrets: [workload]
+    entrypoint: ["python","-m","m4.workload"]
+  sampler:
+    <<: *job
+    networks: [source, storage]
+    secrets: [observer, runtime]
+    entrypoint: ["python","-m","m4.sample"]
+  history:
+    <<: *job
+    networks: [storage]
+    secrets: [runtime]
+    entrypoint: ["python","-m","m4.history"]
+  migrate:
+    image: dip-m4-local
+    pull_policy: never
+secrets:
+  target_admin: {file: "${M4_DIR:?}/target_admin"}
+  store_admin: {file: "${M4_DIR:?}/store_admin"}
+  workload: {file: "${M4_DIR:?}/workload"}
+  observer: {file: "${M4_DIR:?}/observer"}
+  migrator: {file: "${M4_DIR:?}/migrator"}
+  runtime: {file: "${M4_DIR:?}/runtime"}

@@ -69,3 +69,28 @@ curl -fsS 'http://127.0.0.1:8000/api/v1/findings?limit=10'
 The same time bounds and cursor convention as metrics apply. Use a completed range with a sample at or before its lower bound. Rankings require continuous tracked observations. Each group includes interval totals, measured calls/s, weighted mean, and comparison against the preceding five minutes when available. Follow a group UUID at GET /api/v1/queries/{group_id} for its interval timeline. Lock counts are null when unavailable.
 
 The findings list contains minute assessments. Follow each nested finding UUID at GET /api/v1/findings/{finding_id} for frozen arithmetic and the 25 cumulative observations. Version 1 compares the last complete minute against the prior five. See [rule thresholds](docs/ARCHITECTURE.md) and [replay semantics](docs/adr/0004-analysis.md). Restricted production observers may see insufficient evidence indefinitely. Do not expand production grants to populate these endpoints.
+
+### M4 disposable experiments
+
+Run from the repository root on Linux with Docker Compose v2, Python 3.12,
+OpenSSL and a Docker daemon that can mount the working directory and temporary
+files. Reserve at least 35 GiB of free Docker storage for the parallel suite
+and allow 40 minutes or more. Use a quiet, dedicated host for comparisons.
+
+```bash
+bash lab/m4/suite.sh
+# In Codex Cloud with the managed build CA, use this instead
+DIP_BUILD_CA=1 bash lab/m4/suite.sh
+```
+
+The suite builds a local image, runs a safety smoke test, five pairs, a
+seven-day history benchmark, three repetitions per scenario and a timing
+sweep. Each project removes its own volumes on exit. Keep the terminal open.
+Review the printed batch path under ignored `measurements/` for the manifest,
+individual events and exit codes. After an interrupted suite, preserve the
+failed runs and check for leftover projects with `docker compose ls -a`.
+Never point this lab at Railway or reuse its credentials.
+
+With the local image already built, run one case with
+`bash lab/m4/run.sh lock 1`. See the [measurement report](docs/M4_REPORT.md)
+for interpretation and [protocol](docs/TEST_STRATEGY.md) for acceptance.
