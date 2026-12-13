@@ -27,6 +27,11 @@ services:
     networks: [source, storage]
     secrets: [observer, runtime]
     entrypoint: ["python","-m","m4.sample"]
+  history:
+    <<: *job
+    networks: [storage]
+    secrets: [runtime]
+    entrypoint: ["python","-m","m4.history"]
   migrate:
     image: dip-m4-local
     pull_policy: never
