@@ -10,6 +10,7 @@
 
 !web/package*.json
 !web/*.tsx
+web/demo.tsx
 !web/index.html
 !web/style.css
 dip/static/

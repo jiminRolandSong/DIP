@@ -104,7 +104,7 @@ Dashboard opens on freshness and database trends. Selecting a window refreshes r
 
 ## Optional intelligence
 
-A future explainer accepts only a bounded finding summary and permitted evidence IDs. Validate returned references and numeric claims against that summary. On timeout, unsupported claims or unavailable model show the deterministic explanation. No database tools, model-driven ranking or outbound transmission by default.
+Under [ADR 0005](adr/0005-explanations.md), the M6 browser explainer accepts only a bounded finding summary and permitted evidence IDs. Validate returned references and numeric claims against that summary. On timeout, unsupported claims or unavailable model show the deterministic explanation. No database tools, model-driven ranking or outbound transmission by default.
 
 [ADR 0004](adr/0004-analysis.md) defines M3 recovery and evidence. Query and finding routes use one repeatable-read snapshot per request. Pagination fixes the upper time bound and orders by execution time then group UUID, or newest assessment then UUID. Recovered assessments can appear between requests.
 

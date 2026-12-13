@@ -2,7 +2,7 @@
 
 ## Current boundary
 
-M5 is approved. Keep work within the owner-approved scope in [PLANS.md](PLANS.md). Obtain approval before M6 or provisioning infrastructure.
+M6 is approved. Keep work within the owner-approved scope in [PLANS.md](PLANS.md). Obtain approval before M7 or provisioning infrastructure.
 
 ## Engineering rules
 

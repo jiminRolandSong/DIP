@@ -1,3 +1,4 @@
+import { Summary } from "./summary";
 import { useEffect, useRef } from "react";
 import { fmt, get, label, pages, S, Span, stamp, time, useRead } from "./data";
 
@@ -52,6 +53,7 @@ function Evidence({ id }: { id: string }) {
         {label(r.rule_code)} · v{r.rule_version}
       </h3>
       <code>{r.group_id}</code>
+      <Summary finding={r} />
       <p>
         Baseline from {stamp(r.start_at)} UTC
         <br />

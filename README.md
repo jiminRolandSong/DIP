@@ -1,5 +1,33 @@
 # Database Intelligence Platform (DIP)
 
+[**Try the interactive demo →**](https://jiminrolandsong.github.io/DIP/) · [How explanations work](#evidence-backed-explanations) · [Local setup](#run-locally-or-in-codex-cloud)
+
+**Why did database execution time rise?** Compare three synthetic incidents in
+your browser. Switch between **Lock contention** and **Slower calls**. Both
+show 32 ms per call, but only one has sampled waits. Choose **Volume surge**
+to see how more calls can increase total work while each call stays at 8 ms.
+Open **Evidence** to trace the explanation to its samples.
+
+The public walkthrough uses fixed examples and needs no account or API key.
+The full dashboard runs locally. Railway and the database services stay private.
+
+## Evidence-backed explanations
+
+Open a finding in the dashboard to see its rule summary, original time windows,
+comparison and sample references. **Explain with local AI** optionally asks an
+already available browser LanguageModel to choose between two checked phrasings
+(absolute values or a ratio). It cannot change the diagnosis. Unsupported
+browsers, offline models, replies with changed numbers or references and a
+five-second timeout leave the default wording in place. Incomplete evidence
+disables explanation. See [ADR 0005](docs/adr/0005-explanations.md).
+
+To build the public example separately, use Node 24 and run
+`npm ci --prefix web`, `npm run demo --prefix web`, then
+`python3 -m http.server 3000 --bind 127.0.0.1 --directory web/dist`.
+Open http://127.0.0.1:3000/. Only the static demo files belong on GitHub Pages.
+
+## Platform
+
 DIP samples a synthetic PostgreSQL 16 or 18 target every 15 seconds. A separate telemetry database retains seven days of history. The API distinguishes measured zero, restricted visibility, collection failures and missing intervals. Versioned findings link to their input observations. The local React dashboard links these views at http://127.0.0.1:8000/.
 
 ## Run locally or in Codex Cloud
@@ -100,7 +128,7 @@ If the home cache is read-only, set UV_CACHE_DIR to a writable directory. The fu
 - lab/ bootstraps isolated databases and runs integration checks. tests/ holds Pytest contracts and permission tests.
 - .github/workflows/ runs CI. Dockerfile and railway.toml prepare future private hosting.
 
-Read the [vision](docs/PROJECT_VISION.md), [requirements](docs/REQUIREMENTS.md), [architecture](docs/ARCHITECTURE.md), [data model](docs/DATA_MODEL.md), [security](docs/SECURITY.md), [deployment plan](docs/DEPLOYMENT.md), [tests](docs/TEST_STRATEGY.md), [research questions](docs/RESEARCH_QUESTIONS.md), [roadmap](docs/ROADMAP.md) and [execution record](PLANS.md). Follow [AGENTS.md](AGENTS.md). M5 is local only. M6 and paid deployment require separate approval.
+Read the [vision](docs/PROJECT_VISION.md), [requirements](docs/REQUIREMENTS.md), [architecture](docs/ARCHITECTURE.md), [data model](docs/DATA_MODEL.md), [security](docs/SECURITY.md), [deployment plan](docs/DEPLOYMENT.md), [tests](docs/TEST_STRATEGY.md), [research questions](docs/RESEARCH_QUESTIONS.md), [roadmap](docs/ROADMAP.md) and [execution record](PLANS.md). Follow [AGENTS.md](AGENTS.md). The live dashboard is local only. M7 and paid deployment require separate approval.
 
 For existing Railway databases and roles see [one-shot setup](docs/RESUME_KO.md). Test locally with `PG_MAJOR=18 bash lab/check-resume.sh`.
 

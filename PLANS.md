@@ -1,6 +1,6 @@
 # Execution plan
 
-**State** — M5 approved. Deliver the local R6 dashboard, browser coverage and investigation guide. Keep Railway unchanged and stop before M6.
+**State** — M6 approved. Explain stored findings locally and publish an isolated synthetic walkthrough. No live exposure or paid resources. Stop before M7.
 
 ## M1 evidence and decision
 
@@ -62,3 +62,11 @@ and target_alias_key. No index changes justified by the 500 ms budget.
 These figures exclude subsequent cursor pages and browser rendering.
 The seven-day fixture contains no-match assessments. Exercise evidence
 separately using the bounded lock scenario.
+
+## M6 · R9 review
+
+Implemented constrained on-device wording selection with offline rule output.
+The separate public walkthrough uses only synthetic constants. The browser
+suite exercises valid selection, invented numbers and references, unsupported
+prose, unavailable models and timeout using a test double. Real device model
+quality and a blinded user study remain unverified. Stop before M7.

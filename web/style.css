@@ -275,3 +275,19 @@ dialog .scroll {
     font-size: 12px;
   }
 }
+.explanation {
+  background: #e9f7f3;
+  border-left: 4px solid #007966;
+  margin: 18px 0;
+  padding: 16px;
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+}
+.explanation > p {
+  color: #103644;
+  font-size: 16px;
+  margin: 14px 0;
+}
+.explanation b {
+  color: #006856;
+}
