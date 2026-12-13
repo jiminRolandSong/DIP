@@ -183,6 +183,8 @@ def test_metrics():
 @pytest.mark.parametrize(
     "statement",
     [
+        "UPDATE public.finding SET rule_code='bad' WHERE false",
+        "DELETE FROM public.evidence WHERE false",
         "DELETE FROM public.target WHERE false",
         "UPDATE public.target SET generation=generation WHERE false",
         "UPDATE public.sample SET tick=tick WHERE false",
@@ -243,3 +245,132 @@ def test_collector_retry_and_duplicate_guard(monkeypatch):
             conn.rollback()
     finally:
         engine.dispose()
+
+
+def test_analysis_replay_and_evidence():
+    from datetime import timedelta
+    from uuid import uuid5
+
+    from test_analysis import END, G, series
+
+    from dip.collector import prune
+    from dip.evaluations import checkpoint
+    from dip.insights import connection
+    from dip.repository import (
+        assessment,
+        evidence,
+        finding,
+        group_point,
+        query_group,
+        sample,
+    )
+
+    engine = repository(database("runtime"))
+    app = create_app()
+    with engine.connect() as conn:
+        app.dependency_overrides[connection] = lambda: conn
+        reg = conn.execute(sa.select(target).where(target.c.alias == "primary")).one()
+        gid = uuid5(reg.generation, "canary-private-key")
+        conn.execute(
+            query_group.insert().values(
+                id=gid,
+                target_id=reg.id,
+                generation=reg.generation,
+                engine_key="canary-private-key",
+            )
+        )
+        other = uuid5(reg.generation, "second")
+        conn.execute(
+            query_group.insert().values(
+                id=other,
+                target_id=reg.id,
+                generation=reg.generation,
+                engine_key="second",
+            )
+        )
+        for i, r in enumerate(series(waits=2)):
+            conn.execute(
+                sample.insert().values(
+                    id=r.id,
+                    target_id=reg.id,
+                    slot_utc=r.time,
+                    captured_at=r.time,
+                    epoch=r.epoch,
+                    tick=r.tick,
+                    elapsed_ms=2,
+                    quality=r.quality,
+                    restart=r.restart,
+                    statement_reset=r.reset,
+                    eviction_count=0,
+                    analysis_state="pending" if r.time == END else "skipped",
+                )
+            )
+            p = r.groups[G]
+            conn.execute(
+                group_point.insert().values(
+                    group_id=gid,
+                    sample_id=r.id,
+                    calls=p.calls,
+                    total_exec_ms=p.ms,
+                    lock_wait_count=p.waits,
+                )
+            )
+            conn.execute(
+                group_point.insert().values(
+                    group_id=other,
+                    sample_id=r.id,
+                    calls=i,
+                    total_exec_ms=i,
+                    lock_wait_count=None,
+                )
+            )
+        ids = (
+            sa.select(finding.c.id)
+            .where(finding.c.group_id == gid)
+            .order_by(finding.c.id)
+        )
+        crash = conn.begin_nested()
+        assert checkpoint(conn, reg.id)
+        expected = conn.scalars(ids).all()
+        crash.rollback()
+        assert not conn.scalars(ids).all()
+        assert checkpoint(conn, reg.id)
+        assert not checkpoint(conn, reg.id)
+        assert conn.scalars(ids).all() == expected and len(expected) == 2
+        client = TestClient(app, base_url="http://localhost/api/v1/")
+        params = {
+            "from": (END - timedelta(minutes=1)).isoformat(),
+            "to": END.isoformat(),
+        }
+        page = client.get("queries", params=params)
+        assert "canary-private-key" not in page.text
+        assert [x["group_id"] for x in page.json()["items"]] == [str(gid), str(other)]
+        assert page.json()["items"][1]["lock_samples"] is None
+        assert page.json()["items"][0]["comparison"][
+            "change_ms_per_s"
+        ] == pytest.approx(10 / 3)
+        line = client.get(f"queries/{gid}", params={**params, "limit": 2}).json()
+        assert len(line["items"]) == 2
+        assert (
+            client.get(f"queries/{gid}", params={"cursor": line["next_cursor"]}).json()[
+                "next_cursor"
+            ]
+            is None
+        )
+        reports = client.get("findings", params=params).json()["items"]
+        assert len(reports[0]["findings"]) == 2
+        for fid in expected:
+            body = client.get(f"findings/{fid}").json()
+            assert len(body["evidence"]) == 25
+            assert body["details"]["current"]["lock_samples"] == 2
+        assert client.get("queries?cursor=bad").status_code == 422
+        prune(conn, END + timedelta(days=7))
+        assert not conn.scalar(
+            sa.select(evidence.c.sample_id).where(evidence.c.group_id == gid)
+        )
+        assert not conn.scalar(
+            sa.select(assessment.c.id).where(assessment.c.end_at == END)
+        )
+        assert client.get(f"findings/{expected[0]}").status_code == 404
+        conn.rollback()
+    engine.dispose()

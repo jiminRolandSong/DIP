@@ -47,8 +47,17 @@ resume
 export DIP_CA_PEM="$(cat "$tmp/server.crt")"
 unset DIP_CA_FILE
 resume --apply
+DIP_CLOUD=1 uv run python - <<'PYTHON'
+from dip.adapters.postgres import Postgres
+from dip.config import database
+assert Postgres(database("observer")).probe().transactions == "available"
+PYTHON
+query lab 'CREATE ROLE workload NOLOGIN'
 resume --apply
+query lab 'ALTER ROLE workload LOGIN'
+if resume; then exit 1; fi
+query lab 'ALTER ROLE workload NOLOGIN'
 if RUNTIME_PASSWORD=$(openssl rand -hex 24) resume --apply; then exit 1; fi
-[[ $(query telemetry 'SELECT version_num FROM alembic_version') == 0003 ]]
+[[ $(query telemetry 'SELECT version_num FROM alembic_version') == 0004 ]]
 [[ $(query lab "SELECT has_database_privilege('observer','railway','connect')") == f ]]
 echo "Resume tests passed"

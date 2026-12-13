@@ -134,3 +134,43 @@ def test_cloud_rejects_untrusted_ca_input(monkeypatch):
     monkeypatch.setenv("DIP_CA_FILE", "/unused")
     with pytest.raises(ValueError, match="Choose only one"):
         ca_file()
+
+
+def test_wrong_setup_image_stops_before_start(monkeypatch):
+    monkeypatch.setenv("TARGET_ADMIN_PASSWORD", "synthetic-canary")
+    with (
+        pytest.raises(ValueError, match="Dockerfile.setup") as exc,
+        TestClient(create_app()),
+    ):
+        pytest.fail("unexpected startup")
+    assert "synthetic-canary" not in str(exc.value)
+
+
+def test_aggregate_only_adapter_keeps_rules_inconclusive():
+    from uuid import uuid4
+
+    from dip.analysis import STEP, Frame, assess
+
+    source = AggregateOnly(None)
+    caps = source.probe()
+    snapshot = source.collect(1, caps)
+    end = datetime(2026, 1, 1, tzinfo=UTC)
+    epoch = uuid4()
+    rows = [
+        Frame(
+            uuid4(),
+            end - (24 - i) * STEP,
+            i * 15,
+            epoch,
+            snapshot.restart,
+            None,
+            None,
+            {"scope": caps.scope, "statements": snapshot.statements},
+            {},
+        )
+        for i in range(25)
+    ]
+    assert assess(rows, end) == (
+        {"status": "insufficient", "reason": "unsupported"},
+        {},
+    )

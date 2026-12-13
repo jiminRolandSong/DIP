@@ -34,3 +34,7 @@ The disposable test project alone grants pg_read_all_stats temporarily and revok
 Revision 0003 narrows the M1 target grants. Runtime can select and insert registrations and refresh only their capabilities. It cannot change the registered identity or delete a target. History tables allow SELECT and INSERT. Only sample and query_group allow DELETE for retention. Points cascade with their parent. No additional observer privileges are required. The workload OID and numeric statement identity stay inside the repository. The metrics API excludes engine keys, SQL and raw driver exceptions.
 
 Before replacing a source, stop collection and re-register it with a new generation. A database OID mismatch stops sampling. OIDs may be reused across clusters, so operator verification is still required.
+
+## M3 evidence
+
+Revision 0004 grants runtime SELECT and INSERT on analysis tables, DELETE on assessment for retention and column UPDATE on sample.analysis_state only. Cascading deletion removes associated findings and evidence. No additional source permissions. Absence of the optional workload role is safe. Membership still fails the probe. Operator credentials stop API startup before the first connection.

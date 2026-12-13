@@ -56,7 +56,7 @@ alembic check
 alembic current
 ```
 
-현재 head는 0003이다. 성공 후 DIP만 배포한다. 컨테이너 내부에서 다음 명령으로 확인한다.
+현재 head는 0004이다. 성공 후 DIP만 배포한다. 컨테이너 내부에서 다음 명령으로 확인한다.
 
 ```sh
 python -c 'import os,urllib.request as u; print(u.urlopen("http://127.0.0.1:"+os.environ["PORT"]+"/api/v1/health").read().decode())'

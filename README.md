@@ -1,6 +1,6 @@
 # Database Intelligence Platform (DIP)
 
-M2 samples a synthetic PostgreSQL 16 or 18 target every 15 seconds. A separate telemetry database retains seven days of history. The API distinguishes measured zero, restricted visibility, collection failures and missing intervals. Findings and the dashboard remain future milestones.
+M3 samples a synthetic PostgreSQL 16 or 18 target every 15 seconds. A separate telemetry database retains seven days of history. The API distinguishes measured zero, restricted visibility, collection failures and missing intervals. Versioned findings link to their input observations. The dashboard remains a future milestone.
 
 ## Run locally or in Codex Cloud
 
@@ -37,7 +37,7 @@ The default lab stays on PostgreSQL 16. The 18 test uses Compose 2.24.4+ with a 
 uv sync --locked
 uv run ruff check
 uv run ruff format --check
-uv run pytest -q tests/test_api.py tests/test_history.py tests/test_history.py
+uv run pytest -q tests/test_api.py tests/test_history.py tests/test_analysis.py
 
 # Full suite including fresh Compose instances, ACLs, migrations and outages
 PG_MAJOR=16 bash lab/check.sh
@@ -56,3 +56,16 @@ If the home cache is read-only, set UV_CACHE_DIR to a writable directory. The fu
 Read the [vision](docs/PROJECT_VISION.md), [requirements](docs/REQUIREMENTS.md), [architecture](docs/ARCHITECTURE.md), [data model](docs/DATA_MODEL.md), [security](docs/SECURITY.md), [deployment plan](docs/DEPLOYMENT.md), [tests](docs/TEST_STRATEGY.md), [research questions](docs/RESEARCH_QUESTIONS.md), [roadmap](docs/ROADMAP.md) and [execution record](PLANS.md). Follow [AGENTS.md](AGENTS.md). No paid deployment or M3 work is authorized.
 
 For existing Railway databases and roles see [one-shot setup](docs/RESUME_KO.md). Test locally with `PG_MAJOR=18 bash lab/check-resume.sh`.
+
+## Explainable query analysis
+
+On existing deployments coordinate [migration 0004](docs/DEPLOYMENT.md#upgrading-to-m3) before releasing the new API. Compose runs migrations on startup.
+
+```sh
+curl -fsS 'http://127.0.0.1:8000/api/v1/queries?limit=10'
+curl -fsS 'http://127.0.0.1:8000/api/v1/findings?limit=10'
+```
+
+The same time bounds and cursor convention as metrics apply. Use a completed range with a sample at or before its lower bound. Rankings require continuous tracked observations. Each group includes interval totals, measured calls/s, weighted mean, and comparison against the preceding five minutes when available. Follow a group UUID at GET /api/v1/queries/{group_id} for its interval timeline. Lock counts are null when unavailable.
+
+The findings list contains minute assessments. Follow each nested finding UUID at GET /api/v1/findings/{finding_id} for frozen arithmetic and the 25 cumulative observations. Version 1 compares the last complete minute against the prior five. See [rule thresholds](docs/ARCHITECTURE.md) and [replay semantics](docs/adr/0004-analysis.md). Restricted production observers may see insufficient evidence indefinitely. Do not expand production grants to populate these endpoints.

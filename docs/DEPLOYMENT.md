@@ -21,3 +21,11 @@ Set DIP_CLOUD=1 and DIP_CA_FILE to a readable trusted PEM bundle path in both jo
 In the selected Railway environment open the DIP service Variables tab. Set TARGET_HOST and STORE_HOST to private DNS names without URL schemes. Set OBSERVER_PASSWORD for observer on lab and RUNTIME_PASSWORD for runtime on telemetry. Use secret references matching the provisioned roles. DIP_CA_FILE must name a readable file in the container, such as /etc/ssl/certs/ca-certificates.crt if both server chains are trusted by that bundle. Private CAs require their own trusted bundle. Hostname verification remains mandatory.
 
 Railway sets RAILWAY_ENVIRONMENT_ID. In cloud mode DIP checks required keys together and exits before connecting on missing settings. Local /run/secrets files are for Compose only. A Railway API token or an administrator DATABASE_URL cannot supply these role passwords. Run the isolated migration job before deploying the API.
+
+## Upgrading to M3
+
+Production coordination is required before merging into a branch wired to Railway. Pause automatic deployment of the API and setup service. Preserve volumes and verify a telemetry backup. Stop the previous collector before migrating. Use the reviewed M3 revision with the standalone migration command and only store host, trusted CA and migrator credentials. Run `alembic upgrade head`, `alembic check` and confirm `alembic current` is 0004. Do not rerun bootstrap. Use the verified DIP_CA_PEM bundle instead of DIP_CA_FILE for private CAs. Never supply both.
+
+Deploy one API replica without operator or migration credentials. Check readiness, advancing transactions and GET /api/v1/findings after a UTC minute boundary. Older pending minute slots drain in order. Restricted or absent statements can legitimately produce insufficient assessments. Existing installations need no workload login. Before rollback stop collection and preserve evidence. Downgrading to 0003 removes assessments and their evidence.
+
+For future one-shot setup pin the builder to Dockerfile.setup in the dedicated service settings and verify the file in build logs before adding administrator references. Do not depend on legacy Config as Code for new services. Disable automatic deploys and retries for setup. The API refuses operator credentials even if Railway selects the wrong image.

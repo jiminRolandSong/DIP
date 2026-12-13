@@ -48,7 +48,7 @@ class Postgres:
                     SELECT rolsuper OR rolcreatedb OR rolcreaterole OR rolreplication
                         OR rolbypassrls OR has_database_privilege(current_database(),'TEMP,CREATE')
                         OR has_schema_privilege('public','CREATE')
-                        OR pg_has_role('workload','MEMBER')
+                        OR EXISTS (SELECT FROM pg_roles w WHERE w.rolname='workload' AND pg_has_role(w.oid,'MEMBER'))
                     FROM pg_catalog.pg_roles WHERE rolname=current_user
                 """).fetchone()[0]:
                     raise ProbeError("denied")
@@ -170,7 +170,7 @@ class Postgres:
                             """
                             SELECT dbid, userid, queryid, calls, total_exec_time
                             FROM public.pg_stat_statements(false)
-                            WHERE dbid=%s AND userid='workload'::regrole AND toplevel
+                            WHERE dbid=%s AND userid=to_regrole('workload') AND toplevel
                               AND queryid IS NOT NULL
                             ORDER BY total_exec_time DESC, queryid LIMIT 101
                         """,
@@ -182,6 +182,10 @@ class Postgres:
                         attribute = (
                             activity == "available"
                             and capabilities.wait_attribution == "available"
+                            and conn.execute(
+                                "SHOW pg_stat_statements.track"
+                            ).fetchone()[0]
+                            == "top"
                         )
                         groups = tuple(
                             Group(

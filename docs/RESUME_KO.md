@@ -11,7 +11,7 @@
 
 ## 일회성 작업
 
-Railway에서 별도 작업을 사용할 경우 설정 파일 경로를 `/railway.setup.toml`로 지정한다. Dockerfile.setup을 사용하는지 확인한다. 기존 DIP 서비스의 설정 파일은 그대로 둔다. 관리자 참조를 추가하기 전에 이미지와 실행 명령을 확인한다.
+Railway의 dip-setup 빌더에서 Dockerfile Path를 `Dockerfile.setup`으로 직접 고정하고 자동 배포를 끈다. 기존 설정 파일을 지원하는 서비스에만 `/railway.setup.toml`을 사용한다. Dockerfile.setup을 사용하는지 확인한다. 기존 DIP 서비스의 설정 파일은 그대로 둔다. 관리자 참조를 추가하기 전에 이미지와 실행 명령을 확인한다.
 
 암호 관리 도구로 24자 이상 무작위 암호 세 개를 각각 생성해 보관한다. observer와 runtime은 DIP와 작업에 동일한 값을 넣는다. 아래는 두 환경 공통 설정이다. 개별 변수로 암호를 추가하고 평문을 SQL, Git, 채팅에 붙여 넣지 않는다.
 

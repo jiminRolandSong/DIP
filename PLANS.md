@@ -1,6 +1,6 @@
 # Execution plan
 
-**State** — M2 merged. Owner approved M2.5 for PostgreSQL 16 and 18 compatibility, isolated database bootstrap, Railway instructions and migration tests (R1, R2, R7). No hosted changes or M3.
+**State** — M3 approved. Deliver pure interval math and versioned rules, atomic replay and retention, bounded query and finding APIs, synthetic fixtures and dual-version CI. Stop before M4. No hosted changes.
 
 ## M1 evidence and decision
 
@@ -31,3 +31,7 @@ PostgreSQL 16.16 statement scan experiment in Codex Cloud used a disposable prel
 Disposable PostgreSQL 16.16 and 18.7 clusters passed migration drift, privilege denial, outage recovery and restart checks. CI repeats the lab on both majors. Railway TLS, role provisioning and continuous collection remain unverified on the live services. Follow [the operator guide](docs/RAILWAY_KO.md) before rollout.
 
 M2.5 follow-up automates completion of the partially configured dedicated Railway pair with an isolated operator job. No new infrastructure or live changes in this PR.
+
+## M3 verification
+
+Use synthetic arithmetic and negative fixtures, a rollback before the checkpoint commit, replay after completion, evidence expiry, least-privilege denials and HTTP detail resolution on both PostgreSQL versions. Verify optional workload absence and refusal of operator credentials in the API. Coordinate 0004 before API rollout. M4 experiments and hosted changes remain separate.
