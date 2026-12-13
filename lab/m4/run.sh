@@ -9,6 +9,7 @@ umask 077
 export COMPOSE_PROJECT_NAME=dipm4-$(openssl rand -hex 8)
 export COMPOSE_FILE=compose.yaml:compose.pg18.yaml:compose.m4.yaml
 export M4_DIR
+export M4_UID="$UID"
 M4_DIR=$(mktemp -d)
 out="measurements/$mode-$trial-$COMPOSE_PROJECT_NAME"
 mkdir -p "$out"

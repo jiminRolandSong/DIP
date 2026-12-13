@@ -2,7 +2,7 @@ x-job: &job
   profiles: [lab]
   image: dip-m4-local
   pull_policy: never
-  user: "0"
+  user: "${M4_UID:-1000}"
   working_dir: /app
   volumes: ["./lab/m4:/app/m4:ro"]
   environment:
