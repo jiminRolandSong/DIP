@@ -3,6 +3,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 export COMPOSE_FILE=compose.yaml
+export M4_BATCH
+M4_BATCH=$(openssl rand -hex 8)
+root="measurements/$M4_BATCH"
 if [[ ${DIP_BUILD_CA:-} == 1 ]]; then export COMPOSE_FILE=compose.yaml:compose.cloud.yaml; fi
 docker compose -p dip-m4-build build migrate
 docker tag dip-m4-build-migrate dip-m4-local
@@ -13,7 +16,7 @@ for n in {1..5}; do
   pairs+=("$!")
 done
 sleep 2
-python3 lab/m4/resources.py &
+python3 lab/m4/resources.py "$root" &
 monitor=$!
 for pid in "${pairs[@]}"; do wait "$pid"; done
 wait "$monitor"
@@ -28,4 +31,5 @@ for n in {1..3}; do
 done
 bash lab/m4/run.sh sweep 1
 for pid in "${cases[@]}"; do wait "$pid"; done
-python3 lab/m4/report.py
+python3 lab/m4/report.py "$root" > "$root/manifest.json"
+echo "Review $root/manifest.json"

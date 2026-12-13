@@ -2,6 +2,8 @@
 
 import json
 import math
+import subprocess
+import sys
 from datetime import UTC, datetime
 from pathlib import Path
 from statistics import median
@@ -79,6 +81,12 @@ def scenario(folder: Path, mode: str) -> dict:
 
 def summarize(root: Path) -> dict:
     results = []
+    settings = {}
+
+    def read_limit(name: str) -> str | None:
+        file = Path("/sys/fs/cgroup") / name
+        return file.read_text().strip() if file.is_file() else None
+
     failed = []
     losses = []
     polls = []
@@ -107,6 +115,12 @@ def summarize(root: Path) -> dict:
                 }
             )
             continue
+        if mode in ("pair", "control", "volume", "lock"):
+            path_to_log = path / (("on" if mode == "pair" else mode) + ".polls")
+            polls_meta = records(path_to_log)
+            settings = polls_meta[2]
+            settings.pop("utc")
+            settings["server_version_num"] = polls_meta[1]["version"]
         if mode == "pair":
             off, on = phase(path, "off"), phase(path, "on")
             times = timings(path, "on")
@@ -130,6 +144,31 @@ def summarize(root: Path) -> dict:
             base.update(scenario(path, mode))
         results.append(base)
     return {
+        "environment": {
+            "collector": settings,
+            "postgres": Path("compose.pg18.yaml")
+            .read_text()
+            .splitlines()[0]
+            .split()[-1],
+            "image": subprocess.check_output(
+                ["docker", "image", "inspect", "dip-m4-local", "--format", "{{.Id}}"],
+                text=True,
+            ).strip(),
+            "cpu_max": read_limit("cpu.max"),
+            "memory_max": read_limit("memory.max"),
+            "roles": [
+                "workload",
+                "observer + pg_read_all_stats (temporary)",
+                "runtime",
+            ],
+            "seed": 42,
+            "orders": 100000,
+            "pg_stat_statements.track": "top",
+            "phase_seconds": 600,
+            "unpaced_clients": 4,
+            "statement_timeout_s": 45,
+            "holder_idle_timeout_s": 50,
+        },
         "runs": results,
         "failed": failed,
         "median_loss_pct": round(median(losses), 3) if losses else None,
@@ -139,4 +178,5 @@ def summarize(root: Path) -> dict:
 
 
 if __name__ == "__main__":
-    print(json.dumps(summarize(Path("measurements")), indent=2))
+    root = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("measurements")
+    print(json.dumps(summarize(root), indent=2))

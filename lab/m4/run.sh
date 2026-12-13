@@ -11,7 +11,8 @@ export COMPOSE_FILE=compose.yaml:compose.pg18.yaml:compose.m4.yaml
 export M4_DIR
 export M4_UID="$UID"
 M4_DIR=$(mktemp -d)
-out="measurements/$mode-$trial-$COMPOSE_PROJECT_NAME"
+[[ -z ${M4_BATCH:-} || $M4_BATCH =~ ^[0-9a-f]{16}$ ]]
+out="measurements/${M4_BATCH:+$M4_BATCH/}$mode-$trial-$COMPOSE_PROJECT_NAME"
 mkdir -p "$out"
 echo "$out"
 dc() { docker compose --profile lab "$@"; }
@@ -20,7 +21,10 @@ cleanup(){
   rc=$?
   trap - EXIT
   admin 'REVOKE pg_read_all_stats FROM observer' >/dev/null 2>&1 || true
-  dc down -v --timeout 3 >/dev/null 2>&1 || true
+  if ! dc down -v --timeout 3 >/dev/null 2>&1; then
+    echo "Cleanup failed for $COMPOSE_PROJECT_NAME" >&2
+    rc=1
+  fi
   rm -rf "$M4_DIR"
   echo "$rc" > "$out/exit"
   exit "$rc"

@@ -3,6 +3,7 @@
 import json
 import re
 import subprocess
+import sys
 import time
 from pathlib import Path
 
@@ -52,10 +53,9 @@ def record(directory: Path) -> None:
 
 
 if __name__ == "__main__":
-    for _ in range(48):
-        active = [
-            d for d in Path("measurements").glob("pair-*") if not (d / "exit").exists()
-        ]
+    root = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("measurements")
+    for _ in range(60):
+        active = [d for d in root.glob("pair-*") if not (d / "exit").exists()]
         if not active:
             break
         for d in active:
