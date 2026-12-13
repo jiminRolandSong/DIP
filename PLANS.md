@@ -29,3 +29,5 @@ PostgreSQL 16.16 statement scan experiment in Codex Cloud used a disposable prel
 ## M2.5 review record
 
 Disposable PostgreSQL 16.16 and 18.7 clusters passed migration drift, privilege denial, outage recovery and restart checks. CI repeats the lab on both majors. Railway TLS, role provisioning and continuous collection remain unverified on the live services. Follow [the operator guide](docs/RAILWAY_KO.md) before rollout.
+
+M2.5 follow-up automates completion of the partially configured dedicated Railway pair with an isolated operator job. No new infrastructure or live changes in this PR.

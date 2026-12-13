@@ -54,3 +54,5 @@ If the home cache is read-only, set UV_CACHE_DIR to a writable directory. The fu
 - .github/workflows/ runs CI. Dockerfile and railway.toml prepare future private hosting.
 
 Read the [vision](docs/PROJECT_VISION.md), [requirements](docs/REQUIREMENTS.md), [architecture](docs/ARCHITECTURE.md), [data model](docs/DATA_MODEL.md), [security](docs/SECURITY.md), [deployment plan](docs/DEPLOYMENT.md), [tests](docs/TEST_STRATEGY.md), [research questions](docs/RESEARCH_QUESTIONS.md), [roadmap](docs/ROADMAP.md) and [execution record](PLANS.md). Follow [AGENTS.md](AGENTS.md). No paid deployment or M3 work is authorized.
+
+For existing Railway databases and roles see [one-shot setup](docs/RESUME_KO.md). Test locally with `PG_MAJOR=18 bash lab/check-resume.sh`.

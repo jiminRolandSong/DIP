@@ -23,3 +23,8 @@ jobs:
       - run: uv run ruff check && uv run ruff format --check
       - run: uv run pytest -q tests/test_api.py tests/test_history.py
       - run: bash lab/check.sh
+      - run: bash lab/check-resume.sh
+      - if: matrix.postgres == 18
+        run: |
+          docker build -f Dockerfile.setup -t dip-setup .
+          docker run --rm dip-setup python -m resume --help
