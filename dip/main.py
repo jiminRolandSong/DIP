@@ -20,6 +20,7 @@ from dip.collector import Collector
 from dip.config import database, validate_cloud
 from dip.history import Freshness, freshness, router
 from dip.insights import router as insights
+from dip.monitoring import scrape
 from dip.repository import ready, repository
 
 
@@ -87,15 +88,15 @@ def create_app(
     )
     app.include_router(router)
     app.include_router(insights)
-    app.add_middleware(
-        TrustedHostMiddleware,
-        allowed_hosts=["localhost", "127.0.0.1", "healthcheck.railway.app"],
-    )
+    cloud = bool(os.getenv("DIP_CLOUD") or os.getenv("RAILWAY_ENVIRONMENT_ID"))
+    hosts = ["localhost", "127.0.0.1", "healthcheck.railway.app"]
+    if not cloud and os.getenv("DIP_MONITORING") == "1":
+        hosts.append("dip-scrape")
+        app.add_api_route("/metrics", scrape, methods=["GET"], include_in_schema=False)
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=hosts)
 
     assets = Path(__file__).with_name("static")
-    if (assets / "index.html").is_file() and not (
-        os.getenv("DIP_CLOUD") or os.getenv("RAILWAY_ENVIRONMENT_ID")
-    ):
+    if (assets / "index.html").is_file() and not cloud:
 
         @app.get("/", include_in_schema=False)
         def dashboard() -> FileResponse:

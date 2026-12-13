@@ -170,6 +170,7 @@ class Collector:
         self.epoch = uuid4()
         self.stop = Event()
         self.thread = Thread(target=self.run, daemon=True, name="dip-collector")
+        self.last_commit: tuple[float, float] | None = None
         self.failures = 0
         self.last_error = None
         self.cleanup_due = 0.0
@@ -209,10 +210,15 @@ class Collector:
                 self.attempts = min(3, self.attempts + 1)
                 self.retry_at = started + CADENCE * (2 ** (self.attempts - 1) - 0.5)
                 self.failure(status)
-            if registration and not self.stop.is_set():
+            writing = registration is not None and not self.stop.is_set()
+            if writing:
                 persist(
                     conn, registration, slot, self.epoch, started, caps, point, status
                 )
+        # Publish the pair atomically only after the transaction commits.
+        if writing and point is not None:
+            committed = monotonic()
+            self.last_commit = (committed, committed - started)
         if registration and not self.stop.is_set():
             # Drain a bounded backlog without coupling the poll commit to analysis.
             for _ in range(4):

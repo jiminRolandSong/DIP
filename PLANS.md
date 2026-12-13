@@ -1,6 +1,6 @@
 # Execution plan
 
-**State** — M6 approved. Explain stored findings locally and publish an isolated synthetic walkthrough. No live exposure or paid resources. Stop before M7.
+**State** — M7 approved for local Prometheus and Grafana integration. Validate collector outage and recovery, cardinality and existing budgets. Keep hosted resources unchanged.
 
 ## M1 evidence and decision
 
