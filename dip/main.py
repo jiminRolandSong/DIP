@@ -15,7 +15,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from dip.adapters.base import Adapter, Capabilities, ProbeError, Status
 from dip.adapters.postgres import Postgres
 from dip.collector import Collector
-from dip.config import database
+from dip.config import database, validate_cloud
 from dip.history import Freshness, freshness, router
 from dip.repository import ready, repository
 
@@ -41,6 +41,8 @@ def create_app(
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         nonlocal adapter, check
         store = None
+        if adapter is None and check is None:
+            validate_cloud("observer", "runtime")
         if adapter is None:
             adapter = Postgres(database("observer"))
         if check is None:
