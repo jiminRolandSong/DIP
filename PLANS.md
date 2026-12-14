@@ -1,6 +1,6 @@
 # Execution plan
 
-**State** — M6 approved. Explain stored findings locally and publish an isolated synthetic walkthrough. No live exposure or paid resources. Stop before M7.
+**State** — M7 approved for local Prometheus and Grafana integration. Validate collector outage and recovery, cardinality and existing budgets. Keep hosted resources unchanged.
 
 ## M1 evidence and decision
 
@@ -70,3 +70,32 @@ The separate public walkthrough uses only synthetic constants. The browser
 suite exercises valid selection, invented numbers and references, unsupported
 prose, unavailable models and timeout using a test double. Real device model
 quality and a blinded user study remain unverified. Stop before M7.
+
+## M7 · Operations and UI review
+
+The optional local overlay monitors collector commits and scrape reachability.
+The PG18 integration suite checks the actual Prometheus rule via the Grafana
+viewer during target and API outages, including clearance after both recover.
+The endpoint emits at most four application series without variable labels.
+No changes to Railway, grants or schema. See ADR 0006 and the README runbook.
+
+On 2026-12-13 the M4 reference protocol ran on the shared Codex Cloud machine
+with the instrumented collector at 00eb3f6. Five concurrent unpaced PG18 pairs,
+four clients per phase and 600 seconds per phase, yielded losses of −2.509%,
+1.421%, −4.998%, 2.432% and −2.423%. Median −2.423% is within the 5% budget.
+The negative result reflects scheduling noise. Some UI work shared the host.
+Do not infer a speedup. All 200 enabled polls succeeded, pooled p95 494.822 ms.
+The seven-day fixture returned one-hour warm first-page p95 of 104.186 ms for
+metrics, 170.713 ms for rankings and 6.999 ms for findings. Pruning 240 slots
+took 219.594 ms. As in M4, these are application benchmarks. The monitoring
+containers and their resource consumption are outside the paired experiment.
+
+Owner also approved a UI refresh. The synthetic demo and live dashboard share
+a theme switch and identity. Only the demo contains scenario fixtures. The
+public asset commit efd81ca derives from 94ac13b. Further expansion is pending
+owner approval.
+
+The initial Cloud monitoring run inherited an HTTP proxy, resulting in false
+unhealthy checks and blocked Grafana data-source requests despite successful
+scraping. Direct loopback health checks and an explicit Grafana bypass for
+loopback and the internal Prometheus name keep these requests local.

@@ -1,3 +1,4 @@
+import { Icon } from "./chrome";
 import { useEffect, useRef, useState } from "react";
 import type { S } from "./data";
 
@@ -153,7 +154,7 @@ export function Summary({ finding }: { finding: Facts }) {
           disabled={state.status === "Checking locally…"}
           onClick={explain}
         >
-          Explain with local AI
+          <Icon name="spark" /> Explain with local AI
         </button>
       </div>
       <p>{item.sentence}</p>

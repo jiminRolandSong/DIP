@@ -67,3 +67,12 @@ grant until project cleanup. Never expose the review endpoint publicly.
 on Pages and user-initiated local wording selection. No hosted inference,
 model download request, additional secrets, public API or database grant.
 Never deploy the private dashboard bundle or measurement artifacts to Pages.
+
+## M7 operations
+
+Enable the monitoring overlay only on a trusted local machine. Its anonymous
+Grafana viewer can query the dedicated Prometheus data source. Keep both
+isolated from other data sources and all public ingress. The API accepts
+the additional internal Host dip-scrape only in local monitoring mode.
+No new grants, tokens, secrets, SQL or model access. All labels are static.
+See [ADR 0006](adr/0006-monitoring.md).

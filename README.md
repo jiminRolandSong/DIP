@@ -6,7 +6,10 @@
 your browser. Switch between **Lock contention** and **Slower calls**. Both
 show 32 ms per call, but only one has sampled waits. Choose **Volume surge**
 to see how more calls can increase total work while each call stays at 8 ms.
-Open **Evidence** to trace the explanation to its samples.
+Choose a metric card to plot its 15-second samples. Hover, tap, or focus
+the chart and use the arrow keys to inspect a time. The orange band marks
+the current minute. Open **Evidence** to trace the explanation to its
+samples. Use the sun or moon control to switch themes.
 
 The public walkthrough uses fixed examples and needs no account or API key.
 The full dashboard runs locally. Railway and the database services stay private.
@@ -91,6 +94,50 @@ database startup, regenerates TypeScript types from OpenAPI, checks the
 client and runs synthetic browser tests. Docker builds the UI separately
 from the Python runtime. The Railway image remains API-only.
 
+## Monitor the collector locally
+
+The optional M7 overlay adds a private Prometheus and a Grafana viewer.
+Use Compose 2.24.4+ on a trusted single-user machine. From the repository
+root, use the same project and base files for startup and shutdown. Set
+the cloud CA overlay first if required by the local setup above.
+
+```bash
+sh lab/secrets.sh
+export COMPOSE_FILE="${COMPOSE_FILE:-compose.yaml}:compose.monitoring.yaml"
+docker compose up --build -d --wait
+curl -fsS "http://127.0.0.1:${DIP_PORT:-8000}/metrics"
+```
+
+Open [DIP collector](http://127.0.0.1:3030/d/dip-collector) locally.
+Set `DIP_GRAFANA_PORT` before startup to change the port. Access is anonymous
+and read-only. Never forward this port or expose it on a public network.
+Prometheus has no published port. Grafana reads aggregate health only.
+Use `docker compose down` with the same files to stop the project and
+preserve the database volumes.
+
+**When DIPCollectorUnavailable fires**
+
+1. Check **Scrape available**. If down, inspect API and Prometheus status
+   with `docker compose ps`. Verify the private scrape alias and /metrics.
+2. If up but stale, read /api/v1/health even on HTTP 503. Check target
+   and repository separately, then inspect last failure and transaction
+   freshness. Optional restricted query visibility is expected.
+3. Restore the failed dependency. Confirm a new commit, a decreasing age
+   and a clear alert. Failures are cumulative until process restart.
+
+Prometheus evaluates every five seconds. It fires after 30 continuous
+seconds without a healthy scrape and fresh commit combination. A successful
+commit stays fresh for 30 seconds. Expect about a minute from the last
+commit to a stale alert. Notifications stay in the local dashboard.
+If Prometheus itself stops, the panels may have no data. Check service
+health before interpreting a quiet dashboard.
+
+To test both outages in an independent disposable PostgreSQL 18 project,
+run `bash lab/monitoring.sh` (or `DIP_BUILD_CA=1 bash lab/monitoring.sh`
+with the managed CA). It stops and restarts only its own target and API,
+checks the actual rule through Grafana, then removes its project and volumes.
+See [ADR 0006](docs/adr/0006-monitoring.md) for metric semantics.
+
 ## Read history
 
 After two consecutive healthy polls, inspect the rates and coverage.
@@ -128,7 +175,7 @@ If the home cache is read-only, set UV_CACHE_DIR to a writable directory. The fu
 - lab/ bootstraps isolated databases and runs integration checks. tests/ holds Pytest contracts and permission tests.
 - .github/workflows/ runs CI. Dockerfile and railway.toml prepare future private hosting.
 
-Read the [vision](docs/PROJECT_VISION.md), [requirements](docs/REQUIREMENTS.md), [architecture](docs/ARCHITECTURE.md), [data model](docs/DATA_MODEL.md), [security](docs/SECURITY.md), [deployment plan](docs/DEPLOYMENT.md), [tests](docs/TEST_STRATEGY.md), [research questions](docs/RESEARCH_QUESTIONS.md), [roadmap](docs/ROADMAP.md) and [execution record](PLANS.md). Follow [AGENTS.md](AGENTS.md). The live dashboard is local only. M7 and paid deployment require separate approval.
+Read the [vision](docs/PROJECT_VISION.md), [requirements](docs/REQUIREMENTS.md), [architecture](docs/ARCHITECTURE.md), [data model](docs/DATA_MODEL.md), [security](docs/SECURITY.md), [deployment plan](docs/DEPLOYMENT.md), [tests](docs/TEST_STRATEGY.md), [research questions](docs/RESEARCH_QUESTIONS.md), [roadmap](docs/ROADMAP.md) and [execution record](PLANS.md). Follow [AGENTS.md](AGENTS.md). The live dashboard is local only. Further milestones and paid deployment require separate approval.
 
 For existing Railway databases and roles see [one-shot setup](docs/RESUME_KO.md). Test locally with `PG_MAJOR=18 bash lab/check-resume.sh`.
 

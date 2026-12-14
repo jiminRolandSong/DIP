@@ -2,7 +2,7 @@
 
 ## Current boundary
 
-M6 is approved. Keep work within the owner-approved scope in [PLANS.md](PLANS.md). Obtain approval before M7 or provisioning infrastructure.
+M7 local operations integration is approved. Keep work within the owner-approved scope in [PLANS.md](PLANS.md). Obtain approval before further milestones or provisioning infrastructure.
 
 ## Engineering rules
 
