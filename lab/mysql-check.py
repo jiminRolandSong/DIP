@@ -11,6 +11,7 @@ caps = source.probe()
 point = source.collect(monotonic() + 10, caps)
 assert caps.engine == "mysql" and caps.scope == "server"
 assert point.active is None and point.waits is None
+assert point.groups and all(group.execution_ms >= 0 for group in point.groups)
 with observe() as cursor:
     cursor.execute("SELECT @@transaction_read_only")
     assert cursor.fetchone() == (1,)

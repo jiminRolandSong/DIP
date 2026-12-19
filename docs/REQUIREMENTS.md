@@ -22,4 +22,4 @@ A sample becomes stale after 30 seconds without fresh usable data for that metri
 
 ## Outside MVP
 
-Multiple users or targets, public exposure, arbitrary SQL, plan capture, per-call percentiles, host tracing, paging integrations, model inference and another live engine are deferred. Continuous private hosting must meet the [deployment gates](DEPLOYMENT.md).
+M8–M12 extend the local synthetic lab to two fixed targets, scoped accounts, aggregate plan comparisons, projections and optional offline inference. See [ADR 0007](adr/0007-local-multi-engine.md). Public API exposure, arbitrary SQL, raw plan capture, per-call percentiles, host tracing and paging integrations remain deferred. Continuous private hosting must meet the [deployment gates](DEPLOYMENT.md).

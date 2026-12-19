@@ -76,3 +76,25 @@ isolated from other data sources and all public ingress. The API accepts
 the additional internal Host dip-scrape only in local monitoring mode.
 No new grants, tokens, secrets, SQL or model access. All labels are static.
 See [ADR 0006](adr/0006-monitoring.md).
+
+## M8–M12 local-only access
+
+Only the v2 overlay requires authentication. Keep it on loopback in a trusted
+single-operator environment. Basic credentials are replayable and browsers
+can cache them. Close the private browser session after use. Never forward
+the port, expose the app through a public tunnel or reuse these tokens elsewhere.
+The API reads a directory of account records on each request. Tokens contain
+32 random bytes. Store only SHA-256 digests and target assignments. Reissue
+or revoke offline. Previously loaded data remains visible to its recipient.
+Only global liveness and the common static JS and CSS bypass authentication.
+The default Compose stack and existing private cloud paths retain their
+original access assumptions. The v2 workspace refuses cloud mode.
+
+The pinned MySQL observer requires exact column grants, certificate and host
+verification, and read-only sessions. Only the synthetic lab may use the
+observer because the statistics include server-wide counters. Local TLS
+material expires after 365 days. Regenerate both key and certificate together
+and recreate MySQL, API and benchmark containers before expiration. Keep
+volumes and passwords. Use a separate token per user and keep the account
+directory private. Neither target isolation nor model access is intended as
+a security boundary against a Docker administrator.

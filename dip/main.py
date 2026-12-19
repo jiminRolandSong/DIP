@@ -200,6 +200,8 @@ def create_app(
 def workspace() -> FastAPI:
     primary = create_app()
     if os.getenv("DIP_V2") != "1":
+        if os.getenv("DIP_V2") or Path("/run/dip-access").exists():
+            raise ValueError("Invalid local workspace mode")
         return primary
     if os.getenv("DIP_CLOUD") or os.getenv("RAILWAY_ENVIRONMENT_ID"):
         raise ValueError("DIP_V2 is local only")

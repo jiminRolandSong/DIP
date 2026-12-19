@@ -1,6 +1,6 @@
 # Database Intelligence Platform (DIP)
 
-[**Try the interactive demo →**](https://jiminrolandsong.github.io/DIP/) · [How explanations work](#evidence-backed-explanations) · [Local setup](#run-locally-or-in-codex-cloud)
+[**Try the interactive demo →**](https://jiminrolandsong.github.io/DIP/) · [How explanations work](#evidence-backed-explanations) · [Dual-engine lab](#dual-engine-workspace) · [Local setup](#run-locally-or-in-codex-cloud)
 
 **Why did database execution time rise?** Compare three synthetic incidents in
 your browser. Switch between **Lock contention** and **Slower calls**. Both
@@ -32,6 +32,60 @@ Open http://127.0.0.1:3000/. Only the static demo files belong on GitHub Pages.
 ## Platform
 
 DIP samples a synthetic PostgreSQL 16 or 18 target every 15 seconds. A separate telemetry database retains seven days of history. The API distinguishes measured zero, restricted visibility, collection failures and missing intervals. Versioned findings link to their input observations. The local React dashboard links these views at http://127.0.0.1:8000/.
+
+## Dual-engine workspace
+
+Use a new shell and a separate project for this loopback-only M8–M12 lab.
+The public demo stays independent. Start with Docker Compose v2, OpenSSL,
+Python 3.12 and uv in the repository root. In Codex Cloud insert
+`compose.cloud.yaml:` immediately before `compose.v2.yaml` in COMPOSE_FILE.
+
+```sh
+export COMPOSE_PROJECT_NAME=dip-v2 DIP_PORT=8012
+export COMPOSE_FILE=compose.yaml:compose.v2.yaml
+sh lab/v2.sh
+uv run python -m dip.users issue analyst primary mysql
+docker compose up --build -d --wait api
+docker compose run --rm --no-deps benchmark
+docker compose exec -T api python - < lab/mysql-check.py
+uv run python -m lab.check_v2 "$DIP_PORT"
+```
+
+Run the issue command in a private terminal. Save the printed token in a
+password manager. Open http://127.0.0.1:8012/ as `analyst` with that token as
+the Basic password. Switch to [MySQL](http://127.0.0.1:8012/mysql/) for the
+index experiment. Use the MySQL URL directly for a MySQL-only account.
+`uv run python -m dip.users list` shows scopes. Reissue with only `mysql`
+or `primary` to replace both scope and token. Use
+`uv run python -m dip.users revoke analyst` to withdraw access immediately.
+No dashboard user receives a database password. The standard stack below
+remains single-user without this access layer.
+
+- Compare the full scan with the indexed lookup on a synthetic 10,000-row
+  temporary table. The chart shows optimizer estimates and 11 measured warm
+  round trips per plan. Both runs must return the same expected sum.
+- Select a metric in a 15-minute window and refresh after six minutes. The
+  outlook uses the preceding 20 valid slots to flag the last point and
+  project one 15-second step beyond it. Gaps and resets suppress the result.
+- Open **DBA Copilot** after five valid rates. It compares live rates even
+  when the chart is pinned. MySQL rates count explicit statements server-wide.
+  Activity and lock attribution are unsupported on that target.
+
+For optional CPU inference, run the following in the same shell. The script
+fetches the pinned [SmolLM2 135M](https://hub.docker.com/r/ai/smollm2)
+quantized model from Docker Hub and verifies its checksum. Allow about
+101 MiB for weights plus Docker image storage. No model port is published.
+
+```sh
+bash lab/model.sh
+export COMPOSE_FILE="$COMPOSE_FILE:compose.model.yaml"
+docker compose up -d model api
+```
+
+The model orders two verified observations. Only aggregate rates and fixed
+text enter inference. An unavailable or invalid answer falls back to rules.
+Use `docker compose down` in this shell to stop and retain volumes. Keep
+the same project and overlays for restarts. See [architecture and limits](docs/adr/0007-local-multi-engine.md).
 
 ## Run locally or in Codex Cloud
 

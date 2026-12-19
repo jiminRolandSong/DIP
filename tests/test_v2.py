@@ -94,3 +94,37 @@ def test_user_access(tmp_path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("DIP_CLOUD", "1")
     with pytest.raises(ValueError, match="local only"):
         workspace()
+
+
+def test_model_orders_only_local_facts(monkeypatch: pytest.MonkeyPatch) -> None:
+    from datetime import UTC, datetime, timedelta
+    from uuid import uuid4
+
+    from dip import copilot
+    from dip.history import Metric
+
+    now = datetime.now(UTC)
+    rows = [
+        Metric(
+            sample_id=uuid4(),
+            slot_utc=now - timedelta(seconds=15 * (4 - i)),
+            captured_at=now,
+            commits_per_s=i,
+            rollbacks_per_s=0,
+            active_count=None,
+            lock_wait_count=None,
+            rate_reason=None,
+            quality={},
+        )
+        for i in range(5)
+    ]
+    monkeypatch.delenv("DIP_COPILOT", raising=False)
+    fallback = copilot.explain(rows, now, "change")
+    assert fallback.source == "rules" and fallback.message.startswith("Commits")
+    monkeypatch.setattr(copilot, "rank", lambda *_: 1)
+    answer = copilot.explain(rows, now, "change")
+    assert answer.source == "local_model" and answer.message.startswith("Rollbacks")
+    assert sorted(answer.message.split()) == sorted(fallback.message.split())
+    assert answer.samples == [r.sample_id for r in rows]
+    rows[2].rate_reason = "gap"
+    assert copilot.explain(rows, now, "change").source == "insufficient"
