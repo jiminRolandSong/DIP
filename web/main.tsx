@@ -1,3 +1,4 @@
+import { Copilot } from "./copilot";
 import { outlook } from "./outlook";
 import { PlanLab } from "./plan";
 import { Header, Icon } from "./chrome";
@@ -53,6 +54,7 @@ function Health() {
           {h.capabilities?.scope || "unknown"} scope
         </span>
       </div>
+      {h.multi_engine && <Copilot />}
       <div className="families">
         {(
           [

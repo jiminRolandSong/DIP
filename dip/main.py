@@ -203,6 +203,10 @@ def workspace() -> FastAPI:
         raise ValueError("DIP_V2 is local only")
     mysql = create_app(alias="mysql")
     from dip.plans import comparison
+    from dip.copilot import copilot
+
+    for service in (primary, mysql):
+        service.add_api_route("/api/v1/copilot", copilot, methods=["GET"])
 
     mysql.add_api_route("/api/v1/plan", comparison, methods=["GET"])
 

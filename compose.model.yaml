@@ -1,0 +1,18 @@
+services:
+  api:
+    environment:
+      DIP_COPILOT: "1"
+    networks: [inference]
+  model:
+    image: ghcr.io/ggml-org/llama.cpp:server@sha256:b5197d09c3a2c93bd2b8348b4e9c1080975213ed101f3af1b96276f27ab9a30b
+    command: ["-m", "/model.gguf", "--host", "0.0.0.0", "--port", "8080", "-c", "1024", "-t", "2", "-np", "1", "--no-webui", "--log-disable"]
+    networks: [inference]
+    volumes:
+      - ./measurements/smollm.gguf:/model.gguf:ro
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 1g
+    cpus: 2
+networks:
+  inference: {internal: true}
