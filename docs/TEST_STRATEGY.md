@@ -57,3 +57,12 @@ a firing alert with the target stopped but API up, recovery after a usable
 commit, a firing alert with the API stopped and recovery after restart.
 Check all six dashboard queries through the viewer. Repeat the M4 paired
 and history benchmarks outside CI to compare application budgets.
+
+## M15 agent
+
+Run the [workspace lab](../README.md#m14-workspace-lab). After the
+browser checks, the fixture launches a real agent with an allowlisted
+environment. Verify owner isolation, concurrent duplicate delivery,
+expired and future timestamps, order, revocation and base-table denial.
+Unit tests cover strict projection, browser credential rejection, size
+limits, malformed counters and recovery after delivery failure.

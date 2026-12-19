@@ -22,6 +22,7 @@ def local(monkeypatch):
         "OBSERVER_PASSWORD",
         "DATABASE_URL",
         "DIP_DASHBOARD_SHA256",
+        "DIP_AGENT_TOKEN",
     ],
 )
 def test_refuses_mixed_profiles(local, monkeypatch, key):

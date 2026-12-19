@@ -8,6 +8,8 @@ import sqlalchemy as sa
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
 
+from dip.counters import Counters, Latest
+
 
 @dataclass(frozen=True)
 class Identity:
@@ -90,3 +92,17 @@ class Accounts:
             conn.execute(
                 sa.text("SELECT tenancy.sign_out(:digest)"), {"digest": digest}
             )
+
+    def ingest(self, digest: str, point: Counters) -> int:
+        with self.engine.begin() as conn:
+            return conn.execute(
+                sa.text("SELECT tenancy.ingest(:digest,:slot,:commits,:rollbacks)"),
+                {"digest": digest, **point.model_dump()},
+            ).scalar_one()
+
+    def latest(self, digest: str) -> list[Latest]:
+        with self.engine.connect() as conn:
+            rows = conn.execute(
+                sa.text("SELECT * FROM tenancy.latest(:digest)"), {"digest": digest}
+            )
+            return [Latest(*row) for row in rows]

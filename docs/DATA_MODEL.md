@@ -34,3 +34,16 @@ Index sample by target and capture time, group_point by group and sample, and as
 - Write a sample and its points together. A pending analysis flag allows replay after a crash. Commit assessment, findings, evidence and completion flag together. Replays use unique keys. Failed polls can store status-only rows.
 - At 15 s, seven days gives 40,320 slots and up to 4,032,000 group points at 100 groups per slot. Measure actual table and index sizes in M4. Limit group rows to the tracked set, with unattributed waits retained in database totals.
 - Hourly, expire assessments whose earliest required observation is older than seven days, then prune unreferenced old samples and dependent points in batches of 1,000. Remove orphan groups. Keep findings only while all inputs exist. Report cleanup lag. No rollups until read latency or disk measurements justify them.
+
+## M15 installation counters
+
+The independent tenancy revision t002 adds installation UUID, owning
+organization, unique token digest, optional revocation time and last
+accepted slot. Counter rows use (installation_id, slot) as primary key.
+Slot is Unix time in seconds rounded down to a 15-second boundary.
+Commits and rollbacks are cumulative database totals. Do not infer rates
+or continuity across resets. Writes prune up to 1,000 rows older than
+seven days per reporting installation. Latest reads exclude older data
+and revoked installations, with at most 100 installations per response.
+Inactive rows persist until the disposable lab is removed. The public
+telemetry schema remains at 0004.

@@ -123,7 +123,7 @@ private and require a new security decision before broadening access.
 
 Bind to loopback with TLS and proxy headers disabled. Require the exact
 localhost:8444 host and matching HTTPS Origin on POST. The workspace role
-can execute five schema-qualified functions with a fixed search path.
+can execute five account functions and two M15 agent functions with a fixed search path.
 It has no direct account or telemetry table access. The account service
 is trusted to verify passwords and issue sessions. Compromise of its DB
 credential would allow impersonation. Keep it outside all other profiles.
@@ -137,3 +137,19 @@ read and pruned on issuance. Run without access logs and never record forms.
 The lab lacks distributed abuse controls, recovery, MFA, verified signup
 and security audit events. Duplicate handles can reveal registration.
 Require a separate threat review before any external traffic.
+
+## M15 machine boundary
+
+The only exception to browser Origin enforcement is an exact POST to
+`/api/v1/agent/counters`. Require HTTPS, the configured lab Host, one
+Bearer token and uncompressed application/json up to 256 bytes. Reject
+Origin, cookies, query strings and unknown fields. Never log authorization
+headers or submitted bodies. Agent credentials cannot open a session.
+The workspace never receives the target password. The agent subprocess
+receives no workspace, migrator, runtime or administrative credentials.
+
+Respond with 201 for an insert, 409 for a repeated or decreasing slot,
+422 for invalid counters or timestamps outside server time −60 to +5
+seconds, and 401 for unknown or revoked credentials on valid payloads.
+Use only synthetic data and ephemeral credentials. Before remote use,
+review the controls in [ADR 0010](adr/0010-agent.md).

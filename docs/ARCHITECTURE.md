@@ -147,8 +147,17 @@ migration command shares one transaction and the primary collector lock.
 
 [ADR 0009](adr/0009-workspaces.md) introduces the independent
 `dip.tenants:create_app` factory. Browser HTTPS requests reach an account
-gate, then the PostgreSQL identity adapter over verified TLS. Only
-`GET /api/v1/me` returns JSON. It derives the handle, organization UUID
-and display name from the session. There is no collector or connection
-to the monitored database. A future outbound agent will run near that
-database and retain its read-only credentials locally.
+gate, then the PostgreSQL identity adapter over verified TLS. The session
+determines the profile returned by `GET /api/v1/me` and the organization
+visible through `GET /api/v1/installations/latest`. No legacy targets
+or collector routes are mounted.
+
+## Outbound sampling
+
+[ADR 0010](adr/0010-agent.md) adds a separate local process. The agent
+reads synthetic PostgreSQL through the existing observer adapter. Every
+15 seconds it projects an allowlist of three integers and posts them over
+HTTPS to the workspace. No target connection originates at the workspace.
+The server derives installation scope from the bearer credential and
+stores the sample in one database transaction. The HTML workspace shows
+the latest totals on page load and marks slots older than 45 seconds stale.

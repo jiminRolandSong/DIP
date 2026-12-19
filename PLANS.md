@@ -1,6 +1,6 @@
 # Execution plan
 
-**State** — M14 account and organization lab. Production rollout requires separate approval.
+**State** — M15 outbound PostgreSQL agent and workspace ingest lab. Production rollout requires separate approval.
 
 ## M1 evidence and decision
 
@@ -130,3 +130,13 @@ and checked expiry and table permissions. The existing desktop and mobile
 dashboard tests passed. Keep Railway and its deployment settings unchanged.
 Review the ingest identity and tenant storage design before M15. No public
 registration, DB enrollment or production changes in this milestone.
+
+## M15 · Outbound agent
+
+R7 and R12. [ADR 0010](docs/adr/0010-agent.md) keeps observer credentials
+in the agent. Verified one real synthetic PostgreSQL 18 read, successful
+HTTPS delivery, concurrent duplicate rejection, scoped reads, invalid
+tokens, expiry of the submission window and revocation. Keep enrollment,
+rotation and user installation instructions for M16. Review credential
+lifecycle, cleanup of inactive installations and abuse controls before
+external access. No change to the operator deployment.

@@ -37,3 +37,12 @@ R11 requires synthetic registration, login and revocable sessions. Assign
 each owner a fresh organization even when display names match. Resolve
 identity entirely from the session. No existing target, sample, account
 directory or dashboard API may become accessible through signup.
+
+## M15 outbound agent
+
+R12 requires a read-only PostgreSQL agent with no inbound listener. Send
+only a UTC slot and cumulative commit and rollback counts over verified
+HTTPS. Reject invalid or revoked tokens, forged scope, stale or future
+slots, duplicates and out-of-order submissions. Ensure concurrent retries
+store at most one row per installation and slot. An owner session can
+read only the latest counters of its own active installations.
