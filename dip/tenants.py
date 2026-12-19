@@ -1,26 +1,31 @@
 """Loopback-only workspace with session reads and separate machine ingest."""
 
+import asyncio
+import hmac
 import os
 import re
 import secrets
+import time
 from collections import deque
 from contextlib import asynccontextmanager
 from pathlib import Path
 from time import monotonic
 from urllib.parse import parse_qs
+from uuid import UUID
 
 import sqlalchemy as sa
 from anyio import CapacityLimiter, to_thread
-from fastapi import FastAPI, Request, Response
+from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from starlette.middleware.base import RequestResponseEndpoint
 
-from dip import ingest
+from dip import alerts, ingest
 from dip.adapters.accounts import Accounts, Identity
 from dip.config import database
 from dip.counters import PATH, Latest
 from dip.enrollment import manage, page, workspace
 from dip.portal import TTL, BrowserGate, fingerprint
+from dip.telemetry import HEARTBEAT, SAMPLES, history
 
 COOKIE = "__Host-dip-workspace"
 HOST = "localhost:8444"
@@ -75,7 +80,7 @@ async def read_form(r: Request) -> dict[str, str] | Response:
     try:
         values = parse_qs(
             body.decode("ascii"),
-            max_num_fields=3,
+            max_num_fields=6 if r.scope["path"] == "/alerts" else 3,
             strict_parsing=True,
             keep_blank_values=True,
             errors="strict",
@@ -99,7 +104,7 @@ class Gate(BrowserGate):
         if r.scope["scheme"] != "https" or r.headers.getlist("host") != [HOST]:
             return Response(status_code=403)
         try:
-            if r.scope["path"] == PATH:
+            if r.scope["path"] in {PATH, HEARTBEAT, SAMPLES}:
                 return await ingest.receive(r)
             if r.method == "POST" and r.headers.getlist("origin") != [
                 f"https://{HOST}"
@@ -115,7 +120,7 @@ class Gate(BrowserGate):
         token = r.cookies.get(COOKIE, "")
         digest = fingerprint(token) if re.fullmatch("[A-Za-z0-9_-]{43}", token) else ""
         if r.method == "POST":
-            if path == "/installations":
+            if path in {"/installations", "/alerts"}:
                 if not digest or not await to_thread.run_sync(
                     accounts.identity, digest
                 ):
@@ -125,6 +130,8 @@ class Gate(BrowserGate):
                 values = await read_form(r)
                 if isinstance(values, Response):
                     return values
+                if path == "/alerts":
+                    return await alerts.configure(accounts, digest, values)
                 return await manage(r, digest, values)
             if path == "/logout":
                 if digest:
@@ -145,7 +152,11 @@ class Gate(BrowserGate):
         if path in ("/", "/signup"):
             if not user:
                 return form(path == "/signup")
-            return workspace(user, await to_thread.run_sync(accounts.inventory, digest))
+            return workspace(
+                user,
+                await to_thread.run_sync(accounts.inventory, digest),
+                await to_thread.run_sync(accounts.alerts, digest),
+            )
         if not user:
             return Response(status_code=401)
         r.state.user = user
@@ -228,7 +239,12 @@ def create_app() -> FastAPI:
         app.state.accounts = accounts
         try:
             await to_thread.run_sync(accounts.identity, "")
-            yield
+            async with asyncio.TaskGroup() as tasks:
+                task = tasks.create_task(alerts.worker(accounts))
+                try:
+                    yield
+                finally:
+                    task.cancel()
         finally:
             accounts.engine.dispose()
 
@@ -242,5 +258,59 @@ def create_app() -> FastAPI:
     @app.get("/api/v1/installations/latest")
     def latest(request: Request) -> list[Latest]:
         return request.app.state.accounts.latest(request.state.digest)
+
+    @app.get("/api/v2/alerts")
+    def notifications(request: Request) -> dict:
+        return request.app.state.accounts.alerts(request.state.digest)
+
+    @app.get("/history/{source}")
+    def samples(request: Request, source: UUID) -> HTMLResponse:
+        return page(alerts.timeline(metrics(request, source)["items"]))
+
+    @app.get("/api/v2/installations/{source}/metrics")
+    def metrics(
+        request: Request,
+        source: UUID,
+        start: int | None = None,
+        end: int | None = None,
+        cursor: str | None = None,
+    ) -> dict:
+        digest = request.state.digest
+
+        def signature(a: int, b: int) -> str:
+            return hmac.digest(
+                digest.encode(), f"{source}:{a}:{b}".encode(), "sha256"
+            ).hex()
+
+        if cursor is not None:
+            try:
+                if start is not None or end is not None or len(cursor) > 100:
+                    raise ValueError
+                a, b, mac = cursor.split(".")
+                start, end = int(a), int(b)
+                if not hmac.compare_digest(mac, signature(start, end)):
+                    raise ValueError
+            except (ValueError, TypeError):
+                raise HTTPException(400, "Invalid cursor") from None
+        if end is None:
+            end = int(time.time()) + 1
+        if start is None:
+            start = end - 3600
+        if not 0 <= start < end <= 4102444800 or end - start > 86400:
+            raise HTTPException(400, "Invalid interval")
+        rows = request.app.state.accounts.series(digest, source, start, end)
+        if rows is None:
+            raise HTTPException(404, "Installation unavailable")
+        more = None
+        if len(rows) > 500:
+            after = rows[499]["slot"]
+            more = f"{after}.{end}.{signature(after, end)}"
+        items = history(rows[:500])
+        return {
+            "items": items[1:]
+            if cursor and items and items[0]["slot"] == start
+            else items,
+            "cursor": more,
+        }
 
     return app

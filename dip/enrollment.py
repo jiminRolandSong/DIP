@@ -13,6 +13,7 @@ from fastapi import Request, Response
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from dip.adapters.accounts import Accounts, Identity, Installation
+from dip.alerts import inbox, policy
 from dip.portal import fingerprint
 
 
@@ -26,7 +27,7 @@ def page(content: str, status: int = 200) -> HTMLResponse:
     )
 
 
-def card(item: Installation, now: float) -> str:
+def card(item: Installation, now: float, stream: dict | None = None) -> str:
     state = "Waiting for agent"
     details = "Start the agent using the latest token, then refresh."
     if item.slot is not None:
@@ -40,6 +41,7 @@ def card(item: Installation, now: float) -> str:
        <span class="signal" data-state="{state}">{state}</span>
        <h3>{escape(item.label)}</h3>
        <p>{details}</p>
+       {policy(item, stream)}
        <details><summary>Manage token</summary>
        <form action="/installations" method="post">
          <input type="hidden" name="installation" value="{item.id}">
@@ -52,12 +54,15 @@ def card(item: Installation, now: float) -> str:
     </article>"""
 
 
-def workspace(user: Identity, items: list[Installation]) -> HTMLResponse:
+def workspace(user: Identity, items: list[Installation], alerts: dict) -> HTMLResponse:
     now = time()
-    cards = "".join(card(item, now) for item in items)
+    cards = "".join(
+        card(item, now, alerts["streams"].get(str(item.id))) for item in items
+    )
     return page(f"""
         <h1>{escape(user.organization)}</h1>
         <p>@{escape(user.handle)} · Owner</p>
+        {inbox(alerts)}
         <div class="fleet">
           <h2>PostgreSQL · {len(items)}</h2><a href="/">Refresh</a>
         </div>

@@ -163,3 +163,20 @@ rotation and revocation, along with the action. Reject unexpected fields.
 Never send secrets in URLs, command arguments, logs or browser storage.
 Treat the one-time token page and clipboard as sensitive. Rotate on
 suspected exposure. See [ADR 0011](adr/0011-enrollment.md).
+
+## M17 boundaries
+
+V2 machine POSTs require the same exact Host, TLS and single Bearer header
+as v1. Reject cookies, Origin, query parameters, compressed bodies, unknown
+fields and bodies over 2 KiB. Preserve the v1 limit of 256 bytes. Owner
+forms require exact Origin, a live session and current installation revision.
+The history cursor binds the session, installation and time range. Scope
+every lookup through the database session and current installation. Raw
+table privileges stay revoked. Maintenance can evaluate and dispatch only
+through fixed functions. All profile restrictions from M16 remain in force.
+
+Protect the SQLite directory with mode 0700 and a dedicated OS user. It
+contains aggregate metrics and a credential digest. The file is not encrypted
+by DIP. Use encrypted storage before persistent use outside the disposable lab.
+No raw SQL, database names, passwords, hosts or arbitrary error text belong
+in payloads or logs. See [ADR 0012](adr/0012-alerts.md).

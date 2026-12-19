@@ -11,3 +11,4 @@ web/api.d.ts
 web/test-results/
 dip/static/
 web/dist/
+queue.sqlite*

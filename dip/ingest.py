@@ -8,6 +8,7 @@ from pydantic import ValidationError
 
 from dip.counters import Counters
 from dip.portal import fingerprint
+from dip.telemetry import HEARTBEAT, SAMPLES, Heartbeat, Sample
 
 
 async def receive(request: Request) -> Response:
@@ -28,16 +29,22 @@ async def receive(request: Request) -> Response:
         or "content-encoding" in headers
     ):
         return Response(status_code=415)
+    model = {HEARTBEAT: Heartbeat, SAMPLES: Sample}.get(request.scope["path"], Counters)
+    limit = 256 if model is Counters else 2048
     body = bytearray()
     async for chunk in request.stream():
-        if len(body) + len(chunk) > 256:
+        if len(body) + len(chunk) > limit:
             return Response(status_code=413)
         body.extend(chunk)
     try:
-        point = Counters.model_validate_json(body)
+        point = model.model_validate_json(body)
     except ValidationError:
         return Response(status_code=422)
     status = await to_thread.run_sync(
-        request.app.state.accounts.ingest, fingerprint(auth[0][7:]), point
+        request.app.state.accounts.ingest
+        if model is Counters
+        else request.app.state.accounts.push,
+        fingerprint(auth[0][7:]),
+        point,
     )
     return Response(status_code=status)

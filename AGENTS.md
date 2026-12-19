@@ -2,7 +2,7 @@
 
 ## Current boundary
 
-M16 is approved for isolated installation enrollment and synthetic validation. Production rollout remains separate. Keep work within the owner-approved scope in [PLANS.md](PLANS.md). Obtain approval before further milestones or provisioning infrastructure.
+M16.1 through M17 are approved for isolated agent, history and in-app alert development and synthetic validation. Production rollout remains separate. Keep work within the owner-approved scope in [PLANS.md](PLANS.md). Obtain approval before further milestones or provisioning infrastructure.
 
 ## Engineering rules
 

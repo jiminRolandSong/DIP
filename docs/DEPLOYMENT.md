@@ -107,3 +107,14 @@ M16 adds a [disposable interactive lab](../README.md#m16-register-a-postgresql-a
 Use a local terminal and browser on the same host. The generated certificate
 is temporary. Verify its fingerprint before entering synthetic data. Never
 publish the lab port, install its certificate globally or apply t003 to Railway.
+
+## M17 test boundary
+
+Apply tenancy t004 only through the disposable lab. Keep public 0004,
+Railway, the operator service and production credentials unchanged.
+The interactive lab runs v2 with a temporary spool and continuous sampling.
+Keep the spool on private persistent storage for a restart test. To return
+to v1 in the lab rotate the token, stop the v2 agent and use the new token
+without --spool. Never share a spool between live installations. The
+credential transition intentionally discards queued data for the old token.
+There is no automatic destructive downgrade.

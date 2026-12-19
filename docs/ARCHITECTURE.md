@@ -170,3 +170,13 @@ inside PostgreSQL. The agent continues to use the separate bearer endpoint.
 The owner sees waiting, recent or stale status based on the latest sample
 for the current token when the page loads. Refresh to update the snapshot.
 See [ADR 0011](adr/0011-enrollment.md).
+
+## M17 workspace
+
+[ADR 0012](adr/0012-alerts.md) implements the first gates of the
+[gap analysis](M17_GAP_ANALYSIS_KO.md) in the loopback workspace. In v2,
+the agent runs independent sampling, heartbeat and flush loops. A local
+SQLite file queues allowlisted samples. The FastAPI lifespan evaluates
+policies and delivers in-app notices every 15 seconds independently of
+browser activity. The existing operator app, local multi-engine stack
+and public walkthrough do not mount these routes.

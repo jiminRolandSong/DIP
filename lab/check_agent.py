@@ -21,7 +21,7 @@ from dip.portal import fingerprint
 from dip.tenants import COOKIE
 
 
-def run_once(token: str) -> int:
+def agent_env(token: str) -> dict[str, str]:
     agent_env = {
         k: os.environ[k]
         for k in (
@@ -33,9 +33,13 @@ def run_once(token: str) -> int:
         )
     }
     agent_env["DIP_AGENT_TOKEN"] = token
+    return agent_env
+
+
+def run_once(token: str, *args: str) -> int:
     return subprocess.run(
-        [sys.executable, "-m", "dip.agent", "--once"],
-        env=agent_env,
+        [sys.executable, "-m", "dip.agent", "--once", *args],
+        env=agent_env(token),
         check=False,
         timeout=25,
     ).returncode
@@ -152,6 +156,9 @@ def check() -> None:
     assert json.loads(read("alice")) == []
     assert send(point, tokens["bob"], context) == 401
     assert json.loads(read("bob")) == []
+    from lab.check_alerts import exercise
+
+    exercise(engine, context, sessions, manage, read, run_once)
     engine.dispose()
     print(
         "Verified observer agent, TLS, scoped counters, concurrent replay and revocation"

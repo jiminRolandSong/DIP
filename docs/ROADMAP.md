@@ -22,14 +22,17 @@ Proceed in order, one developer and one vertical slice at a time. [Test protocol
 | M14 · Workspace accounts | R11. Isolated signup, login and organization identity | Two same-name organizations remain distinct. Deny forged scope, expired sessions and direct base-table access. |
 | M15 · Outbound agent | R7, R12. Private PostgreSQL sampling, authenticated HTTPS ingest | Verify TLS, replay rejection, isolation across owners, scoped reads and revocation in the synthetic lab. |
 | M16 · Installation enrollment | R7, R13. Owner-managed PostgreSQL aliases and tokens | Issue a token once, connect a local agent, rotate, revoke and reject foreign or stale changes. |
+| M16.1 · Live status | R14. Independent heartbeat and poll quality | DB failure still reports a reason. Legacy installations remain unmonitored. |
+| M16.2 · Delivery | R14. SQLite spool and replay | Restart, overflow, conflicting identities and authorization failures are covered. |
+| M16.3 · History | R14. Scoped UTC ranges and rates | Reject foreign access and cursor reuse. Abstain on discontinuities. |
+| M17 · Alert management | R15. Owner policy, evaluation and inbox | Verify three rules, duplicate suppression, mute, acknowledgement, recovery and retirement. |
 
 M5 is the release boundary. M6 and M7 are independent. Revisit failed budgets with measured evidence and document any approved target changes before declaring a pass.
 
 Continuous hosting is a separate operational gate under [ADR 0002](adr/0002-cloud.md). M1 prepares configuration only. Before activating Railway, obtain cost approval and complete the [private deployment checks](DEPLOYMENT.md), including operation with the laptop offline.
 
-## Proposed sequence after M16
+## Proposed sequence after M17
 
-- M17 — Scoped alert policies, delivery and deduplication.
 - M18 — Evidence-backed AI assistance with explicit data boundaries.
 - M19 — Reproducible installation, upgrade and rollback packages.
 - M20 — Public launch after security, cost, recovery and abuse-control reviews.

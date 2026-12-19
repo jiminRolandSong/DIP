@@ -57,3 +57,24 @@ the previous slot without resetting replay protection. Inventory includes
 pending installations. Latest reads exclude pre-rotation and expired
 samples. Revocation hides the installation and preserves existing rows
 until lab teardown. Public telemetry revision 0004 remains unchanged.
+
+## Tenancy t004
+
+The installation row remains the authoritative organization mapping.
+A stream is the current credential generation. Observation keys are
+(installation, event UUID) and (installation, 15-second slot). Retry of an
+identical accepted event returns 200, conflicting reuse 409. New events
+return 201. A missing initial heartbeat returns 428. Accept up to one hour
+of backfill and five seconds of future skew. Only timely successful points
+can advance fresh status. Each evaluation prunes up to 1,000 rows per
+sample table older than seven days, including inactive installations.
+Closed incidents and policy changes expire after 30 days. Notice deletion
+cascades from incidents. Inventory and inbox hide retired generations.
+
+GET /api/v2/installations/{id}/metrics accepts Unix start inclusive and end
+exclusive, up to 24 hours, one hour by default. Follow the opaque cursor
+alone. Pages include up to 500 rows. Rates require consecutive slots,
+comparable scope, epoch, reset, restart, plausible monotonic elapsed time
+and consistent target clocks. Gaps, failures and counter decreases yield
+a null rate with a reason. GET /api/v2/alerts returns current streams,
+up to 400 current-generation incidents and the latest 100 delivered notices.
