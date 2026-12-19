@@ -1,6 +1,6 @@
 # Execution plan
 
-**State** — M16.1–M19.5 approved for synthetic validation. Public hosting, external delivery, M20 and production changes require separate approval.
+**State** — M16.1–M19.5 approved for synthetic validation. Public hosting, external delivery, live launch and production changes require separate approval.
 
 ## M1 evidence and decision
 
@@ -209,3 +209,10 @@ test across separate agent containers. Verified TLS failures, HTTP 429,
 per-tenant isolation, recovery, revocation (401) and the receiver ACL.
 CI recreates the current image. Independent sites and a real Railway
 staging deployment remain unverified and require a separate decision.
+
+## M20 · Local release preparation
+
+The owner resumed the README, public release preparation and isolated
+benchmarks. Build and verify only the offline walkthrough. The
+[release decision](docs/RELEASE.md) holds live publication, new domains,
+staging and costs for explicit approval.

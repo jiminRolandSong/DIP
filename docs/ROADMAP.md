@@ -44,7 +44,7 @@ Continuous hosting is a separate operational gate under [ADR 0002](adr/0002-clou
 
 [Remote profile and recovery](AGENT_INSTALL.md) · Docker network rehearsal only.
 
-## Proposed sequence after M19
-- M20 — Public launch after security, cost, recovery and abuse-control reviews.
+## M20 · Release preparation
+[Static package and launch gates](RELEASE.md). Live launch remains on hold.
 
 These are planning targets. Each implementation and hosted release needs its own scope decision.

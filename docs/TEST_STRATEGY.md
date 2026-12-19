@@ -60,7 +60,7 @@ and history benchmarks outside CI to compare application budgets.
 
 ## M15 agent
 
-Run the [workspace lab](../README.md#m14-workspace-lab). After the
+Run the [workspace lab](RUNBOOK.md#m14-workspace-lab). After the
 browser checks, the fixture launches a real agent with an allowlisted
 environment. Verify owner isolation, concurrent duplicate delivery,
 expired and future timestamps, order, revocation and base-table denial.

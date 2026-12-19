@@ -49,6 +49,7 @@ jobs:
       - run: npm ci --prefix web
       - run: cd web && npx playwright install --with-deps chromium
       - run: bash lab/dashboard.sh
+      - run: uv run pytest -q lab/test_public_release.py && uv run python -m lab.public_release
       - run: docker build -f Dockerfile.agent -t dip-agent:m19 .
       - run: DIP_REMOTE_TEST=1 DIP_PORTAL_TEST=1 bash lab/check-resume.sh
       - run: python -m deploy.railway

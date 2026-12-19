@@ -2,7 +2,7 @@
 
 Use a disposable synthetic installation. The bundled receiver requires
 direct TLS. No public ingress or hosted deployment is part of this guide.
-For the automated rehearsal, install the [workspace prerequisites](../README.md#m14-workspace-lab)
+For the automated rehearsal, install the [workspace prerequisites](RUNBOOK.md#m14-workspace-lab)
 and run from the repository root on Linux with Docker Compose v2.
 
 ```bash
