@@ -1,6 +1,6 @@
 # Execution plan
 
-**State** — M7 approved for local Prometheus and Grafana integration. Validate collector outage and recovery, cardinality and existing budgets. Keep hosted resources unchanged.
+**State** — M8–M12 approved for local synthetic validation. No production rollout or M13.
 
 ## M1 evidence and decision
 

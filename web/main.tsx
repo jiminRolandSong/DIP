@@ -24,6 +24,8 @@ function Health() {
   const last = h.last_failure;
   return (
     <section aria-label="Live freshness">
+      {h.multi_engine && <div className="line"><nav aria-label="Database"><a href="/">PostgreSQL</a> · <a href="/mysql/">MySQL 8.4</a></nav><b>{h.capabilities?.engine}</b></div>}
+      {h.capabilities?.engine==="mysql" && <p>Server-wide explicit COMMIT and ROLLBACK statements only. Digests cover the synthetic lab schema. Session and wait metrics are unavailable.</p>}
       <div className="line">
         <h2>
           <Icon name="db" /> Collector{" "}

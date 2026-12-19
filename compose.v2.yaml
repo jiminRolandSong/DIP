@@ -1,0 +1,36 @@
+services:
+  mysql:
+    image: mysql:8.4@sha256:2eefa37102820b382a2655dd5f0d3c237dc9e7101881cf8606f0552b134676ac
+    entrypoint: [/bin/bash, /bootstrap.sh]
+    environment:
+      MYSQL_ROOT_PASSWORD_FILE: /dev/shm/mysql_root
+      MYSQL_ROOT_HOST: localhost
+    volumes:
+      - ./lab/mysql-bootstrap.sh:/bootstrap.sh:ro
+      - ./lab/mysql-init.sh:/docker-entrypoint-initdb.d/init.sh:ro
+      - mysql_data:/var/lib/mysql
+    secrets: [mysql_root, mysql_observer, mysql_lab, mysql_cert, mysql_key]
+    networks: [mysql_net]
+    healthcheck:
+      test: ["CMD", "mysqladmin", "-h", "127.0.0.1", "ping"]
+      interval: 3s
+      retries: 40
+  api:
+    networks: [mysql_net]
+    secrets: [mysql_observer, mysql_cert]
+    environment:
+      DIP_V2: "1"
+    depends_on:
+      mysql: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/live')"]
+networks:
+  mysql_net: {internal: true}
+volumes:
+  mysql_data:
+secrets:
+  mysql_root: {file: .secrets/mysql_root}
+  mysql_observer: {file: .secrets/mysql_observer}
+  mysql_lab: {file: .secrets/mysql_lab}
+  mysql_cert: {file: .secrets/mysql_cert}
+  mysql_key: {file: .secrets/mysql_key}

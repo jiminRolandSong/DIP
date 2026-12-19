@@ -2,7 +2,7 @@
 
 ## Current boundary
 
-M7 local operations integration is approved. Keep work within the owner-approved scope in [PLANS.md](PLANS.md). Obtain approval before further milestones or provisioning infrastructure.
+M8 through M12 are approved for isolated synthetic development. Keep work within the owner-approved scope in [PLANS.md](PLANS.md). Obtain approval before further milestones or provisioning infrastructure.
 
 ## Engineering rules
 
