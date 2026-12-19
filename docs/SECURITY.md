@@ -153,3 +153,13 @@ Respond with 201 for an insert, 409 for a repeated or decreasing slot,
 seconds, and 401 for unknown or revoked credentials on valid payloads.
 Use only synthetic data and ephemeral credentials. Before remote use,
 review the controls in [ADR 0010](adr/0010-agent.md).
+
+## M16 owner operations
+
+The two additional workspace functions manage and list installations by
+session. Require exact HTTPS Origin and an active owner session. Accept
+only alias on registration and installation UUID plus revision UUID for
+rotation and revocation, along with the action. Reject unexpected fields.
+Never send secrets in URLs, command arguments, logs or browser storage.
+Treat the one-time token page and clipboard as sensitive. Rotate on
+suspected exposure. See [ADR 0011](adr/0011-enrollment.md).

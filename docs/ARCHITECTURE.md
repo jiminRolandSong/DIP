@@ -161,3 +161,12 @@ HTTPS to the workspace. No target connection originates at the workspace.
 The server derives installation scope from the bearer credential and
 stores the sample in one database transaction. The HTML workspace shows
 the latest totals on page load and marks slots older than 45 seconds stale.
+
+## M16 installation management
+
+The workspace renders an owner inventory and accepts form POSTs at
+`/installations`. The session digest scopes both inventory and management
+inside PostgreSQL. The agent continues to use the separate bearer endpoint.
+The owner sees waiting, recent or stale status based on the latest sample
+for the current token when the page loads. Refresh to update the snapshot.
+See [ADR 0011](adr/0011-enrollment.md).

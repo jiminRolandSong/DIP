@@ -21,6 +21,12 @@
   unset WORKSPACE_PASSWORD
   curl --cacert "$tmp/server.crt" --retry 8 --retry-all-errors --retry-delay 1 -fsS https://localhost:8444/ >/dev/null
   kill -0 "$pid"
+  if [[ ${DIP_ENROLL_DEMO:-0} == 1 ]]; then
+    openssl x509 -in "$tmp/server.crt" -noout -fingerprint -sha256
+    unset STORE_HOST STORE_PORT fixture_migrator
+    OBSERVER_PASSWORD="$agent_observer" TARGET_HOST=localhost TARGET_PORT="$agent_port" .venv/bin/python -m lab.enroll
+    exit 0
+  fi
   node web/tenants-check.cjs
   [[ $(query telemetry 'SELECT count(*) FROM tenancy.organization') == 2 ]]
   [[ $(query telemetry "SELECT count(*) FROM tenancy.account WHERE password_hash LIKE '\$argon2id\$%'") == 2 ]]

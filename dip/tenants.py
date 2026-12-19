@@ -5,10 +5,8 @@ import re
 import secrets
 from collections import deque
 from contextlib import asynccontextmanager
-from datetime import UTC, datetime
-from html import escape
 from pathlib import Path
-from time import monotonic, time
+from time import monotonic
 from urllib.parse import parse_qs
 
 import sqlalchemy as sa
@@ -21,17 +19,12 @@ from dip import ingest
 from dip.adapters.accounts import Accounts, Identity
 from dip.config import database
 from dip.counters import PATH, Latest
+from dip.enrollment import manage, page, workspace
 from dip.portal import TTL, BrowserGate, fingerprint
 
 COOKIE = "__Host-dip-workspace"
 HOST = "localhost:8444"
 ROOT = Path(__file__).parent
-
-
-def page(content: str, status: int = 200) -> HTMLResponse:
-    return HTMLResponse(
-        (ROOT / "accounts.html").read_text().replace("<!--panel-->", content), status
-    )
 
 
 def form(signup: bool, error: bool = False) -> HTMLResponse:
@@ -71,25 +64,27 @@ def form(signup: bool, error: bool = False) -> HTMLResponse:
     )
 
 
-def workspace(user: Identity, points: list[Latest]) -> HTMLResponse:
-    panel = "<h2>No databases connected</h2><p>Agent enrollment is not available yet. Keep database credentials inside your network.</p>"
-    if points:
-        panel = "<h2>PostgreSQL · Transaction totals</h2>"
-        for point in points:
-            captured = datetime.fromtimestamp(point.slot, UTC).strftime(
-                "%Y-%m-%d %H:%M:%S UTC"
-            )
-            state = "Stale" if time() - point.slot > 45 else "Recent"
-            panel += f"""<article>
-              <p>Installation {point.installation_id} · {state}</p>
-              <strong>{point.commits:,} commits · {point.rollbacks:,} rollbacks</strong>
-              <p>Sample window starting {captured}</p></article>"""
-    return page(f"""
-        <h1>{escape(user.organization)}</h1>
-        <p>Signed in as @{escape(user.handle)} · Owner</p>
-        {panel}
-        <form method="post" action="/logout"><button>Sign out</button></form>
-    """)
+async def read_form(r: Request) -> dict[str, str] | Response:
+    if r.headers.get("content-type") != "application/x-www-form-urlencoded":
+        return Response(status_code=415)
+    body = bytearray()
+    async for part in r.stream():
+        if len(body) + len(part) > 3072:
+            return Response(status_code=413)
+        body.extend(part)
+    try:
+        values = parse_qs(
+            body.decode("ascii"),
+            max_num_fields=3,
+            strict_parsing=True,
+            keep_blank_values=True,
+            errors="strict",
+        )
+    except ValueError:
+        return Response(status_code=400)
+    if any(len(v) != 1 for v in values.values()):
+        return Response(status_code=400)
+    return {k: v[0] for k, v in values.items()}
 
 
 class Gate(BrowserGate):
@@ -120,6 +115,17 @@ class Gate(BrowserGate):
         token = r.cookies.get(COOKIE, "")
         digest = fingerprint(token) if re.fullmatch("[A-Za-z0-9_-]{43}", token) else ""
         if r.method == "POST":
+            if path == "/installations":
+                if not digest or not await to_thread.run_sync(
+                    accounts.identity, digest
+                ):
+                    return Response(status_code=401)
+                if r.scope["query_string"]:
+                    return Response(status_code=400)
+                values = await read_form(r)
+                if isinstance(values, Response):
+                    return values
+                return await manage(r, digest, values)
             if path == "/logout":
                 if digest:
                     await to_thread.run_sync(accounts.logout, digest)
@@ -139,7 +145,7 @@ class Gate(BrowserGate):
         if path in ("/", "/signup"):
             if not user:
                 return form(path == "/signup")
-            return workspace(user, await to_thread.run_sync(accounts.latest, digest))
+            return workspace(user, await to_thread.run_sync(accounts.inventory, digest))
         if not user:
             return Response(status_code=401)
         r.state.user = user
@@ -153,31 +159,17 @@ class Gate(BrowserGate):
         if len(self.attempts) >= 20:
             return Response(status_code=429, headers={"Retry-After": "60"})
         self.attempts.append(now)
-        if r.headers.get("content-type") != "application/x-www-form-urlencoded":
-            return Response(status_code=415)
-        body = bytearray()
-        async for part in r.stream():
-            if len(body) + len(part) > 3072:
-                return Response(status_code=413)
-            body.extend(part)
-        try:
-            values = parse_qs(
-                body.decode("ascii"),
-                max_num_fields=3,
-                strict_parsing=True,
-                keep_blank_values=True,
-                errors="strict",
-            )
-        except ValueError:
-            return Response(status_code=400)
+        values = await read_form(r)
+        if isinstance(values, Response):
+            return values
         expected = {"handle", "password"}
         if signup:
             expected.add("organization")
-        if set(values) != expected or any(len(v) != 1 for v in values.values()):
+        if set(values) != expected:
             return Response(status_code=400)
-        handle = values["handle"][0]
-        password = values["password"][0]
-        org = values["organization"][0].strip() if signup else None
+        handle = values["handle"]
+        password = values["password"]
+        org = values["organization"].strip() if signup else None
         if (
             not re.fullmatch("[a-zA-Z0-9_]{3,32}", handle)
             or not 15 <= len(password) <= 128

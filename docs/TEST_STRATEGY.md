@@ -66,3 +66,11 @@ environment. Verify owner isolation, concurrent duplicate delivery,
 expired and future timestamps, order, revocation and base-table denial.
 Unit tests cover strict projection, browser credential rejection, size
 limits, malformed counters and recovery after delivery failure.
+
+## M16 enrollment
+
+The HTTPS lab uses Playwright at 375px to register, rotate and revoke,
+checks that the token disappears from subsequent pages and tests isolation.
+The agent fixture registers identical aliases in two organizations using
+the form endpoint. It tests duplicate aliases, cross-owner edits, stale
+revisions, credential invalidation and replay state across rotation.

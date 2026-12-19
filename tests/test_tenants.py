@@ -63,3 +63,48 @@ def test_gate_before_database(local):
     assert response.status_code == 401
     assert "no-store" in response.headers["cache-control"]
     assert "frame-ancestors 'none'" in response.headers["content-security-policy"]
+
+
+def test_enrollment_gate(local):
+    import secrets
+    from unittest.mock import Mock
+
+    from dip.tenants import COOKIE
+
+    app = create_app()
+    accounts = Mock()
+    app.state.accounts = accounts
+    client = TestClient(app, base_url=ORIGIN)
+    path = "/installations"
+    headers = {"Origin": ORIGIN}
+    form = {"action": "register", "label": "db-1"}
+    assert client.post(path, data=form, headers=headers).status_code == 401
+    client.cookies.set(COOKIE, secrets.token_urlsafe(32))
+    assert client.post(path, data=form).status_code == 403
+    assert (
+        client.post(path + "?label=other", data=form, headers=headers).status_code
+        == 400
+    )
+    for fields in (
+        {"organization_id": "other"},
+        {"label": "postgres://example"},
+        {"password": "x"},
+        {"label": "a" * 49},
+        {"action": "rotate"},
+    ):
+        assert client.post(path, data=form | fields, headers=headers).status_code == 400
+    accounts.manage.assert_not_called()
+    accounts.identity.return_value = None
+    assert client.post(path, data=form, headers=headers).status_code == 401
+
+
+def test_agent_freshness():
+    from uuid import uuid4
+
+    from dip.adapters.accounts import Installation
+    from dip.enrollment import card
+
+    point = Installation(uuid4(), "demo", uuid4(), 150, 0, 0)
+    assert "Recent" in card(point, 195)
+    assert "Stale" in card(point, 196)
+    assert "0 commits" in card(point, 195)

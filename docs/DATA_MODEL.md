@@ -47,3 +47,13 @@ seven days per reporting installation. Latest reads exclude older data
 and revoked installations, with at most 100 installations per response.
 Inactive rows persist until the disposable lab is removed. The public
 telemetry schema remains at 0004.
+
+## M16 tenancy t003
+
+Backfill legacy labels from the installation UUID. Active aliases are
+case-insensitively unique per organization. Cap new registrations at 100
+active installations. Rotation replaces the digest and revision and saves
+the previous slot without resetting replay protection. Inventory includes
+pending installations. Latest reads exclude pre-rotation and expired
+samples. Revocation hides the installation and preserves existing rows
+until lab teardown. Public telemetry revision 0004 remains unchanged.

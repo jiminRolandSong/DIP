@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import secrets
 import ssl
 import subprocess
@@ -9,6 +10,7 @@ import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
 from http.client import HTTPSConnection
+from urllib.parse import urlencode
 
 import sqlalchemy as sa
 
@@ -19,23 +21,37 @@ from dip.portal import fingerprint
 from dip.tenants import COOKIE
 
 
+def run_once(token: str) -> int:
+    agent_env = {
+        k: os.environ[k]
+        for k in (
+            "DIP_CLOUD",
+            "TARGET_HOST",
+            "TARGET_PORT",
+            "OBSERVER_PASSWORD",
+            "DIP_CA_PEM",
+        )
+    }
+    agent_env["DIP_AGENT_TOKEN"] = token
+    return subprocess.run(
+        [sys.executable, "-m", "dip.agent", "--once"],
+        env=agent_env,
+        check=False,
+        timeout=25,
+    ).returncode
+
+
 def check() -> None:
     context = ssl.create_default_context(cafile=ca_file())
     engine = sa.create_engine(database("migrator"), hide_parameters=True)
-    tokens = {handle: secrets.token_urlsafe(32) for handle in ("alice", "bob")}
-    sessions = {handle: secrets.token_urlsafe(32) for handle in tokens}
+    sessions = {handle: secrets.token_urlsafe(32) for handle in ("alice", "bob")}
     with engine.begin() as conn:
-        for handle, token in tokens.items():
-            conn.execute(
-                sa.text("""INSERT INTO tenancy.installation(organization_id,token_hash)
-                    SELECT organization_id,:digest FROM tenancy.account WHERE handle=:handle"""),
-                {"handle": handle, "digest": fingerprint(token)},
-            )
+        for handle, session in sessions.items():
             conn.execute(
                 sa.text(
                     "SELECT tenancy.issue(id,:digest) FROM tenancy.account WHERE handle=:handle"
                 ),
-                {"handle": handle, "digest": fingerprint(sessions[handle])},
+                {"handle": handle, "digest": fingerprint(session)},
             )
 
     def read(handle: str, path: str = "/api/v1/installations/latest") -> bytes:
@@ -50,23 +66,52 @@ def check() -> None:
         finally:
             link.close()
 
-    agent_env = {
-        k: os.environ[k]
-        for k in (
-            "DIP_CLOUD",
-            "TARGET_HOST",
-            "TARGET_PORT",
-            "OBSERVER_PASSWORD",
-            "DIP_CA_PEM",
+    def manage(handle: str, action: str, expected: int = 200, **fields: str) -> str:
+        link = HTTPSConnection("localhost", 8444, context=context, timeout=5)
+        try:
+            link.request(
+                "POST",
+                "/installations",
+                urlencode({"action": action, **fields}),
+                {
+                    "Cookie": f"{COOKIE}={sessions[handle]}",
+                    "Origin": "https://localhost:8444",
+                    "Content-Type": "application/x-www-form-urlencoded",
+                },
+            )
+            response = link.getresponse()
+            assert response.status == expected
+            assert "no-store" in response.headers["cache-control"]
+            body = response.read()
+            if expected != 200:
+                assert b"Installation token" not in body
+                return ""
+            match = re.search(rb'value="([A-Za-z0-9_-]{43})"', body)
+            assert match
+            return match[1].decode()
+        finally:
+            link.close()
+
+    def controls(handle: str) -> dict[str, str]:
+        body = read(handle, "/")
+        return dict(
+            re.findall(
+                r'name="(installation|revision)" value="([0-9a-f-]+)"', body.decode()
+            )
         )
-    }
-    agent_env["DIP_AGENT_TOKEN"] = tokens["alice"]
-    subprocess.run(
-        [sys.executable, "-m", "dip.agent", "--once"],
-        env=agent_env,
-        check=True,
-        timeout=25,
-    )
+
+    tokens = {h: manage(h, "register", label="orders-lab") for h in sessions}
+    manage("bob", "register", 409, label="ORDERS-LAB")
+    bob_form = controls("bob")
+    manage("alice", "revoke", 409, **bob_form)
+    manage("alice", "rotate", 409, **bob_form)
+    old = tokens["bob"]
+    tokens["bob"] = manage("bob", "rotate", **bob_form)
+    manage("bob", "rotate", 409, **bob_form)
+    assert send(Counters(slot=0, commits=0, rollbacks=0), old, context) == 401
+    assert b"Waiting for agent" in read("alice", "/")
+
+    assert run_once(tokens["alice"]) == 0
     (alice,) = json.loads(read("alice"))
     assert alice["commits"] > 0
     assert b"Transaction totals" in read("alice", "/")
@@ -96,12 +141,15 @@ def check() -> None:
     ) == [alice]
     with engine.begin() as conn:
         assert conn.scalar(sa.text("SELECT count(*) FROM tenancy.counter_sample")) == 2
-        conn.execute(
-            sa.text(
-                "UPDATE tenancy.installation SET revoked_at=now() WHERE token_hash=:digest"
-            ),
-            {"digest": fingerprint(tokens["bob"])},
-        )
+    current = controls("bob")
+    manage("bob", "revoke", 303, **current)
+    manage("bob", "rotate", 409, **current)
+    assert b"No databases connected" in read("bob", "/")
+    new = manage("alice", "rotate", **controls("alice"))
+    assert b"Waiting for agent" in read("alice", "/")
+    assert send(replay, tokens["alice"], context) == 401
+    assert send(replay, new, context) == 409
+    assert json.loads(read("alice")) == []
     assert send(point, tokens["bob"], context) == 401
     assert json.loads(read("bob")) == []
     engine.dispose()

@@ -61,5 +61,5 @@ if RUNTIME_PASSWORD=$(openssl rand -hex 24) resume --apply; then exit 1; fi
 [[ $(query telemetry 'SELECT version_num FROM alembic_version') == 0004 ]]
 [[ $(query lab "SELECT has_database_privilege('observer','railway','connect')") == f ]]
 if [[ ${DIP_PORTAL_TEST:-0} == 1 ]]; then source lab/portal.sh; fi
-if [[ ${DIP_TENANT_TEST:-${DIP_PORTAL_TEST:-0}} == 1 ]]; then source lab/tenants.sh; fi
+if [[ ${DIP_ENROLL_DEMO:-0} == 1 || ${DIP_TENANT_TEST:-${DIP_PORTAL_TEST:-0}} == 1 ]]; then source lab/tenants.sh; fi
 echo "Resume tests passed"

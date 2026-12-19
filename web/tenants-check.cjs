@@ -87,6 +87,36 @@ async function check() {
     await a.getByText("No databases connected").waitFor();
     assert.deepEqual(await me(a), alice);
     assert.deepEqual(await me(b), bob);
+    const register = async () => {
+      await a.getByLabel("Database alias").fill("inventory-lab");
+      await a.getByRole("button", { name: "Register PostgreSQL" }).click();
+    };
+    const readToken = async () => {
+      const token = await a.getByLabel("Installation token").inputValue();
+      assert.ok(/^[A-Za-z0-9_-]{43}$/.test(token));
+      assert.ok(!a.url().includes(token));
+      await a.getByText("Return to workspace").click();
+      await a.getByText("Waiting for agent").waitFor();
+      assert.ok(!(await a.content()).includes(token));
+      assert.equal(
+        await a.evaluate(() => document.documentElement.scrollWidth),
+        375,
+      );
+      return token;
+    };
+    await register();
+    const first = await readToken();
+    await b.reload();
+    assert.equal(await b.locator("article.installation").count(), 0);
+    const manage = async (name) => {
+      await a.getByText("Manage token").click();
+      await a.getByRole("checkbox").check();
+      await a.getByRole("button", { name }).click();
+    };
+    await manage("Rotate token");
+    assert.ok((await readToken()) !== first);
+    await manage("Revoke access");
+    await a.getByText("No databases connected").waitFor();
     for (let i = 0; i < 20; i++) await post("/login", {});
     assert.equal(await post("/login", form), 429);
     console.log(

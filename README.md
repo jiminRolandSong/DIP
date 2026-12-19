@@ -317,5 +317,34 @@ and checks that only the correct organization sees the result. Look for
 The agent keeps the observer password on the installation side. It sends
 only a 15-second UTC slot and cumulative commits and rollbacks through
 verified HTTPS. Without `--once` it polls sequentially every 15 seconds.
-This version is fixed to the local TLS lab. Enrollment and token rotation
-are planned for M16. See [ADR 0010](docs/adr/0010-agent.md).
+This version is fixed to the local TLS lab. Interactive enrollment and token rotation
+are available in M16. See [ADR 0010](docs/adr/0010-agent.md).
+
+## M16 register a PostgreSQL agent
+
+Try the complete flow on one computer with Docker, uv and Node 24. Use
+only synthetic credentials. Run from the repository root in a terminal.
+
+```sh
+uv sync --locked
+npm ci --prefix web
+npm run build --prefix web
+DIP_ENROLL_DEMO=1 bash lab/check-resume.sh
+```
+
+1. Wait for the installation prompt. The script exercises deliberate
+   failure cases during setup. Open `https://localhost:8444/` on the same
+   machine. Verify the temporary certificate’s SHA-256 fingerprint against
+   the terminal. Stop if it differs.
+2. Create a workspace and register a PostgreSQL alias such as `orders-lab`.
+   This labels the disposable DB. Its password stays with the local agent.
+3. Copy the one-time token into the hidden terminal prompt. The agent
+   sends one sample. After status 201, return to the workspace and refresh.
+   Wait for the next 15-second slot before sending another sample.
+4. Under **Manage token**, confirm and rotate or revoke. A replaced token
+   returns 401. The new token must send a newer sample. Revocation removes
+   the installation from the active list.
+5. Submit a blank prompt to stop the server and remove the lab databases.
+
+This flow is loopback-only. It does not enroll external databases or
+require Railway. For automated checks use the [workspace lab](#m14-workspace-lab).
