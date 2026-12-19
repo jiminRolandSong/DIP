@@ -191,3 +191,9 @@ groups before spooling. The workspace reads the current revision through
 tenancy.series, converts a six-minute slice to DIP Frames, and runs the
 same assessment rules used by the operator app. The dashboard and JSON
 read the same report. See [ADR 0014](adr/0014-query-analysis.md).
+
+## M19 · Remote ingestion
+
+Agent → direct TLS receiver → tenancy.remote_push → existing v2 stream.
+The owner workspace stays private. See [ADR 0015](adr/0015-remote.md)
+and the [installation guide](AGENT_INSTALL.md).

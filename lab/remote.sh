@@ -2,6 +2,7 @@
 (
   set -euo pipefail
   image=${DIP_REMOTE_IMAGE:-dip-agent:m19}
+  previous=${DIP_PREVIOUS_IMAGE:-$image}
   cleanup_remote() {
     docker rm -fv "$name-agent" "$name-receiver" >/dev/null 2>&1 || true
     docker network disconnect "$name-a" "$name-lab" || true
@@ -58,25 +59,28 @@ database = "lab"
 CONF
   done
   run_agent() {
-    local site=$1 expected=$2 result
+    local site=$1 expected=$2 result output
     docker create --name "$name-agent" "${options[@]}" --network "$name-$site" \
-      -v "$tmp/$site:/run/dip:ro" -v "$tmp/queue-$site:/var/lib/dip" "$image" "$3" >/dev/null
+      -v "$tmp/$site:/run/dip:ro" -v "$tmp/queue-$site:/var/lib/dip" "${4:-$image}" "$3" >/dev/null
     docker network connect "$name-uplink-$site" "$name-agent"
     docker start "$name-agent" >/dev/null
     result=$(docker wait "$name-agent")
-    docker logs "$name-agent"
+    output=$(docker logs "$name-agent" 2>&1)
+    if [[ -n ${5:-} ]]; then
+      grep -Fxq "Agent delivery status $5" <<< "$output"
+    fi
     docker rm -v "$name-agent" >/dev/null
     [[ $result == "$expected" ]]
   }
   run_agent a 0 --check
   # Receiver offline. Replace the container and retain its immutable event.
-  run_agent a 1 --once
+  run_agent a 1 --once "$previous" 503
   pending=$(uv run python -c 'import sqlite3,sys; print(sqlite3.connect(sys.argv[1]).execute("select id from packet").fetchone()[0])' "$tmp/queue-a/queue.sqlite")
   [[ $pending =~ ^[a-f0-9-]{36}$ ]]
   docker start "$name-receiver" >/dev/null
   # A valid but unrelated CA must not authenticate the cloud.
   cp "$tmp/server.crt" "$tmp/b/cloud.crt"
-  run_agent b 1 --once
+  run_agent b 1 --once "$image" 503
   [[ $(query telemetry "SELECT count(*) FROM tenancy.stream s JOIN tenancy.installation i ON s.source=i.id WHERE i.label='remote-b'") == 0 ]]
   cp "$tmp/cloud/server.crt" "$tmp/b/cloud.crt"
   sleep 16
@@ -88,11 +92,18 @@ CONF
   query telemetry "UPDATE tenancy.ingress_budget b SET used=1200,minute=floor(extract(epoch FROM now())/60)+1
     FROM tenancy.installation i WHERE i.organization_id=b.organization_id AND NOT heartbeat AND i.label='remote-a'"
   sleep 16
-  run_agent a 1 --once
+  run_agent a 1 --once "$image" 429
   cp "$tmp/cloud/server.crt" "$tmp/b/target.crt"
   run_agent b 1 --once
-  [[ $(query telemetry "SELECT payload->>'status' FROM tenancy.observation o JOIN tenancy.installation i ON i.id=o.source WHERE i.label='remote-b' ORDER BY slot DESC LIMIT 1") != available ]]
+  [[ $(query telemetry "SELECT payload->>'status' FROM tenancy.observation o JOIN tenancy.installation i ON i.id=o.source WHERE i.label='remote-b' ORDER BY slot DESC LIMIT 1") == unavailable ]]
+  # Reopen the candidate queue with the previous image after lifting the limit.
+  query telemetry "UPDATE tenancy.ingress_budget SET used=0 WHERE NOT heartbeat"
+  cp "$tmp/server.crt" "$tmp/b/target.crt"
+  sleep 16
+  run_agent a 0 --once "$previous"
+  run_agent b 0 --once
+  [[ $(query telemetry "SELECT count(*) FROM tenancy.observation o JOIN tenancy.installation i ON i.id=o.source WHERE i.label='remote-a' AND payload->>'status'='available'") == 4 ]]
   query telemetry "UPDATE tenancy.installation SET revoked_at=now() WHERE label='remote-a'"
-  run_agent a 1 --once
+  run_agent a 1 --once "$image" 401
   echo 'Remote profiles, TLS rejection, container replacement and quota isolation verified'
 )

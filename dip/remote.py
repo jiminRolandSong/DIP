@@ -95,6 +95,7 @@ def secret(path: Path) -> str:
 def load(root: Path) -> tuple[Settings, str, ssl.SSLContext, Adapter]:
     if any(
         k.startswith(("PG", "RAILWAY_"))
+        or k.endswith("_PASSWORD")
         or k in {"DATABASE_URL", "STORE_HOST", "DIP_AGENT_TOKEN", "OBSERVER_PASSWORD"}
         for k in os.environ
     ):
@@ -132,7 +133,10 @@ def main() -> int:
             return 0
         if DATA.stat().st_mode & 0o077 or DATA.stat().st_uid != os.getuid():
             raise ValueError("private volume required")
-        with (DATA / "owner.lock").open("a+") as lock:
+        binding_file = DATA / "owner.lock"
+        if binding_file.is_symlink():
+            raise ValueError("unsafe installation binding")
+        with binding_file.open("a+") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
             lock.seek(0)
             binding = hashlib.sha256(config.model_dump_json().encode()).hexdigest()

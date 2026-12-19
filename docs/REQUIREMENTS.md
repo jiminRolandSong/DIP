@@ -76,3 +76,10 @@ Only owners may rank comparable groups within their installation revision.
 Report uncertainty, alternatives, next checks, units and source samples.
 Do not accept SQL or allow model output to introduce diagnoses or values.
 Test true signals, near misses and failures on labelled synthetic windows.
+
+## R18 · Remote profile
+
+Use independent verified HTTPS and database trust, a dedicated observer,
+installation-scoped revocation and per-organization delivery limits.
+Retain the private spool across compatible container replacements.
+See the [two-network acceptance plan](M19_REMOTE_KO.md).

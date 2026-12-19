@@ -412,3 +412,9 @@ For the optional model fixture, prepare the verified weights with
 a temporary loopback-only server and stops it on exit. The workspace uses
 rules unless DIP_COPILOT=1 and the trusted local model is listening on
 127.0.0.1:18080. See [validation results](docs/M18_VALIDATION.md).
+
+## M19 remote agent
+
+[Install, verify, upgrade and roll back](docs/AGENT_INSTALL.md) in a
+disposable lab. [Independent network test plan](docs/M19_REMOTE_KO.md)
+covers the remaining hosted acceptance checks.

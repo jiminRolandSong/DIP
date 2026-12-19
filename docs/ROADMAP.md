@@ -40,9 +40,11 @@ Continuous hosting is a separate operational gate under [ADR 0002](adr/0002-clou
 4. M18.4 Show cited Copilot guidance in the workspace.
 5. M18.5 Measure diagnosis and evidence selection on synthetic incidents.
 
-## Proposed sequence after M18
+## M19 · R18 · Remote Agent
 
-- M19 — Reproducible installation, upgrade and rollback packages.
+[Remote profile and recovery](AGENT_INSTALL.md) · Docker network rehearsal only.
+
+## Proposed sequence after M19
 - M20 — Public launch after security, cost, recovery and abuse-control reviews.
 
 These are planning targets. Each implementation and hosted release needs its own scope decision.

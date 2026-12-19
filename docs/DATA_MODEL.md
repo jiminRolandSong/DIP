@@ -94,3 +94,10 @@ end rounded down to 15 seconds, defaulting to the latest sample within
 45 seconds. Topics are investigate, latency, volume and locks. Evidence
 includes event IDs and UTC slots. An explicit end requests historical
 analysis even for a disconnected agent.
+
+## Tenancy t006
+
+ingress_budget stores one row per organization and event class. The
+remote_push wrapper charges valid credentials up to 600 heartbeats and
+1,200 samples per UTC minute, including retries. Invalid credentials
+return 401. Excess requests return 429 and retain queued samples.

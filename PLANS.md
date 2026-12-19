@@ -200,3 +200,12 @@ Resume by tightening negative assertions and checking package install,
 upgrade and rollback, adding CI and onboarding docs, reviewing least
 privilege, then submitting the M19 PR. No live staging, domains, cost
 or production changes without separate approval.
+
+### M19 resumed
+
+159 host tests passed with 22 environment-specific skips. The single-host
+Docker lab passed the checkpoint e8b4911 → candidate → checkpoint queue
+test across separate agent containers. Verified TLS failures, HTTP 429,
+per-tenant isolation, recovery, revocation (401) and the receiver ACL.
+CI recreates the current image. Independent sites and a real Railway
+staging deployment remain unverified and require a separate decision.

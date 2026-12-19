@@ -191,3 +191,11 @@ model receives fixed questions and two formatted observations. No aliases,
 IDs, SQL, evidence keys, dates or user prompts. Trust the host and restrict
 access to loopback port 18080 before opting in. The model can reorder
 evidence only. Never publish this endpoint or the workspace.
+
+## M19 · Remote boundary
+
+Receiver traffic is restricted to authenticated v2 POSTs with an exact
+HTTPS authority. Reject forwarded headers. Cap concurrent requests at
+16 per process with a six-second application deadline. Preserve separate
+tenant quotas in t006. Never place an agent secret in the receiver.
+See [installation and rotation](AGENT_INSTALL.md).
