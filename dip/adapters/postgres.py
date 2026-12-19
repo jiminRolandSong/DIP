@@ -139,7 +139,7 @@ class Postgres:
                     ).fetchone()[0]
                 ):
                     return Snapshot(*row, None, None, "restricted", "restricted")
-                active = waits = None
+                active = waits = events = None
                 by_id = {}
                 activity = capabilities.activity
                 if activity == "available":
@@ -148,17 +148,28 @@ class Postgres:
                             self._budget(conn, deadline)
                             rows = conn.execute("""
                                 SELECT CASE WHEN usename='workload' THEN query_id END,
-                                       count(*), count(*) FILTER (WHERE wait_event_type='Lock')
+                                       count(*), count(*) FILTER (WHERE wait_event_type='Lock'),
+                                       count(*) FILTER (WHERE wait_event_type='IO'),
+                                       count(*) FILTER (WHERE wait_event_type='LWLock'),
+                                       count(*) FILTER (WHERE wait_event_type NOT IN ('IO','Lock','LWLock'))
                                 FROM pg_catalog.pg_stat_activity
                                 WHERE datname=current_database() AND pid<>pg_backend_pid()
                                   AND state='active' GROUP BY 1
                             """).fetchall()
                             active = sum(r[1] for r in rows)
                             waits = sum(r[2] for r in rows)
+                            events = tuple(sum(r[n] for r in rows) for n in (3, 4, 5))
                             by_id = {r[0]: r[2] for r in rows}
                     except psycopg.Error as error:
                         activity = reason(error)
-                point = Snapshot(*row, active, waits, activity, capabilities.statements)
+                point = Snapshot(
+                    *row,
+                    active,
+                    waits,
+                    activity,
+                    capabilities.statements,
+                    wait_events=events,
+                )
                 if capabilities.statements != "available":
                     return point
                 try:

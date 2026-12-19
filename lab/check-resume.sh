@@ -4,7 +4,7 @@ umask 077
 tmp=$(mktemp -d)
 name=dip-resume-$(openssl rand -hex 6)
 cleanup() {
-  docker rm -fv "$name-lab" "$name-telemetry" >/dev/null 2>&1 || true
+  docker rm -fv "$name-mysql" "$name-lab" "$name-telemetry" >/dev/null 2>&1 || true
   rm -rf "$tmp"
 }
 trap cleanup EXIT

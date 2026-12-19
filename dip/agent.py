@@ -1,4 +1,4 @@
-"""Outbound-only PostgreSQL agent for the disposable TLS lab."""
+"""Outbound-only PostgreSQL or MySQL agent for the disposable TLS lab."""
 
 import argparse
 import os
@@ -13,11 +13,12 @@ from threading import Event, Lock, Thread
 from uuid import UUID, uuid4
 
 from dip.adapters.base import Adapter, ProbeError
+from dip.adapters.mysql import MySQL
 from dip.adapters.postgres import Postgres
 from dip.config import ca_file, database
 from dip.counters import PATH, Counters
 from dip.spool import Spool
-from dip.telemetry import HEARTBEAT, SAMPLES, Heartbeat, Sample
+from dip.telemetry import HEARTBEAT, SAMPLES, Heartbeat, Sample, WaitEvents
 
 
 def collect(adapter: Adapter) -> Counters:
@@ -54,11 +55,11 @@ def send(
         conn.close()
 
 
-def observe(adapter: Adapter, epoch: UUID, poll: int) -> Sample:
+def observe(adapter: Adapter, epoch: UUID, poll: int, engine: str) -> Sample:
     tick = time.monotonic()
     base = {
         "version": 2,
-        "engine": "postgresql",
+        "engine": engine,
         "event_id": uuid4(),
         "epoch": epoch,
         "sequence": poll,
@@ -82,6 +83,13 @@ def observe(adapter: Adapter, epoch: UUID, poll: int) -> Sample:
             activity=row.activity,
             active=row.active,
             waits=row.waits,
+            wait_events=WaitEvents(
+                io=row.wait_events[0],
+                lwlock=row.wait_events[1],
+                other=row.wait_events[2],
+            )
+            if row.wait_events
+            else None,
         )
     except ProbeError as error:
         return Sample(**base, status=error.reason)
@@ -90,7 +98,12 @@ def observe(adapter: Adapter, epoch: UUID, poll: int) -> Sample:
 
 
 def run_v2(
-    adapter: Adapter, token: str, context: ssl.SSLContext, path: Path, once: bool
+    adapter: Adapter,
+    token: str,
+    context: ssl.SSLContext,
+    path: Path,
+    once: bool,
+    engine: str,
 ) -> int:
     epoch = uuid4()
     stop = Event()
@@ -120,7 +133,7 @@ def run_v2(
         with lock:
             point = Heartbeat(
                 version=2,
-                engine="postgresql",
+                engine=engine,
                 event_id=uuid4(),
                 epoch=epoch,
                 sequence=time.time_ns(),
@@ -130,7 +143,7 @@ def run_v2(
         return deliver(point)
 
     def poll() -> None:
-        point = observe(adapter, epoch, time.time_ns())
+        point = observe(adapter, epoch, time.time_ns(), engine)
         with lock:
             state.update(poll=point.sequence, status=point.status)
         try:
@@ -198,6 +211,9 @@ def main() -> int:
     parser.add_argument(
         "--spool", type=Path, help="Enable v2 using a private persistent directory"
     )
+    parser.add_argument(
+        "--engine", choices=("postgresql", "mysql"), default="postgresql"
+    )
     args = parser.parse_args()
     token = os.getenv("DIP_AGENT_TOKEN", "")
     if (
@@ -213,11 +229,23 @@ def main() -> int:
         )
     ):
         parser.error("Expected isolated local agent credentials")
-    adapter = Postgres(database("observer"))
+    adapter: Adapter
+    if args.engine == "mysql":
+        port = os.getenv("TARGET_PORT", "3306")
+        if (
+            not args.spool
+            or not re.fullmatch("[0-9]{1,5}", port)
+            or not 1 <= int(port) <= 65535
+            or not ca_file()
+        ):
+            parser.error("MySQL requires v2 spool, valid port and CA")
+        adapter = MySQL((int(port), os.environ["OBSERVER_PASSWORD"], ca_file()))
+    else:
+        adapter = Postgres(database("observer"))
     context = ssl.create_default_context(cafile=ca_file())
     try:
         if args.spool:
-            return run_v2(adapter, token, context, args.spool, args.once)
+            return run_v2(adapter, token, context, args.spool, args.once, args.engine)
         while True:
             started = time.monotonic()
             try:

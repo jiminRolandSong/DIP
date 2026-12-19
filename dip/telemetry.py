@@ -23,7 +23,7 @@ Result = Literal[
 class Event(BaseModel):
     model_config = ConfigDict(strict=True, extra="forbid", frozen=True)
     version: Literal[2]
-    engine: Literal["postgresql"]
+    engine: Literal["postgresql", "mysql"]
     event_id: UUID
     epoch: UUID
     sequence: Count
@@ -39,14 +39,22 @@ class Heartbeat(Event):
     storage_error: bool
 
 
+class WaitEvents(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid", frozen=True)
+    io: Count
+    lwlock: Count
+    other: Count
+
+
 class Sample(Event):
+    wait_events: WaitEvents | None = Field(default=None, exclude_if=lambda v: v is None)
     status: Result
     tick: Annotated[float, Field(ge=0, allow_inf_nan=False)]
     commits: Count | None = None
     rollbacks: Count | None = None
     restart: int | None = None
     reset: int | None = None
-    scope: Literal["database", "observer"] | None = None
+    scope: Literal["database", "observer", "server"] | None = None
     target_time: int | None = None
     activity: Result | None = None
     active: Count | None = None
@@ -65,17 +73,28 @@ class Sample(Event):
         if self.status == "available":
             if None in required or not isfinite(self.tick):
                 raise ValueError("incomplete")
+            if (self.engine == "mysql") != (self.scope == "server") or (
+                self.engine == "mysql" and self.activity != "unsupported"
+            ):
+                raise ValueError("invalid engine scope")
             if self.activity == "available":
                 if (
                     self.active is None
                     or self.waits is None
-                    or self.waits > self.active
+                    or self.waits
+                    + (
+                        sum(self.wait_events.model_dump().values())
+                        if self.wait_events
+                        else 0
+                    )
+                    > self.active
                 ):
                     raise ValueError("invalid activity")
-            elif self.active is not None or self.waits is not None:
+            elif self.wait_events or self.active is not None or self.waits is not None:
                 raise ValueError("restricted")
         elif any(
-            v is not None for v in (*required, self.reset, self.active, self.waits)
+            v is not None
+            for v in (*required, self.wait_events, self.reset, self.active, self.waits)
         ):
             raise ValueError("failed poll")
         return self

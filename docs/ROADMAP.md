@@ -26,6 +26,7 @@ Proceed in order, one developer and one vertical slice at a time. [Test protocol
 | M16.2 · Delivery | R14. SQLite spool and replay | Restart, overflow, conflicting identities and authorization failures are covered. |
 | M16.3 · History | R14. Scoped UTC ranges and rates | Reject foreign access and cursor reuse. Abstain on discontinuities. |
 | M17 · Alert management | R15. Owner policy, evaluation and inbox | Verify three rules, duplicate suppression, mute, acknowledgement, recovery and retirement. |
+| M17.1–17.2 · Agent engines | R16. PostgreSQL wait classes and MySQL 8.4 | Verify TLS delivery and reject engine changes. |
 
 M5 is the release boundary. M6 and M7 are independent. Revisit failed budgets with measured evidence and document any approved target changes before declaring a pass.
 

@@ -63,3 +63,9 @@ R15 requires background evaluation of signal loss, observation failure
 and delivery delay. Preserve owner isolation, policy version checks,
 distinct acknowledgement and recovery, muting and a durable in-app inbox.
 A missing signal alone cannot establish database failure.
+
+## R16 · Engine-specific signals
+
+Count active PostgreSQL waits by Lock, IO, LWLock and remaining non-null
+types at poll time. Never infer duration. Show MySQL explicit server command
+counts separately and leave unsupported activity unknown.

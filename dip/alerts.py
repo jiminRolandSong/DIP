@@ -133,7 +133,7 @@ def timeline(rows: list[dict]) -> str:
         lines.append(f"""<tr><td>{at}</td><td>{rate(row["commits_per_s"])}</td>
         <td>{rate(row["rollbacks_per_s"])}</td><td>{reason}</td></tr>""")
     return f"""<h1>Sample history</h1>
-        <p>Last hour · UTC · {len(rows)} samples</p>
+        <p>{"MySQL · Explicit commands" if rows and rows[-1]["payload"]["engine"] == "mysql" else "Transaction counters"} · Last hour · UTC · {len(rows)} samples</p>
         <a href="/">Return to workspace</a>
         <p>Rates use adjacent, comparable samples. A dash means no valid rate.</p>
         <div class="sample-history"><table><thead><tr><th>Time</th><th>Commits/s</th>

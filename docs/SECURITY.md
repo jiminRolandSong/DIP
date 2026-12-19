@@ -180,3 +180,7 @@ contains aggregate metrics and a credential digest. The file is not encrypted
 by DIP. Use encrypted storage before persistent use outside the disposable lab.
 No raw SQL, database names, passwords, hosts or arbitrary error text belong
 in payloads or logs. See [ADR 0012](adr/0012-alerts.md).
+
+Tenancy t005 keeps both inner ingest functions private. The MySQL agent
+requires verified localhost TLS and the same exact observer grants as the
+Compose lab. Do not grant statement text or change production privileges.
