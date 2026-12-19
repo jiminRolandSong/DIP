@@ -29,3 +29,64 @@ Production coordination is required before merging into a branch wired to Railwa
 Deploy one API replica without operator or migration credentials. Check readiness, advancing transactions and GET /api/v1/findings after a UTC minute boundary. Older pending minute slots drain in order. Restricted or absent statements can legitimately produce insufficient assessments. Existing installations need no workload login. Before rollback stop collection and preserve evidence. Downgrading to 0003 removes assessments and their evidence.
 
 For future one-shot setup pin the builder to Dockerfile.setup in the dedicated service settings and verify the file in build logs before adding administrator references. Do not depend on legacy Config as Code for new services. Disable automatic deploys and retries for setup. The API refuses operator credentials even if Railway selects the wrong image.
+
+## M13 operator dashboard
+
+The following procedure is for an approved release to the existing synthetic
+Railway installation only. The [design](adr/0008-private-dashboard.md)
+keeps the local V2 overlay, public demo, and hosted API independent.
+
+### Before release
+
+- Pause GitHub auto-deploys on DIP and dip-setup before merging. Check the running commit, healthy baseline, backup on independent storage and a verified restore. Keep the previous working image and settings for rollback.
+- Keep a single DIP replica, one Uvicorn worker and sleeping disabled. Confirm its source uses Dockerfile.railway and the image default command. Configure the Railway health check as `/api/v1/ready` with a 90-second timeout even if legacy config files are ignored. The health checker sends Host healthcheck.railway.app.
+- Require a trusted HTTPS endpoint restricted to the operator. Enforce HTTPS at the edge, overwrite X-Forwarded-Proto, block direct ingress and redact bodies and cookies. Set DIP_DASHBOARD_HOST to the exact lowercase hostname without port or scheme, or use Railway's existing RAILWAY_PUBLIC_DOMAIN. Do not create a public domain automatically. Missing key material on a configured host stops startup.
+- Preserve TARGET_HOST, STORE_HOST, OBSERVER_PASSWORD, RUNTIME_PASSWORD and DIP_CA_PEM on DIP. Never attach privileged secrets, DATABASE_URL, the deployment token or DIP_V2. Keep both PostgreSQL servers private with certificate hostnames matching their private names.
+
+### Database gate
+
+M13 stays at 0004. When already verified at 0004, skip schema changes.
+For a planned verification or upgrade, stop the collector first. Run the
+reviewed Railway image as a one-shot job with no HTTP health check or
+automatic restart. Override its command with `python -m dip.release` and
+give it only the store connection settings, trusted CA, cloud flag and
+MIGRATOR_PASSWORD. Do not run resume or bootstrap. A check at 0003 exits
+without changing data. Only after restore verification, run
+`python -m dip.release --apply` in that job to move 0003 to 0004.
+Both paths check the revision and Alembic drift. A failed check rolls back
+the transaction. Stop the release on any failure. Remove temporary secrets.
+
+### API release
+
+Run `python -m deploy.railway` from a checkout of the reviewed commit.
+This stages only tracked application sources locally. It does not contact
+Railway. Review the SHA and confirm CI. For an approved rollout, use Railway
+CLI 5.91.2 with an environment-scoped project token in RAILWAY_TOKEN and
+the existing service named DIP. Run from a private operator terminal.
+
+```sh
+python -m deploy.railway --apply --commit "$REVIEWED_SHA" \
+  --project "$PROJECT_ID" --environment "$ENVIRONMENT_ID"
+```
+
+The helper checks the service, generates or reuses .secrets/dashboard-key,
+sets only DIP_DASHBOARD_SHA256 via stdin without an intermediate deployment
+and submits the same staged tree. Both Dockerfile and Dockerfile.railway
+in that tree select the API image. Store the key in a password manager.
+Never put it in chat, an argument, a URL, a build log or a shared variable.
+Protect the local file. Replacing it and redeploying rotates the key.
+The helper does not provision, configure DNS, stop services, migrate databases
+or verify live deployment success. A failed upload can leave a staged digest.
+Review changes before retrying or restoring the previous settings.
+
+### Acceptance and rollback
+
+On the trusted device check the login form, anonymous metrics rejection,
+successful login and two distinct transaction timestamps. Verify fresh
+queries and findings responses, pause and resume live views, sign out and
+confirm metrics return 401. Check independent uptime and sample continuity
+for 24 hours with development machines offline. Check cost, resource usage,
+audit events, restarts and alerts. Do not infer uptime from build success.
+On failure isolate ingress first, restore the last verified image and settings
+and check private readiness. An older image can lack authentication. Leave
+telemetry and volumes intact. Never downgrade to undo the UI change.

@@ -60,4 +60,5 @@ query lab 'ALTER ROLE workload NOLOGIN'
 if RUNTIME_PASSWORD=$(openssl rand -hex 24) resume --apply; then exit 1; fi
 [[ $(query telemetry 'SELECT version_num FROM alembic_version') == 0004 ]]
 [[ $(query lab "SELECT has_database_privilege('observer','railway','connect')") == f ]]
+if [[ ${DIP_PORTAL_TEST:-0} == 1 ]]; then source lab/portal.sh; fi
 echo "Resume tests passed"

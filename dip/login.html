@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Sign in · DIP</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <main class="signin">
+      <section>
+        <svg width="42" height="44" viewBox="0 0 34 36" aria-hidden="true">
+          <path fill="#33a995" d="m1 21 16 8 16-8v6l-16 8-16-8z" />
+          <path fill="#47d9b7" d="m1 12 16 8 16-8v6l-16 8-16-8z" />
+          <path fill="#7ffadd" d="M1 8 17 0l16 8-16 9z" />
+        </svg>
+        <p>DIP　/　Private workspace</p>
+        <h1>Sign in</h1>
+        <form action="/login" method="post">
+          <label for="key">Dashboard access key</label>
+          <input
+            id="key"
+            type="password"
+            autocomplete="current-password"
+            maxlength="43"
+            name="key"
+            required
+          />
+          <!--error-->
+          <button>Open dashboard →</button>
+        </form>
+        <p>Read-only access · Sessions expire in 30 minutes.</p>
+      </section>
+    </main>
+  </body>
+</html>

@@ -29,7 +29,13 @@ export function Icon({ name }: { name: keyof typeof icons }) {
     </svg>
   );
 }
-export function Header({ demo = false }: { demo?: boolean }) {
+export function Header({
+  demo = false,
+  hosted = false,
+}: {
+  demo?: boolean;
+  hosted?: boolean;
+}) {
   const [light, toggle] = useState(false);
   return (
     <header>
@@ -44,7 +50,7 @@ export function Header({ demo = false }: { demo?: boolean }) {
         </div>
         <div className="tools">
           <span className="tag">
-            {demo ? "Synthetic demo" : "Local workspace"}
+            {demo ? "Synthetic demo" : hosted ? "Private" : "Local workspace"}
           </span>
           <button
             className="theme"
@@ -56,6 +62,11 @@ export function Header({ demo = false }: { demo?: boolean }) {
           >
             <Icon name={light ? "moon" : "sun"} />
           </button>
+          {hosted && (
+            <form action="/logout" method="post">
+              <button>Sign out</button>
+            </form>
+          )}
           {demo && (
             <a
               href="https://github.com/jiminRolandSong/DIP"

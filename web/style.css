@@ -490,3 +490,38 @@ nav[aria-label="Database"] a {
   background: var(--inner);
   border-radius: 0 8px 8px 0;
 }
+.signin {
+  max-width: 430px;
+  min-height: 95svh;
+  display: grid;
+  align-content: center;
+}
+.signin section {
+  padding: clamp(22px, 5vw, 38px);
+}
+.signin h1 {
+  margin: 20px 0;
+}
+.signin input,
+.signin button {
+  width: 100%;
+  border-radius: 9px;
+  font-size: 16px;
+  padding: 13px;
+}
+.signin input {
+  margin: 8px 0;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--grid);
+}
+.signin button {
+  justify-content: center;
+  margin: 16px 0;
+  background: var(--mint);
+  color: var(--bg);
+  font-weight: 700;
+}
+.signin [role="alert"] {
+  color: var(--orange);
+}

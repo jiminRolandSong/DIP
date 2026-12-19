@@ -1,10 +1,21 @@
 from alembic import context
-from sqlalchemy import create_engine
+from sqlalchemy import Connection, create_engine
 
 from dip.config import database
 from dip.repository import metadata
 
-with create_engine(database("migrator"), hide_parameters=True).connect() as connection:
+
+def run(connection: Connection) -> None:
     context.configure(connection=connection, target_metadata=metadata)
     with context.begin_transaction():
         context.run_migrations()
+
+
+provided = context.config.attributes.get("connection")
+if provided is not None:
+    run(provided)
+else:
+    with create_engine(
+        database("migrator"), hide_parameters=True
+    ).connect() as connection:
+        run(connection)

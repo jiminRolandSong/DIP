@@ -3,7 +3,7 @@ import { outlook } from "./outlook";
 import { PlanLab } from "./plan";
 import { Header, Icon } from "./chrome";
 import { createRoot } from "react-dom/client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   fmt,
   get,
@@ -417,7 +417,35 @@ function App() {
     span(initial, initial === 1 ? pinned : undefined),
   );
   const [revision, reset] = useState(0);
+  const hosted = document.body.dataset.portal === "true";
+  const [live, setLive] = useState(hosted && initial !== 1);
+  useEffect(() => {
+    if (!live) return;
+    const timer = window.setInterval(() => {
+      if (document.hidden) return;
+      if (
+        document.querySelector(
+          "dialog[open], .story-data > section details[open], .story-data :focus",
+        )
+      ) {
+        setLive(false);
+        return;
+      }
+      setRange(span(minutes));
+      reset((n) => n + 1);
+    }, 15000);
+    return () => window.clearInterval(timer);
+  }, [live, minutes]);
+  useEffect(() => {
+    if (!hosted) return;
+    const restore = (e: PageTransitionEvent) => {
+      if (e.persisted) location.reload();
+    };
+    window.addEventListener("pageshow", restore);
+    return () => window.removeEventListener("pageshow", restore);
+  }, [hosted]);
   function change(m: number, end?: number) {
+    if (end !== undefined) setLive(false);
     history.replaceState(null, "", location.pathname);
     setMinutes(m);
     setRange(span(m, end));
@@ -425,7 +453,7 @@ function App() {
   }
   return (
     <>
-      <Header />
+      <Header hosted={hosted} />
       <main>
         <div className="line">
           <h1>Database overview</h1>
@@ -454,17 +482,31 @@ function App() {
             >
               →
             </button>
+            {hosted && (
+              <button
+                aria-pressed={live}
+                onClick={() => {
+                  if (!live) change(minutes);
+                  setLive(!live);
+                }}
+              >
+                {live ? "Pause live" : "Go live"}
+              </button>
+            )}
             <button className="refresh" onClick={() => change(minutes)}>
               ↻ Latest
             </button>
           </div>
         </div>
         <p>
-          Snapshot · {stamp(range.from)} – {stamp(range.to)} UTC · — unavailable
+          {live ? "Live · 15s" : "Snapshot"} · {stamp(range.from)} –{" "}
+          {stamp(range.to)} UTC · — unavailable
         </p>
-        <Health key={"health" + revision} />
+        <Health key={hosted ? "hosted" : "health" + revision} />
         {location.pathname.startsWith("/mysql/") && <PlanLab />}
-        <Snapshot key={revision} range={range} />
+        <div className="story-data">
+          <Snapshot key={revision} range={range} />
+        </div>
       </main>
     </>
   );

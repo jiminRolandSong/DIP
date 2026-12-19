@@ -25,6 +25,8 @@ export async function get<T>(path: string, signal: AbortSignal): Promise<T> {
       signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]),
     },
   );
+  if (r.status === 401 && document.body.dataset.portal === "true")
+    location.replace("/");
   if (!r.ok && !(path === "health" && r.status === 503))
     throw Error(r.status === 404 ? "Record expired or unknown" : "Read failed");
   return r.json();
