@@ -196,6 +196,13 @@ def check() -> None:
     assert point["scope"] == "server" and point["activity"] == "unsupported"
     assert point["queries"]["status"] == "available"
     assert send(replay, token, context) == 409
+    if os.getenv("DIP_REMOTE_TEST") == "1":
+        for site, handle in (("a", "alice"), ("b", "bob")):
+            folder = Path(os.environ["DIP_FIXTURE_ROOT"]) / site
+            folder.mkdir(mode=0o700)
+            (folder / "token").write_text(
+                manage(handle, "register", label="remote-" + site)
+            )
     engine.dispose()
     print(
         "Verified observer agent, TLS, scoped counters, concurrent replay and revocation"

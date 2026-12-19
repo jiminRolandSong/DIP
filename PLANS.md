@@ -188,3 +188,15 @@ PR. No Railway changes or public schema upgrades. See the
 Approved for implementation and disposable synthetic testing. Follow the
 [design and test gates](docs/M19_REMOTE_KO.md). Staging deployment, new costs,
 domains, production changes and M20 remain unapproved.
+
+### M19 checkpoint · paused at owner request
+
+Local branch feature/m19-remote-agent follows PR #20. Design committed
+first. Ruff and 159 host tests passed, 22 skipped. Dockerfile.agent built
+as dip-agent:m19. The disposable two-site simulation passed with
+`CHROMIUM_PATH=/usr/bin/chromium DIP_TENANT_TEST=1 DIP_REMOTE_TEST=1 bash lab/check-resume.sh`.
+It uses one Docker host, not two independent physical networks.
+Resume by tightening negative assertions and checking package install,
+upgrade and rollback, adding CI and onboarding docs, reviewing least
+privilege, then submitting the M19 PR. No live staging, domains, cost
+or production changes without separate approval.

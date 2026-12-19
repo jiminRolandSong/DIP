@@ -9,7 +9,7 @@ cleanup() {
 }
 trap cleanup EXIT
 export DIP_CA_FILE="$tmp/server.crt" TARGET_HOST=localhost STORE_HOST=localhost
-openssl req -new -x509 -nodes -days 1 -subj /CN=localhost -addext subjectAltName=DNS:localhost \
+openssl req -new -x509 -nodes -days 1 -subj /CN=localhost -addext subjectAltName=DNS:localhost,DNS:target.test,DNS:store.test \
   -keyout "$tmp/server.key" -out "$DIP_CA_FILE" 2>/dev/null
 for key in OBSERVER_PASSWORD MIGRATOR_PASSWORD RUNTIME_PASSWORD TARGET_ADMIN_PASSWORD STORE_ADMIN_PASSWORD; do
   export "$key=$(openssl rand -hex 24)"

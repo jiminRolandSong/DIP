@@ -44,10 +44,14 @@ def collect(adapter: Adapter) -> Counters:
 
 
 def send(
-    point: Counters | Sample | Heartbeat, token: str, context: ssl.SSLContext
+    point: Counters | Sample | Heartbeat,
+    token: str,
+    context: ssl.SSLContext,
+    *,
+    endpoint: tuple[str, int] = ("localhost", 8444),
 ) -> int:
-    # Fixed destination, no proxy environment or HTTP redirect handling.
-    conn = HTTPSConnection("localhost", 8444, context=context, timeout=3)
+    # Operator-configured destination, no proxy environment or HTTP redirect handling.
+    conn = HTTPSConnection(*endpoint, context=context, timeout=3)
     try:
         conn.request(
             "POST",
@@ -141,6 +145,8 @@ def run_v2(
     path: Path,
     once: bool,
     engine: str,
+    *,
+    endpoint: tuple[str, int] = ("localhost", 8444),
 ) -> int:
     epoch = uuid4()
     stop = Event()
@@ -157,7 +163,7 @@ def run_v2(
 
     def deliver(point: Sample | Heartbeat) -> int:
         try:
-            status = send(point, token, context)
+            status = send(point, token, context, endpoint=endpoint)
         except (OSError, HTTPException):
             status = 503
         if status in (401, 403):

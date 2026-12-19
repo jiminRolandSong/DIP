@@ -1,0 +1,22 @@
+services:
+  agent:
+    image: ${DIP_AGENT_IMAGE:-dip-agent:m19}
+    build:
+      context: .
+      dockerfile: Dockerfile.agent
+    restart: "on-failure:3"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 64
+    mem_limit: 256m
+    volumes:
+      - type: bind
+        source: ${DIP_AGENT_DIR:?Set DIP_AGENT_DIR to a private configuration directory}
+        target: /run/dip
+        read_only: true
+        bind:
+          create_host_path: false
+      - pending:/var/lib/dip
+volumes:
+  pending:

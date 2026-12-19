@@ -1,0 +1,10 @@
+FROM python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64 AS base
+WORKDIR /app
+ENV PATH="/app/.venv/bin:$PATH" PYTHONDONTWRITEBYTECODE=1
+RUN --mount=type=secret,id=ca,target=/etc/ssl/certs/ca-certificates.crt pip install --no-cache-dir uv==0.13.9
+COPY pyproject.toml uv.lock ./
+RUN --mount=type=secret,id=ca,target=/etc/ssl/certs/ca-certificates.crt UV_SYSTEM_CERTS=true uv sync --frozen --no-dev --no-cache
+RUN install -d -o 10001 -g 10001 -m 0700 /var/lib/dip
+COPY --chmod=0555 dip dip
+USER 10001:10001
+ENTRYPOINT ["python", "-m", "dip.remote"]
