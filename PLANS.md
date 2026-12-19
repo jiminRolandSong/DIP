@@ -1,6 +1,6 @@
 # Execution plan
 
-**State** — M16.1–M18.5 approved for synthetic validation. Public hosting, external delivery, M19 and production changes require separate approval.
+**State** — M16.1–M19.5 approved for synthetic validation. Public hosting, external delivery, M20 and production changes require separate approval.
 
 ## M1 evidence and decision
 
@@ -183,3 +183,8 @@ Deliver typed agent projections, revision-scoped analysis, load rankings,
 the evidence dashboard and labelled checks together after the M17 engine
 PR. No Railway changes or public schema upgrades. See the
 [validation record](docs/M18_VALIDATION.md). M19 requires separate approval.
+
+## M19 · Remote agent
+Approved for implementation and disposable synthetic testing. Follow the
+[design and test gates](docs/M19_REMOTE_KO.md). Staging deployment, new costs,
+domains, production changes and M20 remain unapproved.
