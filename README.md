@@ -66,3 +66,9 @@ The one-shot migrator runs before API startup. Keep .secrets private and togethe
 - [Query performance and Copilot](docs/RUNBOOK.md#m18--query-performance-and-dba-copilot) explains the workspace. [Validation results](docs/M18_VALIDATION.md) separate rule decisions from model ordering.
 - [Agent installation](docs/AGENT_INSTALL.md) covers remote TLS, buffering, upgrade and rollback. [Staging plan in Korean](docs/M19_REMOTE_KO.md) lists the remaining network tests.
 - [Architecture](docs/ARCHITECTURE.md) · [Security](docs/SECURITY.md) · [Tests](docs/TEST_STRATEGY.md) · [Roadmap](docs/ROADMAP.md) · [Execution record](PLANS.md)
+
+## Standard workloads
+
+[Run pgbench, a public Iris dataset query and Sysbench](docs/M21_BENCHMARKS.md)
+against disposable targets. The lab produces an offline HTML report and
+aggregate JSON. These short runs verify the agent counters under load.

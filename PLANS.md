@@ -216,3 +216,12 @@ The owner resumed the README, public release preparation and isolated
 benchmarks. Build and verify only the offline walkthrough. The
 [release decision](docs/RELEASE.md) holds live publication, new domains,
 staging and costs for explicit approval.
+
+## M21 · Standard workload smoke tests
+
+Ran the disposable PostgreSQL 18 and MySQL 8.4 agents against pgbench,
+Iris aggregation and Sysbench. Recorded failed attempts, prepared command
+visibility and accepted deltas in [the report](docs/M21_BENCHMARKS.md).
+No real data from users or companies. No hosted changes. The optional
+six-incident local model check reproduced 8/12 raw evidence choices across
+both orders. Keep these regression results separate from benchmark TPS.

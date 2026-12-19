@@ -5,6 +5,7 @@ tmp=$(mktemp -d)
 name=dip-resume-$(openssl rand -hex 6)
 cleanup() {
   docker rm -fv "$name-mysql" "$name-lab" "$name-telemetry" >/dev/null 2>&1 || true
+  if [[ -n ${DIP_STANDARD_DIR:-} ]]; then docker volume rm "$name-socket" >/dev/null 2>&1 || true; fi
   rm -rf "$tmp"
 }
 trap cleanup EXIT

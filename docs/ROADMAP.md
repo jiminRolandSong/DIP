@@ -48,3 +48,9 @@ Continuous hosting is a separate operational gate under [ADR 0002](adr/0002-clou
 [Static package and launch gates](RELEASE.md). Live launch remains on hold.
 
 These are planning targets. Each implementation and hosted release needs its own scope decision.
+
+## M21 · Workload validation
+
+[pgbench, public Iris aggregation and Sysbench](M21_BENCHMARKS.md) verify
+agent delivery with bounded workloads. Keep labeled diagnostic fixtures
+separate. Longer repeated runs and independent site trials remain open.

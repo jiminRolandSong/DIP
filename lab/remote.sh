@@ -65,6 +65,7 @@ CONF
     docker network connect "$name-uplink-$site" "$name-agent"
     docker start "$name-agent" >/dev/null
     result=$(docker wait "$name-agent")
+    echo "Agent $site returned $result, expected $expected"
     output=$(docker logs "$name-agent" 2>&1)
     if [[ -n ${5:-} ]]; then
       grep -Fxq "Agent delivery status $5" <<< "$output"
@@ -103,6 +104,7 @@ CONF
   run_agent a 0 --once "$previous"
   run_agent b 0 --once
   [[ $(query telemetry "SELECT count(*) FROM tenancy.observation o JOIN tenancy.installation i ON i.id=o.source WHERE i.label='remote-a' AND payload->>'status'='available'") == 4 ]]
+  if [[ -n ${DIP_STANDARD_DIR:-} ]]; then source lab/standard/load.sh; fi
   query telemetry "UPDATE tenancy.installation SET revoked_at=now() WHERE label='remote-a'"
   run_agent a 1 --once "$image" 401
   echo 'Remote profiles, TLS rejection, container replacement and quota isolation verified'

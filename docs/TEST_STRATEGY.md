@@ -87,3 +87,10 @@ runs concurrent evaluators. Verify acknowledgement, recovery, mute,
 disable and token retirement. For a wall-clock test follow README M17
 with the browser closed between checks. Unit tests cover bounded storage,
 lost acknowledgements, rotation, rate abstention and cursor isolation.
+
+## Standard workloads
+
+Use the [M21 lab](M21_BENCHMARKS.md) for bounded collection checks.
+Validate tool errors and counter deltas before retaining aggregate output.
+The end-to-end benchmark is opt-in. CI covers report rejection and
+the synthetic receiver path without downloading public observations.

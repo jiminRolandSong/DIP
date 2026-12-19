@@ -199,3 +199,9 @@ HTTPS authority. Reject forwarded headers. Cap concurrent requests at
 16 per process with a six-second application deadline. Preserve separate
 tenant quotas in t006. Never place an agent secret in the receiver.
 See [installation and rotation](AGENT_INSTALL.md).
+
+The M21 client downloads only the checksum-pinned public Iris data.
+Workload identities can create tables only in disposable lab schemas.
+Sysbench has no network and uses a local socket plus a generated private
+password file. The receiver never receives credentials, rows or SQL.
+The reporting tool retains aggregate numbers only.

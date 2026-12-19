@@ -52,7 +52,7 @@ database = "lab"
 
 Replace the examples with isolated DNS names in the respective certificates.
 Use mysql and port 3306 for MySQL 8.4. The database setting selects the
-MySQL digest schema. Command counters remain server-wide. Use the exact
+MySQL digest schema. Command counters remain server-wide. Prepared transactions can be invisible to the explicit COMMIT counter. See the [protocol check](M21_BENCHMARKS.md#why-the-sysbench-protocol-matters). Use the exact
 [observer grants](../lab/mysql-init.sh) or the [PostgreSQL profile](SECURITY.md).
 Restrict outbound traffic at the host firewall to DNS, target and receiver.
 
