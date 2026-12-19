@@ -1,9 +1,21 @@
 import { Header, Icon } from "./chrome";
 import { Trends, signals } from "./trend";
 import { createRoot } from "react-dom/client";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Facts, Summary } from "./summary";
 
+import { IndexLab, Forecast, AccessDemo } from "./demo/labs";
+const pages = [
+  ["incidents", "PostgreSQL", "pulse"],
+  ["index", "MySQL", "db"],
+  ["forecast", "Forecast", "bars"],
+  ["access", "Access", "lock"],
+] as const;
+const selected = () =>
+  Math.max(
+    0,
+    pages.findIndex(([id]) => location.hash === "#" + id),
+  );
 const cases = {
   possible_lock_contention: {
     name: "Lock contention",
@@ -45,6 +57,12 @@ function windowSummary(
   };
 }
 function Demo() {
+  const [tab, change] = useState(selected);
+  useEffect(() => {
+    const route = () => change(selected());
+    window.addEventListener("hashchange", route);
+    return () => window.removeEventListener("hashchange", route);
+  }, []);
   const [key, select] = useState<Scenario>("possible_lock_contention");
   const { rate, mean, check } = cases[key];
   const lock = key === "possible_lock_contention";
@@ -62,115 +80,157 @@ function Demo() {
     <>
       <Header demo />
       <main className="demo">
-        <div className="line intro">
-          <div>
-            <h1>Query investigation</h1>
-            <p>
-              <Icon name="db" /> PostgreSQL　/　01 Jan 2026　·　12:00–12:06 UTC
-            </p>
+        <div className="workspace">
+          <div className="edition">
+            <strong>DIP 2.0</strong> / Interactive lab
           </div>
-          <nav aria-label="Incident">
-            {(Object.keys(cases) as Scenario[]).map((k) => (
-              <button
-                key={k}
-                aria-pressed={key === k}
-                onClick={() => select(k)}
+          <nav aria-label="Workspace">
+            {pages.map(([id, title, icon], i) => (
+              <a
+                key={id}
+                href={"#" + id}
+                aria-current={tab === i ? "page" : undefined}
               >
-                <Icon
-                  name={
-                    k === "volume"
-                      ? "bars"
-                      : k === "slowdown"
-                        ? "clock"
-                        : "lock"
-                  }
-                />
-                {cases[k].name}
-              </button>
+                <Icon name={icon} />
+                {title}
+              </a>
             ))}
           </nav>
         </div>
-        <div className="story">
-          <Trends metrics={metrics} />
-          <section className="diagnosis">
-            <div className="line">
-              <h2>
-                <Icon name="scan" /> Diagnosis
-              </h2>
-              <small>Rule v1</small>
+        {tab === 1 ? (
+          <IndexLab />
+        ) : tab === 2 ? (
+          <Forecast />
+        ) : tab === 3 ? (
+          <AccessDemo />
+        ) : (
+          <>
+            <div className="line intro">
+              <div>
+                <h1>Why did execution time rise?</h1>
+                <p>
+                  <Icon name="db" /> PostgreSQL · Query group 01 · 12:00–12:06
+                  UTC
+                </p>
+              </div>
+              <nav aria-label="Incident">
+                {(Object.keys(cases) as Scenario[]).map((k) => (
+                  <button
+                    key={k}
+                    aria-pressed={key === k}
+                    onClick={() => select(k)}
+                  >
+                    <Icon
+                      name={
+                        k === "volume"
+                          ? "bars"
+                          : k === "slowdown"
+                            ? "clock"
+                            : "lock"
+                      }
+                    />
+                    {cases[k].name}
+                  </button>
+                ))}
+              </nav>
             </div>
-            <h3>{lock ? "Possible lock contention" : cases[key].name}</h3>
-            <Summary
-              key={key}
-              finding={{
-                rule_code: key,
-                evidence,
-                details: { baseline: base, current },
-              }}
-            />
-            <h4>Next check</h4>
-            <p>{check}</p>
-          </section>
-        </div>
-        <section className="comparison">
-          <div className="line">
-            <h2>Window comparison</h2>
-            <span>25 samples · One query group</span>
-          </div>
-          <table>
-            <thead>
-              <tr>
-                <th>Metric</th>
-                <th>Baseline</th>
-                <th>Current</th>
-              </tr>
-            </thead>
-            <tbody>
-              {[
-                ["Calls", 600, current.calls],
-                ["Calls/s", 2, rate],
-                ["Mean ms", 8, mean],
-                ["Lock samples", 0, current.lock_samples],
-                ["Execution ms/s", 16, current.execution_ms_per_s],
-              ].map(([k, b, c]) => (
-                <tr key={k}>
-                  <td>{k}</td>
-                  <td>{b}</td>
-                  <td>{c}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <details>
-            <summary>Inspect 25 samples</summary>
-            <div className="scroll">
+            <div className="story">
+              <Trends metrics={metrics} />
+              <section className="diagnosis">
+                <div className="line">
+                  <h2>
+                    <Icon name="scan" /> Diagnosis
+                  </h2>
+                  <small>Rule v1</small>
+                </div>
+                <h3>{lock ? "Possible lock contention" : cases[key].name}</h3>
+                <Summary
+                  key={key}
+                  finding={{
+                    rule_code: key,
+                    evidence,
+                    details: { baseline: base, current },
+                  }}
+                />
+                <div className="coach">
+                  <h4>
+                    <Icon name="spark" /> DBA Copilot · Rule preview
+                  </h4>
+                  <p>{check}</p>
+                  <details key={key}>
+                    <summary>What changed?</summary>
+                    <p>
+                      Execution time rose from 16 to {rate * mean} ms/s.{" "}
+                      {rate === 2
+                        ? "The call rate stayed at 2/s. Mean duration increased fourfold."
+                        : "The call rate tripled while mean duration stayed at 8 ms."}{" "}
+                      Compare the windows below.
+                    </p>
+                  </details>
+                </div>
+              </section>
+            </div>
+            <section className="comparison">
+              <div className="line">
+                <h2>Window comparison</h2>
+                <span>25 samples · One query group</span>
+              </div>
               <table>
                 <thead>
                   <tr>
-                    <th>ID</th>
-                    <th>UTC</th>
-                    <th>Exec ms/s</th>
-                    <th>Waits</th>
+                    <th>Metric</th>
+                    <th>Baseline</th>
+                    <th>Current</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {evidence.map((e, i) => (
-                    <tr key={i}>
-                      <td>{e.sample_id}</td>
-                      <td>{e.slot_utc.slice(11, 19)}</td>
-                      <td>{series[i - 1] ?? "—"}</td>
-                      <td>{e.lock_wait_count}</td>
+                  {[
+                    ["Calls", 600, current.calls],
+                    ["Calls/s", 2, rate],
+                    ["Mean ms", 8, mean],
+                    ["Lock samples", 0, current.lock_samples],
+                    ["Execution ms/s", 16, current.execution_ms_per_s],
+                  ].map(([k, b, c]) => (
+                    <tr key={k}>
+                      <td>{k}</td>
+                      <td>{b}</td>
+                      <td>{c}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-            </div>
-          </details>
-        </section>
+              <details>
+                <summary>Inspect 25 samples</summary>
+                <div className="scroll">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>ID</th>
+                        <th>UTC</th>
+                        <th>Exec ms/s</th>
+                        <th>Waits</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {evidence.map((e, i) => (
+                        <tr key={i}>
+                          <td>{e.sample_id}</td>
+                          <td>{e.slot_utc.slice(11, 19)}</td>
+                          <td>{series[i - 1] ?? "—"}</td>
+                          <td>{e.lock_wait_count}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </details>
+            </section>
+          </>
+        )}
         <footer>
           <p>
-            Static example · No database connection. Optional AI selects
-            verified wording using an installed browser model.
+            Synthetic examples · No database connection. Optional AI runs in
+            your browser.
           </p>
           <a href="https://github.com/jiminRolandSong/DIP">
             View DIP on GitHub ↗
