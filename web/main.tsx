@@ -1,3 +1,4 @@
+import { outlook } from "./outlook";
 import { PlanLab } from "./plan";
 import { Header, Icon } from "./chrome";
 import { createRoot } from "react-dom/client";
@@ -107,6 +108,7 @@ function Trends({ data, range }: { data: S["Page"]; range: Span }) {
   const rows = data.items,
     peak = Math.max(0, ...rows.map((r) => r[key] ?? 0));
   const latest = rows.find((r) => Date.parse(r.slot_utc) === end);
+  const signal = outlook(rows, end, key);
   const slot = cursor ?? end;
   const active = rows.find((r) => Date.parse(r.slot_utc) === slot);
   const points = rows.filter((r) => r[key] != null);
@@ -140,6 +142,24 @@ function Trends({ data, range }: { data: S["Page"]; range: Span }) {
             {series[k]} <b>{fmt(latest?.[k])}</b>
           </button>
         ))}
+      </div>
+      <div className="line outlook">
+        {signal ? (
+          <>
+            <b className={signal.anomaly ? "warn" : "ok"}>
+              {signal.anomaly ? "Unusual value" : "Within trend"}
+            </b>
+            <span>
+              {series[key]} · Expected {fmt(signal.expected)} ±{" "}
+              {fmt(signal.tolerance)} · Next 15s estimate {fmt(signal.next)}
+            </span>
+            <small>20-slot robust trend · heuristic threshold</small>
+          </>
+        ) : (
+          <span>
+            Forecast needs 21 continuous, valid samples ending at the snapshot.
+          </span>
+        )}
       </div>
       {points.length ? (
         <>

@@ -484,3 +484,9 @@ nav[aria-label="Database"] a {
   color: var(--mint);
   padding: 6px;
 }
+.outlook {
+  padding: 10px 14px;
+  border-left: 3px solid var(--purple);
+  background: var(--inner);
+  border-radius: 0 8px 8px 0;
+}
