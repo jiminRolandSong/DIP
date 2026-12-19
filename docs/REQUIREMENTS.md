@@ -54,3 +54,12 @@ one-time token display, see sample freshness, rotate the credential and
 revoke the installation. No DB connection string, DB password or external
 organization selector is accepted. Old credentials and stale mutation
 forms must fail after rotation. Revocation must block further submissions.
+
+## Agent reliability and alerts
+
+R14 requires independent authenticated status and sample paths, bounded
+durable delivery, scoped recent history and a reason for missing rates.
+R15 requires background evaluation of signal loss, observation failure
+and delivery delay. Preserve owner isolation, policy version checks,
+distinct acknowledgement and recovery, muting and a durable in-app inbox.
+A missing signal alone cannot establish database failure.

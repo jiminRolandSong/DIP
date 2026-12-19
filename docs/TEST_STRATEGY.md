@@ -74,3 +74,16 @@ checks that the token disappears from subsequent pages and tests isolation.
 The agent fixture registers identical aliases in two organizations using
 the form endpoint. It tests duplicate aliases, cross-owner edits, stale
 revisions, credential invalidation and replay state across rotation.
+
+## M16.1 through M17
+
+Run the existing workspace lab with DIP_TENANT_TEST=1 or include the
+operator regression with DIP_PORTAL_TEST=1. The fixture uses synthetic
+PostgreSQL, a client with only observer access and TLS. It shifts timestamps
+only in disposable telemetry, uses independent owner sessions, rejects
+foreign policy and history requests, checks replay and late backfill,
+simulates heartbeat silence, observation errors and delivery lag, and
+runs concurrent evaluators. Verify acknowledgement, recovery, mute,
+disable and token retirement. For a wall-clock test follow README M17
+with the browser closed between checks. Unit tests cover bounded storage,
+lost acknowledgements, rotation, rate abstention and cursor isolation.

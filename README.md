@@ -339,8 +339,8 @@ DIP_ENROLL_DEMO=1 bash lab/check-resume.sh
 2. Create a workspace and register a PostgreSQL alias such as `orders-lab`.
    This labels the disposable DB. Its password stays with the local agent.
 3. Copy the one-time token into the hidden terminal prompt. The agent
-   sends one sample. After status 201, return to the workspace and refresh.
-   Wait for the next 15-second slot before sending another sample.
+   starts v2 sampling. Return to the workspace and refresh after 15 seconds.
+   Press Enter to pause the agent and return to the token prompt.
 4. Under **Manage token**, confirm and rotate or revoke. A replaced token
    returns 401. The new token must send a newer sample. Revocation removes
    the installation from the active list.
@@ -348,3 +348,33 @@ DIP_ENROLL_DEMO=1 bash lab/check-resume.sh
 
 This flow is loopback-only. It does not enroll external databases or
 require Railway. For automated checks use the [workspace lab](#m14-workspace-lab).
+
+## M17 · Installation alerts and history
+
+Use the [interactive lab](#m16-register-a-postgresql-agent) with synthetic
+PostgreSQL. No Railway changes or external notification account are needed.
+
+1. After registering, start the agent from the hidden prompt. Refresh the
+   workspace to see last heartbeat, observation status and pending samples.
+   Open **Sample history** to compare the last hour of rates.
+2. Open **Alert policy**. The signal and delivery timeout defaults to 60
+   seconds and the observation threshold to three failed polls. Save,
+   mute for one hour or disable. The alert inbox is private to the owner.
+3. Pause the terminal agent with Enter. Leave the server running. After
+   about 75 seconds refresh and acknowledge the signal incident. This
+   records acknowledgement without closing the incident.
+4. Enter the same token again. After two fresh heartbeats and an evaluation
+   tick, refresh to see recovery. Pause and submit a blank token to finish.
+
+The server evaluates in the background every 15 seconds. Refresh to see
+changes. Delivery is in-app only. The signal rule reports lost contact,
+not the cause. Database failures require distinct failed polls. Delivery
+delay requires continued successful observation reports without timely
+samples. These rules do not diagnose SQL performance.
+
+For an already configured isolated lab process, use
+`python -m dip.agent --spool .secrets/agent-queue` with a private directory
+per installation. Omitting the flag keeps v1 compatibility on legacy
+installations. V2 takeover requires a fresh credential to go back to v1.
+The [workspace test](#m14-workspace-lab) exercises both protocols and
+[ADR 0012](docs/adr/0012-alerts.md) records limits and recovery semantics.

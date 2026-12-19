@@ -30,7 +30,7 @@
   node web/tenants-check.cjs
   [[ $(query telemetry 'SELECT count(*) FROM tenancy.organization') == 2 ]]
   [[ $(query telemetry "SELECT count(*) FROM tenancy.account WHERE password_hash LIKE '\$argon2id\$%'") == 2 ]]
-  for table in public.sample public.target tenancy.organization tenancy.account tenancy.session tenancy.installation tenancy.counter_sample; do
+  for table in public.sample public.target tenancy.organization tenancy.account tenancy.session tenancy.installation tenancy.counter_sample tenancy.stream tenancy.observation tenancy.notice tenancy.incident tenancy.policy_log; do
     [[ $(query telemetry "SELECT has_table_privilege('workspace','$table','SELECT,INSERT,UPDATE,DELETE')") == f ]]
   done
   MIGRATOR_PASSWORD="$fixture_migrator" OBSERVER_PASSWORD="$agent_observer" TARGET_HOST=localhost TARGET_PORT="$agent_port" .venv/bin/python -m lab.check_agent

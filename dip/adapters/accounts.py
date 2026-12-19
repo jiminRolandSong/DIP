@@ -9,6 +9,7 @@ from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
 
 from dip.counters import Counters, Latest
+from dip.telemetry import Heartbeat, Sample
 
 
 @dataclass(frozen=True)
@@ -146,3 +147,41 @@ class Accounts:
                     "token_hash": token_hash,
                 },
             )
+
+    def push(self, digest: str, event: Heartbeat | Sample) -> int:
+        with self.engine.begin() as conn:
+            return conn.execute(
+                sa.text("SELECT tenancy.push(:digest,:live,CAST(:body AS jsonb))"),
+                {
+                    "digest": digest,
+                    "live": isinstance(event, Heartbeat),
+                    "body": event.model_dump_json(),
+                },
+            ).scalar_one()
+
+    def alerts(self, digest: str) -> dict:
+        with self.engine.connect() as conn:
+            return conn.execute(
+                sa.text("SELECT tenancy.alerts(:digest)"), {"digest": digest}
+            ).scalar_one()
+
+    def configure(self, digest: str, settings: dict) -> bool:
+        with self.engine.begin() as conn:
+            return conn.execute(
+                sa.text("""SELECT tenancy.configure(:digest,:source,:revision,:action,
+                :threshold,:failures,:version,:incident)"""),
+                {"digest": digest, **settings},
+            ).scalar_one()
+
+    def series(self, digest: str, source: UUID, start: int, end: int) -> list | None:
+        with self.engine.connect() as conn:
+            return conn.scalar(
+                sa.text("SELECT tenancy.series(:digest,:source,:start,:end)"),
+                {"digest": digest, "source": source, "start": start, "end": end},
+            )
+
+    def evaluate(self) -> None:
+        with self.engine.begin() as conn:
+            conn.execute(sa.text("SELECT tenancy.evaluate()"))
+        with self.engine.begin() as conn:
+            conn.execute(sa.text("SELECT tenancy.dispatch()"))

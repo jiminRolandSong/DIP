@@ -1,0 +1,115 @@
+"""Wire v2. No connection strings, SQL, raw identifiers or free-form errors."""
+
+from math import isfinite
+from typing import Annotated, Literal
+from uuid import UUID
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+HEARTBEAT = "/api/v2/agent/heartbeat"
+SAMPLES = "/api/v2/agent/samples"
+Count = Annotated[int, Field(ge=0, le=2**63 - 1)]
+Result = Literal[
+    "available",
+    "timeout",
+    "denied",
+    "unsupported",
+    "unavailable",
+    "restricted",
+    "absent",
+]
+
+
+class Event(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid", frozen=True)
+    version: Literal[2]
+    engine: Literal["postgresql"]
+    event_id: UUID
+    epoch: UUID
+    sequence: Count
+    observed: Annotated[int, Field(ge=1, le=4102444800)]
+
+
+class Heartbeat(Event):
+    poll: Count
+    status: Result | Literal["starting"]
+    queued: Annotated[int, Field(ge=0, le=240)]
+    oldest_seconds: Count
+    dropped: Count
+    storage_error: bool
+
+
+class Sample(Event):
+    status: Result
+    tick: Annotated[float, Field(ge=0, allow_inf_nan=False)]
+    commits: Count | None = None
+    rollbacks: Count | None = None
+    restart: int | None = None
+    reset: int | None = None
+    scope: Literal["database", "observer"] | None = None
+    target_time: int | None = None
+    activity: Result | None = None
+    active: Count | None = None
+    waits: Count | None = None
+
+    @model_validator(mode="after")
+    def consistent(self):
+        required = (
+            self.commits,
+            self.rollbacks,
+            self.scope,
+            self.restart,
+            self.target_time,
+            self.activity,
+        )
+        if self.status == "available":
+            if None in required or not isfinite(self.tick):
+                raise ValueError("incomplete")
+            if self.activity == "available":
+                if (
+                    self.active is None
+                    or self.waits is None
+                    or self.waits > self.active
+                ):
+                    raise ValueError("invalid activity")
+            elif self.active is not None or self.waits is not None:
+                raise ValueError("restricted")
+        elif any(
+            v is not None for v in (*required, self.reset, self.active, self.waits)
+        ):
+            raise ValueError("failed poll")
+        return self
+
+
+def history(rows: list[dict]) -> list[dict]:
+    """Only comparable adjacent observations can produce a rate."""
+    previous = None
+    for row in rows:
+        point = row["payload"]
+        reason = None
+        if point["status"] != "available":
+            reason = point["status"]
+        elif not previous or previous["status"] != "available":
+            reason = "baseline"
+        elif point["observed"] // 15 - previous["observed"] // 15 != 1:
+            reason = "gap"
+        elif any(
+            point[k] != previous[k] for k in ("epoch", "restart", "reset", "scope")
+        ):
+            reason = "discontinuity"
+        elif (
+            any(abs(p["observed"] - p["target_time"]) > 5 for p in (previous, point))
+            or not 10 <= point["tick"] - previous["tick"] <= 20
+        ):
+            reason = "clock"
+        elif any(point[k] < previous[k] for k in ("commits", "rollbacks")):
+            reason = "reset"
+        row["rate_reason"] = reason
+        for k in ("commits", "rollbacks"):
+            row[k + "_per_s"] = (
+                None
+                if reason
+                else (point[k] - previous[k]) / (point["tick"] - previous["tick"])
+            )
+        previous = point
+    return rows

@@ -1,6 +1,6 @@
-const { chromium } = require("@playwright/test");
+const { chromium, request } = require("@playwright/test");
 const assert = require("node:assert/strict");
-const { randomBytes } = require("node:crypto");
+const { randomBytes, randomUUID } = require("node:crypto");
 const origin = "https://localhost:8444";
 const password = () => randomBytes(24).toString("hex");
 
@@ -106,6 +106,44 @@ async function check() {
     };
     await register();
     const first = await readToken();
+    const agent = await request.newContext({ ignoreHTTPSErrors: true });
+    try {
+      const response = await agent.post(origin + "/api/v2/agent/heartbeat", {
+        headers: { Authorization: "Bearer " + first },
+        data: {
+          version: 2,
+          engine: "postgresql",
+          epoch: randomUUID(),
+          event_id: randomUUID(),
+          sequence: 1,
+          observed: Math.floor(Date.now() / 1000),
+          poll: 0,
+          status: "starting",
+          queued: 0,
+          oldest_seconds: 0,
+          dropped: 0,
+          storage_error: false,
+        },
+      });
+      assert.equal(response.status(), 201);
+    } finally {
+      await agent.dispose();
+    }
+    await a.reload();
+    await a.getByText("Alert policy · Enabled").click();
+    await a.getByLabel("Consecutive failed polls").fill("4");
+    await a.getByRole("button", { name: "Mute for one hour" }).click();
+    await a.getByText(/Alert policy · Muted/).click();
+    assert.equal(
+      await a.getByLabel("Consecutive failed polls").inputValue(),
+      "4",
+    );
+    await a.getByRole("button", { name: "Save and enable" }).click();
+    await a.getByText("Alert policy · Enabled").waitFor();
+    assert.equal(
+      await a.evaluate(() => document.documentElement.scrollWidth),
+      375,
+    );
     await b.reload();
     assert.equal(await b.locator("article.installation").count(), 0);
     const manage = async (name) => {

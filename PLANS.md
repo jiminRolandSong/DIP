@@ -1,6 +1,6 @@
 # Execution plan
 
-**State** — M16 installation enrollment and credential lifecycle lab. Production rollout requires separate approval.
+**State** — M16.1–M17 approved for synthetic validation. Public hosting, external delivery, M18 and production changes require separate approval.
 
 ## M1 evidence and decision
 
@@ -149,3 +149,23 @@ alias uniqueness, isolation across two organizations, stale submissions,
 token replacement and irreversible revocation in a disposable PostgreSQL
 18 lab. A real agent used a newly registered token. Deployment and M17
 alerting remain separate decisions.
+
+## M16.1–M17 · Agent reliability and alert management
+
+R14 and R15, [ADR 0012](docs/adr/0012-alerts.md). Implement the approved
+preconditions from the [M16 gap analysis](docs/M17_GAP_ANALYSIS_KO.md)
+and in-app delivery on disposable PostgreSQL. Legacy installations still
+accept v1 until v2 takeover. Test source failures, signal silence, delayed
+metrics, replay, owner isolation, credential retirement and recovery.
+A wall-clock pause exposed a false delivery warning when the last slot
+preceded the heartbeat. Evaluate delivery lag at the last known contact
+and reserve wall-clock silence for the signal rule.
+
+No Railway changes. Moving beyond loopback, sending external messages,
+query performance alerts, MySQL agents and Copilot integration need
+separate review. Do not proceed to M18 automatically.
+
+Verified 115 host Pytest cases with 21 Compose-only skips, 16 dashboard
+browser tests, and an interactive pause with no browser requests for 80
+seconds. The server opened exactly one signal incident and recorded one
+recovery after the same agent restarted. No hosting acceptance is implied.

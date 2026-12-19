@@ -3,14 +3,21 @@
 import argparse
 import os
 import re
+import sqlite3
 import ssl
 import time
+from collections.abc import Callable
 from http.client import HTTPException, HTTPSConnection
+from pathlib import Path
+from threading import Event, Lock, Thread
+from uuid import UUID, uuid4
 
 from dip.adapters.base import Adapter, ProbeError
 from dip.adapters.postgres import Postgres
 from dip.config import ca_file, database
 from dip.counters import PATH, Counters
+from dip.spool import Spool
+from dip.telemetry import HEARTBEAT, SAMPLES, Heartbeat, Sample
 
 
 def collect(adapter: Adapter) -> Counters:
@@ -26,13 +33,19 @@ def collect(adapter: Adapter) -> Counters:
     )
 
 
-def send(point: Counters, token: str, context: ssl.SSLContext) -> int:
+def send(
+    point: Counters | Sample | Heartbeat, token: str, context: ssl.SSLContext
+) -> int:
     # Fixed destination, no proxy environment or HTTP redirect handling.
     conn = HTTPSConnection("localhost", 8444, context=context, timeout=3)
     try:
         conn.request(
             "POST",
-            PATH,
+            PATH
+            if isinstance(point, Counters)
+            else HEARTBEAT
+            if isinstance(point, Heartbeat)
+            else SAMPLES,
             point.model_dump_json(),
             {"Content-Type": "application/json", "Authorization": f"Bearer {token}"},
         )
@@ -41,9 +54,150 @@ def send(point: Counters, token: str, context: ssl.SSLContext) -> int:
         conn.close()
 
 
+def observe(adapter: Adapter, epoch: UUID, poll: int) -> Sample:
+    tick = time.monotonic()
+    base = {
+        "version": 2,
+        "engine": "postgresql",
+        "event_id": uuid4(),
+        "epoch": epoch,
+        "sequence": poll,
+        "observed": int(time.time()),
+        "tick": tick,
+    }
+    try:
+        caps = adapter.probe()
+        if caps.transactions != "available":
+            raise ProbeError(caps.transactions)
+        row = adapter.collect(tick + 10, caps)
+        return Sample(
+            **base,
+            status="available",
+            commits=row.commits,
+            rollbacks=row.rollbacks,
+            scope=caps.scope,
+            restart=int(row.restart.timestamp() * 1e6),
+            reset=int(row.reset.timestamp() * 1e6) if row.reset else None,
+            target_time=int(row.target_time.timestamp()),
+            activity=row.activity,
+            active=row.active,
+            waits=row.waits,
+        )
+    except ProbeError as error:
+        return Sample(**base, status=error.reason)
+    except (OSError, ValueError):
+        return Sample(**base, status="unavailable")
+
+
+def run_v2(
+    adapter: Adapter, token: str, context: ssl.SSLContext, path: Path, once: bool
+) -> int:
+    epoch = uuid4()
+    stop = Event()
+    lock = Lock()
+    state = {
+        "poll": 0,
+        "status": "starting",
+        "queued": 0,
+        "oldest_seconds": 0,
+        "dropped": 0,
+        "storage_error": False,
+    }
+    queue = Spool(path, token)
+
+    def deliver(point: Sample | Heartbeat) -> int:
+        try:
+            status = send(point, token, context)
+        except (OSError, HTTPException):
+            status = 503
+        if status in (401, 403):
+            stop.set()
+        if status >= 400:
+            print(f"Agent delivery status {status}", flush=True)
+        return status
+
+    def beat() -> int:
+        with lock:
+            point = Heartbeat(
+                version=2,
+                engine="postgresql",
+                event_id=uuid4(),
+                epoch=epoch,
+                sequence=time.time_ns(),
+                observed=int(time.time()),
+                **state,
+            )
+        return deliver(point)
+
+    def poll() -> None:
+        point = observe(adapter, epoch, time.time_ns())
+        with lock:
+            state.update(poll=point.sequence, status=point.status)
+        try:
+            queue.put(point)
+            with lock:
+                state["storage_error"] = False
+        except sqlite3.Error:
+            with lock:
+                state["storage_error"] = True
+
+    def flush() -> None:
+        try:
+            queue.drain(deliver)
+            count, age, drops = queue.stats()
+            with lock:
+                state.update(queued=count, oldest_seconds=age, dropped=drops)
+        except sqlite3.Error:
+            with lock:
+                state["storage_error"] = True
+
+    def repeat(fn: Callable[[], object], interval: int) -> None:
+        try:
+            while not stop.is_set():
+                started = time.monotonic()
+                fn()
+                stop.wait(max(0.1, interval - time.monotonic() + started))
+        finally:
+            stop.set()
+
+    try:
+        if once:
+            prior_drops = queue.stats()[2]
+            poll()
+            status = beat()
+            if status != 201:
+                return 1
+            flush()
+            return int(
+                stop.is_set()
+                or state["storage_error"]
+                or state["queued"]
+                or state["dropped"] != prior_drops
+                or state["status"] != "available"
+            )
+        workers = [
+            Thread(target=repeat, args=(fn, period))
+            for fn, period in ((beat, 15), (flush, 2))
+        ]
+        for worker in workers:
+            worker.start()
+        try:
+            repeat(poll, 15)
+        finally:
+            stop.set()
+            for worker in workers:
+                worker.join()
+        return 1
+    finally:
+        queue.db.close()
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--once", action="store_true")
+    parser.add_argument(
+        "--spool", type=Path, help="Enable v2 using a private persistent directory"
+    )
     args = parser.parse_args()
     token = os.getenv("DIP_AGENT_TOKEN", "")
     if (
@@ -62,6 +216,8 @@ def main() -> int:
     adapter = Postgres(database("observer"))
     context = ssl.create_default_context(cafile=ca_file())
     try:
+        if args.spool:
+            return run_v2(adapter, token, context, args.spool, args.once)
         while True:
             started = time.monotonic()
             try:

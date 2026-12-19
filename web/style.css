@@ -577,3 +577,24 @@ nav[aria-label="Database"] a {
   padding-left: 20px;
   overflow-wrap: anywhere;
 }
+.signin .sample-history {
+  min-width: 0;
+  max-height: 55vh;
+  overflow: auto;
+}
+.signin:has(.sample-history) {
+  max-width: 740px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.signin .installation summary {
+  margin-top: 12px;
+  color: var(--blue);
+}
+.signin .installation button + button {
+  margin-bottom: 12px;
+}
+.signin .sample-history th {
+  position: sticky;
+  top: 0;
+  background: var(--inner);
+}
