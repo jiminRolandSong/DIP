@@ -10,7 +10,7 @@ from uuid import UUID, uuid4
 import sqlalchemy as sa
 from fastapi import FastAPI, Request, Response
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from pydantic import BaseModel
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
@@ -21,6 +21,7 @@ from dip.config import database, validate_cloud
 from dip.history import Freshness, freshness, router
 from dip.insights import router as insights
 from dip.monitoring import scrape
+from dip.portal import Portal, settings
 from dip.repository import ready, repository
 
 
@@ -58,6 +59,9 @@ def create_app(
                     "TARGET_ADMIN_PASSWORD",
                     "STORE_ADMIN_PASSWORD",
                     "MIGRATOR_PASSWORD",
+                    "DATABASE_URL",
+                    "PGPASSWORD",
+                    "WORKLOAD_PASSWORD",
                 )
             ):
                 raise ValueError(
@@ -101,17 +105,32 @@ def create_app(
     app.include_router(router)
     app.include_router(insights)
     cloud = bool(os.getenv("DIP_CLOUD") or os.getenv("RAILWAY_ENVIRONMENT_ID"))
+    portal = settings(cloud)
     hosts = ["localhost", "127.0.0.1", "healthcheck.railway.app"]
+    if portal:
+        hosts.append(portal[0])
+        app.add_middleware(Portal, host=portal[0], digest=portal[1])
     if not cloud and os.getenv("DIP_MONITORING") == "1":
         hosts.append("dip-scrape")
         app.add_api_route("/metrics", scrape, methods=["GET"], include_in_schema=False)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=hosts)
 
     assets = Path(__file__).with_name("static")
-    if (assets / "index.html").is_file() and not cloud:
+    if portal and not all(
+        (assets / name).is_file()
+        for name in ("index.html", "dashboard.js", "style.css")
+    ):
+        raise ValueError("Missing dashboard build")
+    if (assets / "index.html").is_file() and (not cloud or portal):
 
         @app.get("/", include_in_schema=False)
-        def dashboard() -> FileResponse:
+        def dashboard() -> Response:
+            if portal:
+                return HTMLResponse(
+                    (assets / "index.html")
+                    .read_text()
+                    .replace("<body>", '<body data-portal="true">')
+                )
             return FileResponse(
                 assets / "index.html",
                 headers={
@@ -193,6 +212,10 @@ def create_app(
             target=source,
             capabilities=capabilities,
         )
+
+    @app.get("/api/v1/ready")
+    def readiness(request: Request, response: Response) -> dict[str, bool]:
+        return {"ready": health(request, response).ready}
 
     return app
 

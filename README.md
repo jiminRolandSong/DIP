@@ -97,6 +97,12 @@ text enter inference. An unavailable or invalid answer falls back to rules.
 Use `docker compose down` in this shell to stop and retain volumes. Keep
 the same project and overlays for restarts. See [architecture and limits](docs/adr/0007-local-multi-engine.md).
 
+## M13 cloud dashboard
+
+The Railway image includes a private PostgreSQL dashboard with mobile sign-in, live 15-second windows and logout. Activation requires an exact trusted hostname and a generated key digest. The local MySQL lab and public demo stay separate. See the [release guide](docs/DEPLOYMENT.md#m13-operator-dashboard).
+
+Run `python -m deploy.railway` to stage the committed API locally without uploading anything. For the disposable HTTPS test, build the dashboard with `npm run build --prefix web` and run `DIP_PORTAL_TEST=1 bash lab/check-resume.sh` with Docker, uv, Node and Playwright Chromium installed.
+
 ## Run locally or in Codex Cloud
 
 From the repository root use Docker with Compose v2 and BuildKit, Bash, OpenSSL and Python 3.12. The first build downloads pinned images and locked packages. On Codex Cloud with a managed TLS proxy, first run `export COMPOSE_FILE=compose.yaml:compose.cloud.yaml` to mount the host CA bundle during builds. Use the default Compose file on a standard Docker host.

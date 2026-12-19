@@ -18,6 +18,7 @@ Proceed in order, one developer and one vertical slice at a time. [Test protocol
 | M10 · Statistical outlook | 15-second projection and anomaly indicator | Hold out current observation, isolate spikes, abstain on gaps and resets. |
 | M11 · Local DBA Copilot | Optional inference on verified rates | Constrained response, cited samples, no external inference, fallback and abstention. |
 | M12 · Local accounts | Issue, rotate, list and revoke scoped tokens | Deny anonymous telemetry and wrong-target reads. Revocation works without restart. |
+| M13 · Cloud operator | R10. Authenticated dashboard, release staging and migration checks | TLS lab passes login, advancing history, logout and rollback guards. Hosted acceptance separately requires verified recovery and 24 hours of independent collection. |
 
 M5 is the release boundary. M6 and M7 are independent. Revisit failed budgets with measured evidence and document any approved target changes before declaring a pass.
 

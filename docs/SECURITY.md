@@ -98,3 +98,23 @@ and recreate MySQL, API and benchmark containers before expiration. Keep
 volumes and passwords. Use a separate token per user and keep the account
 directory private. Neither target isolation nor model access is intended as
 a security boundary against a Docker administrator.
+
+## M13 hosted operator
+
+[ADR 0008](adr/0008-private-dashboard.md) supersedes the M5 cloud asset exclusion
+only for an explicitly configured host with a generated key digest. Protect
+telemetry, diagnostics, JS and OpenAPI. Only sign-in, its stylesheet and
+liveness are anonymous at the configured origin. Readiness for Railway and
+loopback returns one boolean. Host matching is routing, never authentication.
+The trusted edge must enforce TLS and prevent forged forwarded protocol headers.
+
+The private operator signs in with a machine-generated 32-byte random key.
+The server compares SHA-256 digests in constant time. POST requests require
+the exact HTTPS Origin. Login accepts a bounded form with 12 attempts per
+minute per worker. Session cookies are Secure, HttpOnly, SameSite Strict and
+host-only. At most eight sessions last up to 30 minutes without sliding
+renewal. Logout revokes one session. Restart revokes all. Keep audit logs of
+successful and rejected sign-ins and logout, without bodies, cookies or keys.
+Previously displayed data cannot be withdrawn from another device. This
+single-operator method lacks MFA and individual attribution. Keep the edge
+private and require a new security decision before broadening access.

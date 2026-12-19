@@ -1,6 +1,6 @@
 # Execution plan
 
-**State** — M8–M12 approved for local synthetic validation. No production rollout or M13.
+**State** — M13 cloud integration and automation approved for synthetic testing. Production rollout requires separate approval.
 
 ## M1 evidence and decision
 
@@ -109,3 +109,13 @@ loopback and the internal Prometheus name keep these requests local.
 - M12 verified account scoping, token rotation and revocation on the running API. The GitHub multi-engine job starts from clean volumes without the optional model. No new migration, hosted service or public deployment.
 
 Stop at M12. Remote authentication, general-purpose plan ingestion and additional engines require separate design and review.
+
+## M13 implementation evidence
+
+Added the single-operator cloud dashboard and an offline release staging
+command. Verified HTTPS browser sign-in, advancing samples, logout and
+anonymous rejection against disposable PostgreSQL 16 and 18 pairs. Exercised
+the 0003 guard, explicit upgrade and repeat 0004 drift check. Browser tests
+used a temporary localhost certificate. Production still requires a trusted
+edge, backup and restore evidence, release approval and a 24-hour observation.
+No Railway deployment or new resources in this change.

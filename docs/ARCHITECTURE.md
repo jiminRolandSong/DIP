@@ -134,3 +134,11 @@ from server configuration before selecting telemetry. Existing PostgreSQL
 storage, roles and migrations stay unchanged. Session-local benchmark tables
 disappear on close. The latest sanitized comparison replaces the prior one.
 The optional model has no database network, host port or credentials.
+
+## M13 hosted PostgreSQL workspace
+
+[ADR 0008](adr/0008-private-dashboard.md) adds an authenticated, opt-in web
+surface to the same process. The app refreshes recent history every 15 seconds
+while visible and pauses for inspection. Collector lifetime is independent of
+browser sessions. The static demo never points to the hosted API. A separate
+migration command shares one transaction and the primary collector lock.
