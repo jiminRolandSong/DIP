@@ -11,7 +11,17 @@ the chart and use the arrow keys to inspect a time. The orange band marks
 the current minute. Open **Evidence** to trace the explanation to its
 samples. Use the sun or moon control to switch themes.
 
+### Explore DIP 2.0
+
+| Interactive view | Try this |
+|---|---|
+| [PostgreSQL](https://jiminrolandsong.github.io/DIP/#incidents) | Compare lock contention with slower calls, then open the rule preview and inspect its evidence. |
+| [MySQL](https://jiminrolandsong.github.io/DIP/#index) | Switch from a full scan to an indexed lookup. Compare estimated rows with measured median timings in two synthetic lab runs. |
+| [Forecast](https://jiminrolandsong.github.io/DIP/#forecast) | Toggle a spike or a missing observation to see how the 15-second projection responds. |
+| [Access](https://jiminrolandsong.github.io/DIP/#access) | Restrict a simulated account to one engine, then revoke it. |
+
 The public walkthrough uses fixed examples and needs no account or API key.
+Access responses and the Copilot rule preview are illustrative. No hosted model runs here.
 The full dashboard runs locally. Railway and the database services stay private.
 
 ## Evidence-backed explanations

@@ -63,6 +63,11 @@ jobs:
             test -s "$asset"
           done
           curl -fsS --max-time 15 "$site/" -o root.html
+          grep -Fq "DIP 2.0" demo.js
+          grep -Fq "Indexed lookup" demo.js
+          grep -Fq "Forecast withheld" demo.js
+          grep -Fq "Account scope" demo.js
+          grep -Fq "connect-src 'none'" index.html
           cmp root.html index.html
           grep -Fq 'DIP · Query investigation' index.html
           grep -Fq 'Volume surge' demo.js

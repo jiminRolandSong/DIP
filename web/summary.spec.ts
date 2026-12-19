@@ -97,3 +97,55 @@ test("mobile theme and keyboard sample investigation", async ({ page }) => {
     360,
   );
 });
+
+test("public v2 routes work offline at the Pages subpath", async ({ page }) => {
+  const unexpected: string[] = [];
+  await page.route("**/*", (route) => {
+    const u = new URL(route.request().url());
+    if (
+      u.origin !== "https://demo.invalid" ||
+      !/^\/DIP\/(index\.html|demo\.js|demo\.css|style\.css)$/.test(u.pathname)
+    ) {
+      unexpected.push(u.pathname);
+      return route.abort();
+    }
+    return route.fulfill({ path: resolve("dist", u.pathname.slice(5)) });
+  });
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("https://demo.invalid/DIP/index.html#index");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true }).click();
+  const tab = (name: string) =>
+    page.getByRole("link", { name, exact: true }).click();
+  const fits = async () =>
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(360);
+  await expect(page.locator(".map strong")).toContainText("9,021");
+  await button("Run 2");
+  await expect(page.locator(".map strong")).toContainText("9,840");
+  await button("Indexed lookup");
+  await expect(page.locator(".narrative strong")).toContainText("0.10");
+  await expect(page.locator(".map strong")).toHaveText("10 / 10,000");
+  await fits();
+  await tab("Forecast");
+  await expect(page.getByText("Unusual value")).toBeVisible();
+  await button("Steady");
+  await expect(page.getByText("Within trend")).toBeVisible();
+  await button("Data gap");
+  await expect(page.getByText("Forecast withheld")).toBeVisible();
+  await fits();
+  await tab("Access");
+  await button("MySQL only");
+  await expect(page.locator(".database").first()).toContainText("403");
+  await expect(page.locator(".database").last()).toContainText("200");
+  await button("Revoked");
+  await expect(page.getByText(/401 ·/)).toHaveCount(2);
+  await fits();
+  await page.goBack();
+  await expect(page.getByText("Unusual value")).toBeVisible();
+  await tab("PostgreSQL");
+  await page.getByText("What changed?").click();
+  await expect(page.locator(".coach")).toContainText("fourfold");
+  expect(unexpected).toEqual([]);
+});
