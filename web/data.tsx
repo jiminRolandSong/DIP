@@ -16,10 +16,15 @@ export const fmt = (n: number | null | undefined) =>
   n == null ? "—" : n.toLocaleString("en-US", { maximumFractionDigits: 2 });
 export const label = (s: string) => s.replaceAll("_", " ");
 export async function get<T>(path: string, signal: AbortSignal): Promise<T> {
-  const r = await fetch((location.pathname.startsWith("/mysql/") ? "/mysql" : "") + "/api/v1/" + path, {
-    cache: "no-store",
-    signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]),
-  });
+  const r = await fetch(
+    (location.pathname.startsWith("/mysql/") ? "/mysql" : "") +
+      "/api/v1/" +
+      path,
+    {
+      cache: "no-store",
+      signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]),
+    },
+  );
   if (!r.ok && !(path === "health" && r.status === 503))
     throw Error(r.status === 404 ? "Record expired or unknown" : "Read failed");
   return r.json();

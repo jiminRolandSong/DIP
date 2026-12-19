@@ -202,6 +202,9 @@ def workspace() -> FastAPI:
     if os.getenv("DIP_CLOUD") or os.getenv("RAILWAY_ENVIRONMENT_ID"):
         raise ValueError("DIP_V2 is local only")
     mysql = create_app(alias="mysql")
+    from dip.plans import comparison
+
+    mysql.add_api_route("/api/v1/plan", comparison, methods=["GET"])
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
