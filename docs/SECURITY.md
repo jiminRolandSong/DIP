@@ -118,3 +118,22 @@ successful and rejected sign-ins and logout, without bodies, cookies or keys.
 Previously displayed data cannot be withdrawn from another device. This
 single-operator method lacks MFA and individual attribution. Keep the edge
 private and require a new security decision before broadening access.
+
+## M14 identity lab
+
+Bind to loopback with TLS and proxy headers disabled. Require the exact
+localhost:8444 host and matching HTTPS Origin on POST. The workspace role
+can execute five schema-qualified functions with a fixed search path.
+It has no direct account or telemetry table access. The account service
+is trusted to verify passwords and issue sessions. Compromise of its DB
+credential would allow impersonation. Keep it outside all other profiles.
+
+Use Argon2id, two concurrent hash operations and 20 attempts per worker
+per minute. Only SHA-256 digests of random 256-bit session tokens persist.
+The Secure, HttpOnly, SameSite Strict host cookie expires in 30 minutes.
+Limit each account to eight sessions. Expired sessions are rejected on
+read and pruned on issuance. Run without access logs and never record forms.
+
+The lab lacks distributed abuse controls, recovery, MFA, verified signup
+and security audit events. Duplicate handles can reveal registration.
+Require a separate threat review before any external traffic.

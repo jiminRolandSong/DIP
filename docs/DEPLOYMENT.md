@@ -90,3 +90,10 @@ audit events, restarts and alerts. Do not infer uptime from build success.
 On failure isolate ingress first, restore the last verified image and settings
 and check private readiness. An older image can lack authentication. Leave
 telemetry and volumes intact. Never downgrade to undo the UI change.
+
+## M14 deployment boundary
+
+Run only the [disposable account lab](../README.md#m14-workspace-lab).
+Keep the Railway entrypoint, variables, private networking, branch settings
+and migration head unchanged. Never expose the operator service as a signup
+endpoint. No hosted account migration or new service is approved.

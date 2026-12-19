@@ -19,7 +19,19 @@ Proceed in order, one developer and one vertical slice at a time. [Test protocol
 | M11 · Local DBA Copilot | Optional inference on verified rates | Constrained response, cited samples, no external inference, fallback and abstention. |
 | M12 · Local accounts | Issue, rotate, list and revoke scoped tokens | Deny anonymous telemetry and wrong-target reads. Revocation works without restart. |
 | M13 · Cloud operator | R10. Authenticated dashboard, release staging and migration checks | TLS lab passes login, advancing history, logout and rollback guards. Hosted acceptance separately requires verified recovery and 24 hours of independent collection. |
+| M14 · Workspace accounts | R11. Isolated signup, login and organization identity | Two same-name organizations remain distinct. Deny forged scope, expired sessions and direct base-table access. |
 
 M5 is the release boundary. M6 and M7 are independent. Revisit failed budgets with measured evidence and document any approved target changes before declaring a pass.
 
 Continuous hosting is a separate operational gate under [ADR 0002](adr/0002-cloud.md). M1 prepares configuration only. Before activating Railway, obtain cost approval and complete the [private deployment checks](DEPLOYMENT.md), including operation with the laptop offline.
+
+## Proposed sequence after M14
+
+- M15 — Outbound private agent and authenticated ingest with organization-bound credentials, replay protection and tenant-isolated storage.
+- M16 — Database enrollment, token rotation and revocation. Verify credentials remain on the installation network.
+- M17 — Scoped alert policies, delivery and deduplication.
+- M18 — Evidence-backed AI assistance with explicit data boundaries.
+- M19 — Reproducible installation, upgrade and rollback packages.
+- M20 — Public launch after security, cost, recovery and abuse-control reviews.
+
+These are planning targets. Each implementation and hosted release needs its own scope decision.

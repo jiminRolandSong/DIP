@@ -1,6 +1,6 @@
 # Execution plan
 
-**State** — M13 cloud integration and automation approved for synthetic testing. Production rollout requires separate approval.
+**State** — M14 account and organization lab. Production rollout requires separate approval.
 
 ## M1 evidence and decision
 
@@ -119,3 +119,14 @@ the 0003 guard, explicit upgrade and repeat 0004 drift check. Browser tests
 used a temporary localhost certificate. Production still requires a trusted
 edge, backup and restore evidence, release approval and a 24-hour observation.
 No Railway deployment or new resources in this change.
+
+## M14 · Workspace accounts
+
+R11, [ADR 0009](docs/adr/0009-workspaces.md). Use an independent factory
+and migration branch. The synthetic PostgreSQL 18 HTTPS lab verified two
+owners with the same organization label, rejected cross-origin logout,
+forged organization selection, duplicate registration and revoked cookies,
+and checked expiry and table permissions. The existing desktop and mobile
+dashboard tests passed. Keep Railway and its deployment settings unchanged.
+Review the ingest identity and tenant storage design before M15. No public
+registration, DB enrollment or production changes in this milestone.

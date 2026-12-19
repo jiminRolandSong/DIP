@@ -525,3 +525,13 @@ nav[aria-label="Database"] a {
 .signin [role="alert"] {
   color: var(--orange);
 }
+.signin a {
+  color: var(--mint);
+}
+.signin h1,
+.signin p {
+  overflow-wrap: anywhere;
+}
+.signin label {
+  display: block;
+}

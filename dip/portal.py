@@ -47,13 +47,11 @@ def fingerprint(value: str) -> str:
     return hashlib.sha256(value.encode()).hexdigest()
 
 
-class Portal(BaseHTTPMiddleware):
-    def __init__(self, app, host: str, digest: str):
-        super().__init__(app)
-        self.host = host
-        self.digest = digest
-        self.sessions: dict[str, float] = {}
-        self.attempts: deque[float] = deque()
+class BrowserGate(BaseHTTPMiddleware):
+    async def authorize(
+        self, r: Request, call_next: RequestResponseEndpoint
+    ) -> Response:
+        raise NotImplementedError
 
     async def dispatch(
         self, request: Request, call_next: RequestResponseEndpoint
@@ -69,6 +67,15 @@ class Portal(BaseHTTPMiddleware):
             }
         )
         return response
+
+
+class Portal(BrowserGate):
+    def __init__(self, app, host: str, digest: str):
+        super().__init__(app)
+        self.host = host
+        self.digest = digest
+        self.sessions: dict[str, float] = {}
+        self.attempts: deque[float] = deque()
 
     async def authorize(
         self, r: Request, call_next: RequestResponseEndpoint
