@@ -2,7 +2,7 @@
 
 ## Current boundary
 
-M16.1 through M17.2 are approved for isolated agent, history and in-app alert development and synthetic validation. Production rollout remains separate. Keep work within the owner-approved scope in [PLANS.md](PLANS.md). Obtain approval before further milestones or provisioning infrastructure.
+M16.1 through M18.5 are approved for isolated agent, history, in-app alert and evidence-based Copilot development and synthetic validation. Production rollout remains separate. Keep work within the owner-approved scope in [PLANS.md](PLANS.md). Obtain approval before further milestones or provisioning infrastructure.
 
 ## Engineering rules
 

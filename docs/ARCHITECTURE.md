@@ -183,3 +183,11 @@ and public walkthrough do not mount these routes.
 
 The [engine binding](adr/0013-agent-engines.md) applies to v1 and v2.
 MySQL 8.4 reuses the lab adapter with an explicit localhost connection.
+
+## M18 · Workspace analysis
+
+The outbound agent projects adapter snapshots into optional v2 query
+groups before spooling. The workspace reads the current revision through
+tenancy.series, converts a six-minute slice to DIP Frames, and runs the
+same assessment rules used by the operator app. The dashboard and JSON
+read the same report. See [ADR 0014](adr/0014-query-analysis.md).

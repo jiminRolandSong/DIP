@@ -126,6 +126,74 @@ async function check() {
         },
       });
       assert.equal(response.status(), 201);
+      const epoch = randomUUID(),
+        group = randomUUID();
+      const end = Math.floor(Date.now() / 15000) * 15;
+      for (let i = 0; i <= 24; i++) {
+        const observed = end - (24 - i) * 15;
+        const locks = i > 20 ? 1 : 0;
+        const result = await agent.post(origin + "/api/v2/agent/samples", {
+          headers: { Authorization: "Bearer " + first },
+          data: {
+            version: 2,
+            engine: "postgresql",
+            event_id: randomUUID(),
+            epoch,
+            sequence: i,
+            observed,
+            tick: i * 15,
+            status: "available",
+            commits: i,
+            rollbacks: 0,
+            restart: 1,
+            scope: "database",
+            target_time: observed,
+            activity: "available",
+            active: 2,
+            waits: locks,
+            queries: {
+              status: "available",
+              reset_us: 1,
+              evictions: 0,
+              truncated: false,
+              groups: [
+                {
+                  group,
+                  calls: i * 10,
+                  execution_us: i * 100000 + Math.max(i - 20, 0) * 300000,
+                  locks,
+                },
+              ],
+            },
+          },
+        });
+        assert.equal(result.status(), 201);
+      }
+      await a.reload();
+      await a.getByRole("link", { name: "Query performance" }).click();
+      await a
+        .getByRole("heading", { name: "Possible lock contention" })
+        .waitFor();
+      await a.getByText("Why slower?").click();
+      await a
+        .getByRole("heading", { name: "Execution time increased" })
+        .waitFor();
+      assert.equal(
+        await a.evaluate(() => document.documentElement.scrollWidth),
+        375,
+      );
+      const url =
+        origin +
+        (await a
+          .getByText("Inspect evidence JSON", { exact: false })
+          .getAttribute("href"));
+      assert.equal((await b.request.get(url)).status(), 404);
+      assert.equal((await agent.get(url)).status(), 401);
+      const report = await (await a.request.get(url)).json();
+      assert.equal(report.copilot.samples.length, 25);
+      assert.equal(report.ranking[0].group, group);
+      assert.equal(report.ranking[0].current.mean_ms, 40);
+      await a.goto(origin);
     } finally {
       await agent.dispose();
     }

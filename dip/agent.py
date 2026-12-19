@@ -1,6 +1,7 @@
 """Outbound-only PostgreSQL or MySQL agent for the disposable TLS lab."""
 
 import argparse
+import hmac
 import os
 import re
 import sqlite3
@@ -12,13 +13,21 @@ from pathlib import Path
 from threading import Event, Lock, Thread
 from uuid import UUID, uuid4
 
-from dip.adapters.base import Adapter, ProbeError
+from dip.adapters.base import Adapter, ProbeError, Snapshot
 from dip.adapters.mysql import MySQL
 from dip.adapters.postgres import Postgres
 from dip.config import ca_file, database
 from dip.counters import PATH, Counters
 from dip.spool import Spool
-from dip.telemetry import HEARTBEAT, SAMPLES, Heartbeat, Sample, WaitEvents
+from dip.telemetry import (
+    HEARTBEAT,
+    SAMPLES,
+    Heartbeat,
+    Queries,
+    QueryPoint,
+    Sample,
+    WaitEvents,
+)
 
 
 def collect(adapter: Adapter) -> Counters:
@@ -55,7 +64,34 @@ def send(
         conn.close()
 
 
-def observe(adapter: Adapter, epoch: UUID, poll: int, engine: str) -> Sample:
+def project(row: Snapshot, token: str, source: str) -> Queries:
+    """Stable only for this installation credential and database identity."""
+    return Queries(
+        status=row.statements,
+        reset_us=int(row.statement_reset.timestamp() * 1e6)
+        if row.statement_reset
+        else None,
+        evictions=row.eviction_count,
+        truncated=row.truncated,
+        groups=tuple(
+            QueryPoint(
+                group=UUID(
+                    bytes=hmac.digest(
+                        token.encode(), f"query:{source}:{g.key}".encode(), "sha256"
+                    )[:16]
+                ),
+                calls=g.calls,
+                execution_us=round(g.execution_ms * 1000),
+                locks=g.lock_waits,
+            )
+            for g in row.groups
+        ),
+    )
+
+
+def observe(
+    adapter: Adapter, epoch: UUID, poll: int, engine: str, token: str
+) -> Sample:
     tick = time.monotonic()
     base = {
         "version": 2,
@@ -74,6 +110,7 @@ def observe(adapter: Adapter, epoch: UUID, poll: int, engine: str) -> Sample:
         return Sample(
             **base,
             status="available",
+            queries=project(row, token, caps.source_id),
             commits=row.commits,
             rollbacks=row.rollbacks,
             scope=caps.scope,
@@ -93,7 +130,7 @@ def observe(adapter: Adapter, epoch: UUID, poll: int, engine: str) -> Sample:
         )
     except ProbeError as error:
         return Sample(**base, status=error.reason)
-    except (OSError, ValueError):
+    except (OSError, ValueError, OverflowError):
         return Sample(**base, status="unavailable")
 
 
@@ -143,7 +180,7 @@ def run_v2(
         return deliver(point)
 
     def poll() -> None:
-        point = observe(adapter, epoch, time.time_ns(), engine)
+        point = observe(adapter, epoch, time.time_ns(), engine, token)
         with lock:
             state.update(poll=point.sequence, status=point.status)
         try:

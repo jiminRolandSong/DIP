@@ -1,6 +1,6 @@
 # Execution plan
 
-**State** — M16.1–M17.2 approved for synthetic validation. Public hosting, external delivery, M18 and production changes require separate approval.
+**State** — M16.1–M18.5 approved for synthetic validation. Public hosting, external delivery, M19 and production changes require separate approval.
 
 ## M1 evidence and decision
 
@@ -176,3 +176,10 @@ The owner approved PostgreSQL wait categories and a MySQL 8.4 agent in the
 isolated workspace. Check actual agent delivery with both engines, reject
 mixed streams and keep the public schema unchanged. Per-query transport
 and analysis follow in a separate M18 review.
+
+## M18.1–18.5 · Owner-approved isolated query diagnosis
+
+Deliver typed agent projections, revision-scoped analysis, load rankings,
+the evidence dashboard and labelled checks together after the M17 engine
+PR. No Railway changes or public schema upgrades. See the
+[validation record](docs/M18_VALIDATION.md). M19 requires separate approval.

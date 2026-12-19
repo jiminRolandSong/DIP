@@ -144,7 +144,14 @@ def check() -> None:
         read("alice", "/api/v1/installations/latest?organization_id=other")
     ) == [alice]
     with engine.begin() as conn:
-        assert conn.scalar(sa.text("SELECT count(*) FROM tenancy.counter_sample")) == 2
+        assert (
+            conn.scalar(
+                sa.text(
+                    "SELECT count(*) FROM tenancy.counter_sample c JOIN tenancy.installation i ON i.id=c.installation_id WHERE i.revoked_at IS NULL"
+                )
+            )
+            == 2
+        )
     current = controls("bob")
     manage("bob", "revoke", 303, **current)
     manage("bob", "rotate", 409, **current)
@@ -187,6 +194,7 @@ def check() -> None:
         "items"
     ][0]["payload"]
     assert point["scope"] == "server" and point["activity"] == "unsupported"
+    assert point["queries"]["status"] == "available"
     assert send(replay, token, context) == 409
     engine.dispose()
     print(

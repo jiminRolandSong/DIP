@@ -390,3 +390,25 @@ covering both localhost endpoints, the exact grants in lab/mysql-init.sh and
 TARGET_PORT set to the MySQL loopback port (default 3306). Keep the spool
 private. MySQL counts explicit commands, PostgreSQL counts transactions.
 Wait categories in the metrics JSON are sampled active sessions.
+
+## M18 · Query performance and DBA Copilot
+
+In the isolated workspace open **Query performance** under a v2 installation.
+Use the topic links to inspect latency, volume or possible lock contention.
+**Previous 6 min** moves through retained history. **Inspect evidence JSON**
+shows sample references, thresholds, exclusions and comparisons.
+
+A ranking requires 25 consecutive 15-second observations, statement access
+and at least 20 calls per group in each window. Restricted lab accounts may
+show insufficient evidence indefinitely. Do not broaden their permissions.
+The tenant browser test above sends a complete synthetic slowdown with waits.
+The API and measurement units are described in [Data model](docs/DATA_MODEL.md).
+
+Run `uv run pytest -q tests/test_performance.py` for deterministic validation.
+For the optional model fixture, prepare the verified weights with
+`bash lab/model.sh` and cache the pinned image with
+`docker compose -f compose.model.yaml pull model`. Run
+`bash lab/query-model.sh` on a trusted host with port 18080 free. It starts
+a temporary loopback-only server and stops it on exit. The workspace uses
+rules unless DIP_COPILOT=1 and the trusted local model is listening on
+127.0.0.1:18080. See [validation results](docs/M18_VALIDATION.md).

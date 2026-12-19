@@ -32,9 +32,16 @@ M5 is the release boundary. M6 and M7 are independent. Revisit failed budgets wi
 
 Continuous hosting is a separate operational gate under [ADR 0002](adr/0002-cloud.md). M1 prepares configuration only. Before activating Railway, obtain cost approval and complete the [private deployment checks](DEPLOYMENT.md), including operation with the laptop offline.
 
-## Proposed sequence after M17
+## M18 · R17 · Workspace query diagnosis
 
-- M18 — Evidence-backed AI assistance with explicit data boundaries.
+1. M18.1 Collect and transmit pseudonymous query counters.
+2. M18.2 Adapt organization-scoped telemetry to the existing analysis engine.
+3. M18.3 Rank load and distinguish slowdown, volume and possible contention.
+4. M18.4 Show cited Copilot guidance in the workspace.
+5. M18.5 Measure diagnosis and evidence selection on synthetic incidents.
+
+## Proposed sequence after M18
+
 - M19 — Reproducible installation, upgrade and rollback packages.
 - M20 — Public launch after security, cost, recovery and abuse-control reviews.
 

@@ -30,7 +30,7 @@ async def receive(request: Request) -> Response:
     ):
         return Response(status_code=415)
     model = {HEARTBEAT: Heartbeat, SAMPLES: Sample}.get(request.scope["path"], Counters)
-    limit = 256 if model is Counters else 2048
+    limit = 256 if model is Counters else 20480 if model is Sample else 2048
     body = bytearray()
     async for chunk in request.stream():
         if len(body) + len(chunk) > limit:

@@ -79,7 +79,7 @@ def policy(item: Installation, state: dict | None) -> str:
       Observation · {escape(beat["status"])}<br>
       Queue · {beat["queued"]} pending · {beat["dropped"]} dropped
       {"· Storage failure" if beat["storage_error"] else ""}</p>
-      <a href="/history/{item.id}">Sample history</a> · <a href="/api/v2/installations/{item.id}/metrics">JSON</a>
+      <a href="/copilot/{item.id}">Query performance</a> · <a href="/history/{item.id}">Sample history</a> · <a href="/api/v2/installations/{item.id}/metrics">JSON</a>
       <details><summary>Alert policy · {mode}</summary>
       <form method="post" action="/alerts">{hidden(item.id, item.revision)}
       <input type="hidden" name="version" value="{state["policy_version"]}">
