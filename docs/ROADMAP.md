@@ -13,6 +13,11 @@ Proceed in order, one developer and one vertical slice at a time. [Test protocol
 | M5 · Local MVP | R6. Dashboard, CI and setup guide | A fresh checkout completes the investigation from README. Browser tests cover normal, stale and restricted views. API latency budget passes. CI passes with synthetic inputs and leak checks. |
 | M6 · Optional explanation | R9. Opt-in evidence summaries | Grounding tests reject invented references and numbers. Offline, timeout and invalid replies all preserve deterministic output. No raw SQL or credentials leave the process. |
 | M7 · Optional expansion | One additional adapter or operations integration selected by evidence | For another engine, pass adapter contracts and replay comparable fixtures unchanged. For operations, demonstrate one actionable collector alert, bounded label counts and unchanged MVP budgets. |
+| M8 · Dual collection | PostgreSQL plus MySQL 8.4 | Independent slots, TLS, denied SQL text and writes, switchable targets. |
+| M9 · Plan lab | Synthetic MySQL equality filter | Compare scan and lookup estimates, repeated timings and equal results without retaining SQL. |
+| M10 · Statistical outlook | 15-second projection and anomaly indicator | Hold out current observation, isolate spikes, abstain on gaps and resets. |
+| M11 · Local DBA Copilot | Optional inference on verified rates | Constrained response, cited samples, no external inference, fallback and abstention. |
+| M12 · Local accounts | Issue, rotate, list and revoke scoped tokens | Deny anonymous telemetry and wrong-target reads. Revocation works without restart. |
 
 M5 is the release boundary. M6 and M7 are independent. Revisit failed budgets with measured evidence and document any approved target changes before declaring a pass.
 

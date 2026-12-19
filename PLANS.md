@@ -1,6 +1,6 @@
 # Execution plan
 
-**State** — M7 approved for local Prometheus and Grafana integration. Validate collector outage and recovery, cardinality and existing budgets. Keep hosted resources unchanged.
+**State** — M8–M12 approved for local synthetic validation. No production rollout or M13.
 
 ## M1 evidence and decision
 
@@ -99,3 +99,13 @@ The initial Cloud monitoring run inherited an HTTP proxy, resulting in false
 unhealthy checks and blocked Grafana data-source requests despite successful
 scraping. Direct loopback health checks and an explicit Grafana bypass for
 loopback and the internal Prometheus name keep these requests local.
+
+## M8–M12 implementation and evidence
+
+- M8 collected concurrently on synthetic PostgreSQL 16 and MySQL 8.4.13 with separate aliases, locks and sample IDs. The MySQL grant check rejected access to digest text, sampled query text and temporary table creation. Explicit statement counters came from the global statement summary because the tested global_status projection lacked Com_commit and Com_rollback.
+- M9 used a separate temporary-table runner. One local 10,000-row run changed ALL to ref and 9,021 estimated rows to 10. Median round trips were 1.88 ms and 0.10 ms. A repeat estimated 9,840 and 10 rows with 2.28 ms and 0.10 ms medians. These warm observations exclude index construction, write costs and storage.
+- M10 holds out the latest metric from a Theil–Sen trend. Flag absolute residuals above the largest of 3.5 times scaled median absolute residual, 10 percent of expected value and a one-event floor. Synthetic tests cover spikes, steady noise, linear trend, missing data, skew and reset. Real forecast accuracy remains unknown.
+- M11 tested a real local SmolLM2 Q4 model through llama.cpp. A 390-pixel browser session showed insufficient data during warmup and then model-ranked observations citing five rate samples. No free-form answers or automated actions.
+- M12 verified account scoping, token rotation and revocation on the running API. The GitHub multi-engine job starts from clean volumes without the optional model. No new migration, hosted service or public deployment.
+
+Stop at M12. Remote authentication, general-purpose plan ingestion and additional engines require separate design and review.

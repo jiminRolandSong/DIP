@@ -44,7 +44,9 @@ class Page(BaseModel):
     next_cursor: str | None
 
 
-def freshness(engine: sa.Engine, now: datetime) -> dict[str, Freshness]:
+def freshness(
+    engine: sa.Engine, now: datetime, alias: str = "primary"
+) -> dict[str, Freshness]:
     families = ("transactions", "activity", "statements", "wait_attribution")
     with engine.connect() as conn:
         row = conn.execute(
@@ -57,7 +59,7 @@ def freshness(engine: sa.Engine, now: datetime) -> dict[str, Freshness]:
                 )
             )
             .join(target, target.c.id == s.target_id)
-            .where(target.c.alias == "primary")
+            .where(target.c.alias == alias)
         ).one()
     result = {}
     for name, last in zip(families, row, strict=True):
@@ -113,7 +115,12 @@ def metric(previous: sa.Row | None, current: sa.Row) -> Metric:
 
 
 def read_page(
-    engine: sa.Engine, start: datetime, end: datetime, after: datetime, limit: int
+    engine: sa.Engine,
+    start: datetime,
+    end: datetime,
+    after: datetime,
+    limit: int,
+    alias: str = "primary",
 ) -> Page:
     base = (
         sa.select(
@@ -126,7 +133,7 @@ def read_page(
         )
         .outerjoin(database_point, d.sample_id == s.id)
         .join(target, s.target_id == target.c.id)
-        .where(target.c.alias == "primary")
+        .where(target.c.alias == alias)
     )
     with engine.connect() as conn:
         prev = conn.execute(
@@ -192,7 +199,14 @@ def metrics(
             422, {"code": "invalid_range", "request_id": str(uuid4())}
         ) from None
     try:
-        return read_page(request.app.state.store, start, end, after, limit)
+        return read_page(
+            request.app.state.store,
+            start,
+            end,
+            after,
+            limit,
+            getattr(request.app.state, "alias", "primary"),
+        )
     except sa.exc.SQLAlchemyError:
         raise HTTPException(
             503, {"code": "repository", "request_id": str(uuid4())}

@@ -25,6 +25,8 @@ from dip.repository import ready, repository
 
 
 class Health(BaseModel):
+    multi_engine: bool = False
+    targets: list[str] | None = None
     freshness: dict[str, Freshness] | None = None
     failure_count: int = 0
     last_failure: dict | None = None
@@ -37,8 +39,12 @@ class Health(BaseModel):
 
 
 def create_app(
-    adapter: Adapter | None = None, check: Callable[[], bool] | None = None
+    adapter: Adapter | None = None,
+    check: Callable[[], bool] | None = None,
+    *,
+    alias: str = "primary",
 ) -> FastAPI:
+    v2 = os.getenv("DIP_V2") == "1"
     slots = BoundedSemaphore(3)
 
     @asynccontextmanager
@@ -59,7 +65,12 @@ def create_app(
                 )
             validate_cloud("observer", "runtime")
         if adapter is None:
-            adapter = Postgres(database("observer"))
+            if alias == "mysql":
+                from dip.adapters.mysql import MySQL
+
+                adapter = MySQL()
+            else:
+                adapter = Postgres(database("observer"))
         if check is None:
             store = repository(database("runtime"))
 
@@ -68,7 +79,7 @@ def create_app(
 
             check = check_store
             app.state.store = store
-            app.state.collector = Collector(adapter, store)
+            app.state.collector = Collector(adapter, store, alias)
             app.state.collector.thread.start()
         try:
             yield
@@ -86,6 +97,7 @@ def create_app(
         redoc_url=None,
         openapi_url="/api/v1/openapi.json",
     )
+    app.state.alias = alias
     app.include_router(router)
     app.include_router(insights)
     cloud = bool(os.getenv("DIP_CLOUD") or os.getenv("RAILWAY_ENVIRONMENT_ID"))
@@ -135,7 +147,7 @@ def create_app(
 
     @app.get("/api/v1/health", responses={503: {"model": Health}})
     @app.get("/api/v1/connectivity", responses={503: {"model": Health}})
-    def health(response: Response) -> Health:
+    def health(request: Request, response: Response) -> Health:
         assert adapter and check
         request_id = uuid4()
         capabilities = None
@@ -149,7 +161,7 @@ def create_app(
                     storage = "available"
                     if worker:
                         try:
-                            ages = freshness(app.state.store, datetime.now(UTC))
+                            ages = freshness(app.state.store, datetime.now(UTC), alias)
                         except sa.exc.SQLAlchemyError:
                             storage = "unavailable"
                 try:
@@ -169,6 +181,8 @@ def create_app(
             )
         response.headers["Cache-Control"] = "no-store"
         return Health(
+            multi_engine=v2,
+            targets=getattr(request.state, "targets", None),
             freshness=ages,
             failure_count=worker.failures if worker else 0,
             last_failure=worker.last_error if worker else None,
@@ -183,4 +197,37 @@ def create_app(
     return app
 
 
-app = create_app()
+def workspace() -> FastAPI:
+    primary = create_app()
+    if os.getenv("DIP_V2") != "1":
+        if os.getenv("DIP_V2") or Path("/run/dip-access").exists():
+            raise ValueError("Invalid local workspace mode")
+        return primary
+    if os.getenv("DIP_CLOUD") or os.getenv("RAILWAY_ENVIRONMENT_ID"):
+        raise ValueError("DIP_V2 is local only")
+    mysql = create_app(alias="mysql")
+    from dip.copilot import copilot
+    from dip.plans import comparison
+    from dip.users import Access
+
+    for service in (primary, mysql):
+        service.add_middleware(Access)
+        service.add_api_route("/api/v1/copilot", copilot, methods=["GET"])
+
+    mysql.add_api_route("/api/v1/plan", comparison, methods=["GET"])
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        async with (
+            primary.router.lifespan_context(primary),
+            mysql.router.lifespan_context(mysql),
+        ):
+            yield
+
+    root = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+    root.mount("/mysql", mysql)
+    root.mount("/", primary)
+    return root
+
+
+app = workspace()

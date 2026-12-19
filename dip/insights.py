@@ -35,7 +35,10 @@ def error(status: int, code: str) -> HTTPException:
 def connection(request: Request) -> Iterator[sa.Connection]:
     try:
         with request.app.state.store.connect() as conn:
-            yield conn.execution_options(isolation_level="REPEATABLE READ")
+            yield conn.execution_options(
+                isolation_level="REPEATABLE READ",
+                dip_alias=getattr(request.app.state, "alias", "primary"),
+            )
     except sa.exc.SQLAlchemyError:
         raise error(503, "repository") from None
 
@@ -96,7 +99,11 @@ Window = Annotated[Range, Depends(bounds)]
 
 
 def primary(conn: sa.Connection) -> UUID | None:
-    return conn.scalar(sa.select(target.c.id).where(target.c.alias == "primary"))
+    return conn.scalar(
+        sa.select(target.c.id).where(
+            target.c.alias == conn.get_execution_options().get("dip_alias", "primary")
+        )
+    )
 
 
 @router.get("/queries", response_model=schemas.Rankings)

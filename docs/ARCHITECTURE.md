@@ -122,3 +122,15 @@ Use a synchronized client clock. Requests share explicit UTC bounds and
 follow server cursors alone, up to four pages per resource. Changing windows
 aborts old reads. Separate requests can see different recovery commits.
 Finding evidence always uses the stored original windows.
+
+## M8–M12 local workspace
+
+[ADR 0007](adr/0007-local-multi-engine.md) defines the opt-in topology.
+The authenticated PostgreSQL application at / and MySQL application at /mysql/
+each expose their own api/v1 namespace, including health, metrics, queries,
+findings and copilot. The MySQL namespace alone exposes plan. Use each
+namespace's openapi.json for its contract. Both readers resolve the target
+from server configuration before selecting telemetry. Existing PostgreSQL
+storage, roles and migrations stay unchanged. Session-local benchmark tables
+disappear on close. The latest sanitized comparison replaces the prior one.
+The optional model has no database network, host port or credentials.

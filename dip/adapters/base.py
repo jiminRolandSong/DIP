@@ -20,7 +20,7 @@ class Capabilities(BaseModel):
     engine: str
     version: int
     source_id: str
-    scope: Literal["database", "observer"]
+    scope: Literal["database", "observer", "server"]
     transactions: Status
     activity: Status
     statements: Status

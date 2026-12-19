@@ -1,3 +1,6 @@
+import { Copilot } from "./copilot";
+import { outlook } from "./outlook";
+import { PlanLab } from "./plan";
 import { Header, Icon } from "./chrome";
 import { createRoot } from "react-dom/client";
 import { useState } from "react";
@@ -24,6 +27,22 @@ function Health() {
   const last = h.last_failure;
   return (
     <section aria-label="Live freshness">
+      {h.multi_engine && (
+        <div className="line">
+          <nav aria-label="Database">
+            {h.targets?.includes("primary") && <a href="/">PostgreSQL</a>}{" "}
+            {h.targets?.includes("mysql") && <a href="/mysql/">MySQL 8.4</a>}
+          </nav>
+          <b>{h.capabilities?.engine}</b>
+        </div>
+      )}
+      {h.capabilities?.engine === "mysql" && (
+        <p>
+          Server-wide explicit COMMIT and ROLLBACK statements only. Digests
+          cover the synthetic lab schema. Session and wait metrics are
+          unavailable.
+        </p>
+      )}
       <div className="line">
         <h2>
           <Icon name="db" /> Collector{" "}
@@ -36,6 +55,7 @@ function Health() {
           {h.capabilities?.scope || "unknown"} scope
         </span>
       </div>
+      {h.multi_engine && <Copilot />}
       <div className="families">
         {(
           [
@@ -91,6 +111,7 @@ function Trends({ data, range }: { data: S["Page"]; range: Span }) {
   const rows = data.items,
     peak = Math.max(0, ...rows.map((r) => r[key] ?? 0));
   const latest = rows.find((r) => Date.parse(r.slot_utc) === end);
+  const signal = outlook(rows, end, key);
   const slot = cursor ?? end;
   const active = rows.find((r) => Date.parse(r.slot_utc) === slot);
   const points = rows.filter((r) => r[key] != null);
@@ -124,6 +145,24 @@ function Trends({ data, range }: { data: S["Page"]; range: Span }) {
             {series[k]} <b>{fmt(latest?.[k])}</b>
           </button>
         ))}
+      </div>
+      <div className="line outlook">
+        {signal ? (
+          <>
+            <b className={signal.anomaly ? "warn" : "ok"}>
+              {signal.anomaly ? "Unusual value" : "Within trend"}
+            </b>
+            <span>
+              {series[key]} · Expected {fmt(signal.expected)} ±{" "}
+              {fmt(signal.tolerance)} · Next 15s estimate {fmt(signal.next)}
+            </span>
+            <small>20-slot robust trend · heuristic threshold</small>
+          </>
+        ) : (
+          <span>
+            Forecast needs 21 continuous, valid samples ending at the snapshot.
+          </span>
+        )}
       </div>
       {points.length ? (
         <>
@@ -424,6 +463,7 @@ function App() {
           Snapshot · {stamp(range.from)} – {stamp(range.to)} UTC · — unavailable
         </p>
         <Health key={"health" + revision} />
+        {location.pathname.startsWith("/mysql/") && <PlanLab />}
         <Snapshot key={revision} range={range} />
       </main>
     </>

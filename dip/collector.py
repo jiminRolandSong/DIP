@@ -60,15 +60,15 @@ def prune(conn: sa.Connection, now: datetime) -> int:
     return max(count, removed)
 
 
-def register(conn: sa.Connection, caps: Capabilities) -> sa.Row:
-    row = conn.execute(sa.select(target).where(target.c.alias == "primary")).first()
+def register(conn: sa.Connection, caps: Capabilities, alias: str = "primary") -> sa.Row:
+    row = conn.execute(sa.select(target).where(target.c.alias == alias)).first()
     details = caps.model_dump()
     if row is None:
         return conn.execute(
             target.insert()
             .values(
                 id=uuid4(),
-                alias="primary",
+                alias=alias,
                 engine=caps.engine,
                 generation=uuid4(),
                 capabilities=details,
@@ -164,7 +164,8 @@ def persist(
 
 
 class Collector:
-    def __init__(self, adapter: Adapter, store: sa.Engine):
+    def __init__(self, adapter: Adapter, store: sa.Engine, alias: str = "primary"):
+        self.alias = alias
         self.adapter = adapter
         self.store = store
         self.epoch = uuid4()
@@ -185,7 +186,7 @@ class Collector:
             return
         with conn.begin():
             registration = conn.execute(
-                sa.select(target).where(target.c.alias == "primary")
+                sa.select(target).where(target.c.alias == self.alias)
             ).first()
             if registration:
                 latest = conn.scalar(
@@ -199,7 +200,7 @@ class Collector:
             status = "available"
             try:
                 caps = self.adapter.probe()
-                registration = register(conn, caps)
+                registration = register(conn, caps, self.alias)
                 point = self.adapter.collect(started + 10, caps)
                 if monotonic() - started >= 10:
                     raise ProbeError("timeout")
@@ -228,7 +229,7 @@ class Collector:
                         or monotonic() - started > 11
                     ):
                         break
-        if monotonic() >= self.cleanup_due:
+        if self.alias == "primary" and monotonic() >= self.cleanup_due:
             with conn.begin():
                 count = prune(conn, datetime.now(UTC))
             self.last_cleanup = datetime.now(UTC)
@@ -246,7 +247,8 @@ class Collector:
                 with self.store.connect() as conn:
                     try:
                         owner = conn.scalar(
-                            sa.text("SELECT pg_try_advisory_lock(:key)"), {"key": LOCK}
+                            sa.text("SELECT pg_try_advisory_lock(:key)"),
+                            {"key": LOCK + int(self.alias == "mysql")},
                         )
                         conn.commit()
                         while owner and not self.stop.is_set():
