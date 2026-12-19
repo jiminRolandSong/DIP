@@ -3,10 +3,11 @@
 import json
 from datetime import UTC, datetime
 from pathlib import Path
-from time import perf_counter
 from statistics import median
+from time import perf_counter
 
 import pymysql
+
 from dip.plans import Comparison, Measurement
 
 QUERY = "SELECT SUM(amount) FROM orders WHERE buyer=42"
@@ -22,7 +23,8 @@ def measure(c: pymysql.cursors.Cursor) -> Measurement:
         c.execute(QUERY)
         result = c.fetchone()[0]
         timings.append((perf_counter() - start) * 1000)
-        assert result == sum(range(42, 10000, 1000))
+        if result != sum(range(42, 10000, 1000)):
+            raise RuntimeError("Unexpected lab result")
     return Measurement(
         access=table["access_type"],
         rows=table["rows_examined_per_scan"],
@@ -46,6 +48,24 @@ with (
     ) as connection,
     connection.cursor() as cursor,
 ):
+    cursor.execute("SELECT CURRENT_USER(),DATABASE(),@@version")
+    account, schema, version = cursor.fetchone()
+    cursor.execute("SHOW GRANTS")
+    if (
+        account != "runner@%"
+        or schema != "lab"
+        or not version.startswith("8.4.")
+        or {r[0] for r in cursor.fetchall()}
+        != {
+            "GRANT SELECT ON `dip_synthetic_marker`.`lab_v2` TO `runner`@`%`",
+            "GRANT USAGE ON *.* TO `runner`@`%`",
+            "GRANT CREATE TEMPORARY TABLES ON `lab`.* TO `runner`@`%`",
+        }
+    ):
+        raise RuntimeError("Unexpected lab identity or permissions")
+    cursor.execute("SELECT id FROM dip_synthetic_marker.lab_v2")
+    if cursor.fetchall() != ((1,),):
+        raise RuntimeError("Missing disposable lab marker")
     cursor.execute(
         "CREATE TEMPORARY TABLE orders (buyer INT, amount INT) ENGINE=InnoDB"
     )

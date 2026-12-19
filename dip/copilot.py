@@ -3,7 +3,8 @@
 import json
 import os
 from datetime import UTC, datetime, timedelta
-from http.client import HTTPConnection, HTTPException as ProtocolError
+from http.client import HTTPConnection
+from http.client import HTTPException as ProtocolError
 from threading import BoundedSemaphore
 from typing import Literal
 from uuid import UUID
@@ -12,8 +13,8 @@ import sqlalchemy as sa
 from fastapi import HTTPException, Request
 from pydantic import BaseModel
 
-from dip.history import Metric, read_page
 from dip.collector import slot_for
+from dip.history import Metric, read_page
 
 Topic = Literal["change", "investigate"]
 inference = BoundedSemaphore(1)
@@ -108,12 +109,20 @@ def explain(rows: list[Metric], end: datetime, topic: Topic) -> Answer:
 
 
 def copilot(request: Request, topic: Topic) -> Answer:
-    end = slot_for(datetime.now(UTC) - timedelta(seconds=5))
-    start = end - timedelta(seconds=75)
+    now = datetime.now(UTC)
+    end = slot_for(now)
+    start = end - timedelta(seconds=90)
     try:
         page = read_page(
-            request.app.state.store, start, end, start, 5, request.app.state.alias
+            request.app.state.store, start, end, start, 6, request.app.state.alias
         )
     except sa.exc.SQLAlchemyError:
         raise HTTPException(503, "Repository unavailable") from None
-    return explain(page.items, end, topic)
+    rows = page.items[-5:]
+    if (
+        rows
+        and rows[-1].slot_utc >= end - timedelta(seconds=15)
+        and timedelta(0) <= now - rows[-1].captured_at <= timedelta(seconds=30)
+    ):
+        return explain(rows, rows[-1].slot_utc, topic)
+    return explain([], end, topic)

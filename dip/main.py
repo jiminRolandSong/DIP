@@ -26,6 +26,7 @@ from dip.repository import ready, repository
 
 class Health(BaseModel):
     multi_engine: bool = False
+    targets: list[str] | None = None
     freshness: dict[str, Freshness] | None = None
     failure_count: int = 0
     last_failure: dict | None = None
@@ -146,7 +147,7 @@ def create_app(
 
     @app.get("/api/v1/health", responses={503: {"model": Health}})
     @app.get("/api/v1/connectivity", responses={503: {"model": Health}})
-    def health(response: Response) -> Health:
+    def health(request: Request, response: Response) -> Health:
         assert adapter and check
         request_id = uuid4()
         capabilities = None
@@ -181,6 +182,7 @@ def create_app(
         response.headers["Cache-Control"] = "no-store"
         return Health(
             multi_engine=v2,
+            targets=getattr(request.state, "targets", None),
             freshness=ages,
             failure_count=worker.failures if worker else 0,
             last_failure=worker.last_error if worker else None,
@@ -202,10 +204,12 @@ def workspace() -> FastAPI:
     if os.getenv("DIP_CLOUD") or os.getenv("RAILWAY_ENVIRONMENT_ID"):
         raise ValueError("DIP_V2 is local only")
     mysql = create_app(alias="mysql")
-    from dip.plans import comparison
     from dip.copilot import copilot
+    from dip.plans import comparison
+    from dip.users import Access
 
     for service in (primary, mysql):
+        service.add_middleware(Access)
         service.add_api_route("/api/v1/copilot", copilot, methods=["GET"])
 
     mysql.add_api_route("/api/v1/plan", comparison, methods=["GET"])

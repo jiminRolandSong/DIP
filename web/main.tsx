@@ -30,7 +30,8 @@ function Health() {
       {h.multi_engine && (
         <div className="line">
           <nav aria-label="Database">
-            <a href="/">PostgreSQL</a> · <a href="/mysql/">MySQL 8.4</a>
+            {h.targets?.includes("primary") && <a href="/">PostgreSQL</a>}{" "}
+            {h.targets?.includes("mysql") && <a href="/mysql/">MySQL 8.4</a>}
           </nav>
           <b>{h.capabilities?.engine}</b>
         </div>

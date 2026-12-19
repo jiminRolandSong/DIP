@@ -16,7 +16,7 @@ services:
       interval: 3s
       retries: 40
   api:
-    volumes: [plan_results:/reports:ro]
+    volumes: [plan_results:/reports:ro, ./.secrets/access:/run/dip-access:ro]
     networks: [mysql_net]
     secrets: [mysql_observer, mysql_cert]
     environment:

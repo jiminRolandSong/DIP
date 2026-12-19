@@ -14,13 +14,14 @@ from dip.plans import Measurement
     ],
 )
 def test_plan_has_no_untrusted_fields(extra: dict) -> None:
-    values = dict(rows=1, access="ref", cost=1, median_ms=1)
+    values = {"rows": 1, "access": "ref", "cost": 1, "median_ms": 1}
     with pytest.raises(ValidationError):
         Measurement.model_validate(values | extra)
 
 
 def test_model_is_constrained(monkeypatch: pytest.MonkeyPatch) -> None:
     from unittest.mock import MagicMock
+
     from dip import copilot
 
     client = MagicMock()
@@ -41,10 +42,55 @@ def test_model_is_constrained(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_missing_samples_disable_inference(monkeypatch: pytest.MonkeyPatch) -> None:
-    from datetime import datetime, UTC
+    from datetime import UTC, datetime
+
     from dip import copilot
 
     monkeypatch.setattr(
         copilot, "rank", lambda *_: pytest.fail("unexpected model call")
     )
     assert copilot.explain([], datetime.now(UTC), "change").source == "insufficient"
+
+
+def test_user_access(tmp_path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from fastapi.testclient import TestClient
+
+    from dip import users
+    from dip.main import workspace
+
+    monkeypatch.setenv("DIP_V2", "1")
+    monkeypatch.setattr(users, "ACCESS", tmp_path)
+    app = TestClient(workspace(), base_url="http://localhost")
+    assert app.get("/api/v1/live").status_code == 200
+    assert app.get("/api/v1/health").status_code == 401
+    assert (
+        app.get(
+            "/mysql/api/v1/openapi.json", headers={"Authorization": "Basic ?"}
+        ).status_code
+        == 401
+    )
+    for name in ["..", "../admin", ""]:
+        with pytest.raises(ValueError):
+            users.issue(tmp_path, name, ["mysql"])
+    with pytest.raises(ValueError):
+        users.issue(tmp_path, "sam", ["all"])
+    auth = ("sam", users.issue(tmp_path, "sam", ["mysql"]))
+    assert auth[1] not in users.record(tmp_path, "sam").read_text()
+    assert app.get("/mysql/api/v1/openapi.json", auth=auth).status_code == 200
+    for path in (
+        "/",
+        "/api/v1/metrics",
+        "/api/v1/copilot",
+        "/api/v1/findings",
+        "/api/v1/queries",
+    ):
+        assert app.get(path, auth=auth).status_code == 403
+    new = ("sam", users.issue(tmp_path, "sam", ["primary"]))
+    assert app.get("/mysql/api/v1/health", auth=auth).status_code == 401
+    assert app.get("/mysql/api/v1/plan", auth=new).status_code == 403
+    assert app.get("/api/v1/openapi.json", auth=new).status_code == 200
+    users.record(tmp_path, "sam").unlink()
+    assert app.get("/api/v1/openapi.json", auth=new).status_code == 401
+    monkeypatch.setenv("DIP_CLOUD", "1")
+    with pytest.raises(ValueError, match="local only"):
+        workspace()

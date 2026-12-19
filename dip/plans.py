@@ -4,7 +4,7 @@ from pathlib import Path
 from typing import Literal
 
 from fastapi import HTTPException
-from pydantic import BaseModel, ConfigDict, Field, AwareDatetime
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
 
 class Measurement(BaseModel):
