@@ -306,3 +306,16 @@ schema, runs `alembic -n tenants upgrade head` twice, tests two mobile
 browser contexts and removes the lab. Set CHROMIUM_PATH to use an installed
 browser. The [account lab](docs/adr/0009-workspaces.md) has no DB enrollment
 or access to the private dashboard. No Railway configuration is needed.
+
+## M15 outbound PostgreSQL agent
+
+Run the [workspace lab](#m14-workspace-lab) above. It now also starts
+`python -m dip.agent --once` against a disposable PostgreSQL instance
+and checks that only the correct organization sees the result. Look for
+`Agent delivery status 201` and `Resume tests passed`.
+
+The agent keeps the observer password on the installation side. It sends
+only a 15-second UTC slot and cumulative commits and rollbacks through
+verified HTTPS. Without `--once` it polls sequentially every 15 seconds.
+This version is fixed to the local TLS lab. Enrollment and token rotation
+are planned for M16. See [ADR 0010](docs/adr/0010-agent.md).

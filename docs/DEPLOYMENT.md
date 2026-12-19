@@ -97,3 +97,8 @@ Run only the [disposable account lab](../README.md#m14-workspace-lab).
 Keep the Railway entrypoint, variables, private networking, branch settings
 and migration head unchanged. Never expose the operator service as a signup
 endpoint. No hosted account migration or new service is approved.
+
+M15 uses the same disposable boundary. The local script runs the agent
+with a short-lived lab environment and a generated TLS certificate.
+Keep the agent off Railway and never add its token to the app environment.
+No changes to hosted PostgreSQL, networking or secrets are required.

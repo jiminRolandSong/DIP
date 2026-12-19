@@ -1,13 +1,14 @@
-"""Loopback-only account lab. No collector or telemetry routes."""
+"""Loopback-only workspace with session reads and separate machine ingest."""
 
 import os
 import re
 import secrets
 from collections import deque
 from contextlib import asynccontextmanager
+from datetime import UTC, datetime
 from html import escape
 from pathlib import Path
-from time import monotonic
+from time import monotonic, time
 from urllib.parse import parse_qs
 
 import sqlalchemy as sa
@@ -16,8 +17,10 @@ from fastapi import FastAPI, Request, Response
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from starlette.middleware.base import RequestResponseEndpoint
 
+from dip import ingest
 from dip.adapters.accounts import Accounts, Identity
 from dip.config import database
+from dip.counters import PATH, Latest
 from dip.portal import TTL, BrowserGate, fingerprint
 
 COOKIE = "__Host-dip-workspace"
@@ -68,12 +71,23 @@ def form(signup: bool, error: bool = False) -> HTMLResponse:
     )
 
 
-def workspace(user: Identity) -> HTMLResponse:
+def workspace(user: Identity, points: list[Latest]) -> HTMLResponse:
+    panel = "<h2>No databases connected</h2><p>Agent enrollment is not available yet. Keep database credentials inside your network.</p>"
+    if points:
+        panel = "<h2>PostgreSQL · Transaction totals</h2>"
+        for point in points:
+            captured = datetime.fromtimestamp(point.slot, UTC).strftime(
+                "%Y-%m-%d %H:%M:%S UTC"
+            )
+            state = "Stale" if time() - point.slot > 45 else "Recent"
+            panel += f"""<article>
+              <p>Installation {point.installation_id} · {state}</p>
+              <strong>{point.commits:,} commits · {point.rollbacks:,} rollbacks</strong>
+              <p>Sample window starting {captured}</p></article>"""
     return page(f"""
         <h1>{escape(user.organization)}</h1>
         <p>Signed in as @{escape(user.handle)} · Owner</p>
-        <h2>No databases connected</h2>
-        <p>Agent enrollment is not available yet. Keep database credentials inside your network.</p>
+        {panel}
         <form method="post" action="/logout"><button>Sign out</button></form>
     """)
 
@@ -89,9 +103,13 @@ class Gate(BrowserGate):
     ) -> Response:
         if r.scope["scheme"] != "https" or r.headers.getlist("host") != [HOST]:
             return Response(status_code=403)
-        if r.method == "POST" and r.headers.getlist("origin") != [f"https://{HOST}"]:
-            return Response(status_code=403)
         try:
+            if r.scope["path"] == PATH:
+                return await ingest.receive(r)
+            if r.method == "POST" and r.headers.getlist("origin") != [
+                f"https://{HOST}"
+            ]:
+                return Response(status_code=403)
             return await self.route(r, call_next)
         except sa.exc.SQLAlchemyError:
             return Response("Workspace unavailable", 503)
@@ -119,10 +137,13 @@ class Gate(BrowserGate):
             return FileResponse(ROOT / "static/style.css")
         user = await to_thread.run_sync(accounts.identity, digest) if digest else None
         if path in ("/", "/signup"):
-            return workspace(user) if user else form(path == "/signup")
+            if not user:
+                return form(path == "/signup")
+            return workspace(user, await to_thread.run_sync(accounts.latest, digest))
         if not user:
             return Response(status_code=401)
         r.state.user = user
+        r.state.digest = digest
         return await call_next(r)
 
     async def login(self, r: Request, accounts: Accounts, signup: bool) -> Response:
@@ -187,7 +208,8 @@ def create_app() -> FastAPI:
         or os.getenv("STORE_HOST") != "localhost"
         or any(
             k.startswith("RAILWAY_")
-            or k in {"DATABASE_URL", "PGPASSWORD", "DIP_DASHBOARD_SHA256"}
+            or k
+            in {"DATABASE_URL", "PGPASSWORD", "DIP_DASHBOARD_SHA256", "DIP_AGENT_TOKEN"}
             or (
                 k.endswith("_PASSWORD")
                 and k != "WORKSPACE_PASSWORD"
@@ -224,5 +246,9 @@ def create_app() -> FastAPI:
     @app.get("/api/v1/me")
     def me(request: Request) -> Identity:
         return request.state.user
+
+    @app.get("/api/v1/installations/latest")
+    def latest(request: Request) -> list[Latest]:
+        return request.app.state.accounts.latest(request.state.digest)
 
     return app
