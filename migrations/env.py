@@ -6,7 +6,12 @@ from dip.repository import metadata
 
 
 def run(connection: Connection) -> None:
-    context.configure(connection=connection, target_metadata=metadata)
+    tenants = context.config.config_ini_section == "tenants"
+    context.configure(
+        connection=connection,
+        target_metadata=None if tenants else metadata,
+        version_table_schema="tenancy" if tenants else None,
+    )
     with context.begin_transaction():
         context.run_migrations()
 

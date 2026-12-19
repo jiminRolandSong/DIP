@@ -142,3 +142,13 @@ surface to the same process. The app refreshes recent history every 15 seconds
 while visible and pauses for inspection. Collector lifetime is independent of
 browser sessions. The static demo never points to the hosted API. A separate
 migration command shares one transaction and the primary collector lock.
+
+## Workspace identity lab
+
+[ADR 0009](adr/0009-workspaces.md) introduces the independent
+`dip.tenants:create_app` factory. Browser HTTPS requests reach an account
+gate, then the PostgreSQL identity adapter over verified TLS. Only
+`GET /api/v1/me` returns JSON. It derives the handle, organization UUID
+and display name from the session. There is no collector or connection
+to the monitored database. A future outbound agent will run near that
+database and retain its read-only credentials locally.

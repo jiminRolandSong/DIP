@@ -30,3 +30,10 @@ R10 requires a gated mobile HTTPS dashboard for one operator, session
 revocation, advancing synthetic PostgreSQL history and reproducible release
 staging. Validate on isolated infrastructure before the separate hosted
 acceptance checks in [deployment](DEPLOYMENT.md).
+
+## M14 workspace identity
+
+R11 requires synthetic registration, login and revocable sessions. Assign
+each owner a fresh organization even when display names match. Resolve
+identity entirely from the session. No existing target, sample, account
+directory or dashboard API may become accessible through signup.

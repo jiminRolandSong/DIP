@@ -1,0 +1,92 @@
+"""PostgreSQL account operations for the isolated workspace profile."""
+
+import secrets
+from dataclasses import dataclass
+from uuid import UUID
+
+import sqlalchemy as sa
+from argon2 import PasswordHasher
+from argon2.exceptions import VerifyMismatchError
+
+
+@dataclass(frozen=True)
+class Identity:
+    handle: str
+    organization_id: UUID
+    organization: str
+
+
+class Accounts:
+    def __init__(self, url: sa.URL):
+        self.engine = sa.create_engine(
+            url,
+            hide_parameters=True,
+            pool_size=3,
+            max_overflow=0,
+            pool_timeout=2,
+            pool_pre_ping=True,
+            connect_args={
+                "options": "-c statement_timeout=3000 -c search_path=pg_catalog"
+            },
+        )
+        self.hasher = PasswordHasher()
+        self.dummy = self.hasher.hash(secrets.token_urlsafe())
+
+    def identity(self, digest: str) -> Identity | None:
+        with self.engine.connect() as conn:
+            row = conn.execute(
+                sa.text("SELECT * FROM tenancy.identity(:digest)"), {"digest": digest}
+            ).first()
+            return Identity(*row) if row else None
+
+    def authenticate(
+        self, handle: str, password: str, organization: str | None, digest: str
+    ) -> bool:
+        if organization is not None:
+            encoded = self.hasher.hash(password)
+            try:
+                with self.engine.begin() as conn:
+                    uid = conn.scalar(
+                        sa.text(
+                            "SELECT tenancy.register(:handle,:encoded,:organization)"
+                        ),
+                        {
+                            "handle": handle,
+                            "encoded": encoded,
+                            "organization": organization,
+                        },
+                    )
+                    self._issue(conn, uid, digest)
+            except sa.exc.IntegrityError as exc:
+                if getattr(exc.orig, "sqlstate", None) == "23505":
+                    return False
+                raise
+            return True
+
+        with self.engine.connect() as conn:
+            row = conn.execute(
+                sa.text("SELECT * FROM tenancy.credentials(:handle)"),
+                {"handle": handle},
+            ).first()
+        try:
+            self.hasher.verify(row.encoded if row else self.dummy, password)
+        except VerifyMismatchError:
+            return False
+        if not row:
+            return False
+        with self.engine.begin() as conn:
+            self._issue(conn, row.id, digest)
+        return True
+
+    @staticmethod
+    def _issue(conn: sa.Connection, uid: UUID, digest: str) -> None:
+        conn.execute(
+            sa.text("SELECT tenancy.issue(:uid,:digest)"),
+            {"uid": uid, "digest": digest},
+        )
+
+    def logout(self, digest: str) -> None:
+        with self.engine.begin() as conn:
+            conn.execute(
+                sa.text("SELECT tenancy.sign_out(:digest)"), {"digest": digest}
+            )

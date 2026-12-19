@@ -286,3 +286,23 @@ Never point this lab at Railway or reuse its credentials.
 With the local image already built, run one case with
 `bash lab/m4/run.sh lock 1`. See the [measurement report](docs/M4_REPORT.md)
 for interpretation and [protocol](docs/TEST_STRATEGY.md) for acceptance.
+
+## M14 workspace lab
+
+Exercise signup, login, organization isolation and logout on disposable
+PostgreSQL with local HTTPS. Requires Docker, uv, Node 24 and Chromium.
+From the repository root run
+
+```sh
+uv sync --locked
+npm ci --prefix web
+(cd web && npx playwright install chromium)
+npm run build --prefix web
+DIP_TENANT_TEST=1 bash lab/check-resume.sh
+```
+
+The script generates temporary credentials, creates the workspace role and
+schema, runs `alembic -n tenants upgrade head` twice, tests two mobile
+browser contexts and removes the lab. Set CHROMIUM_PATH to use an installed
+browser. The [account lab](docs/adr/0009-workspaces.md) has no DB enrollment
+or access to the private dashboard. No Railway configuration is needed.

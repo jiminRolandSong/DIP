@@ -1,0 +1,29 @@
+# Sourced only in the disposable TLS cluster, with no real data.
+(
+  set -eu
+  export DIP_CLOUD=1
+  unset OBSERVER_PASSWORD RUNTIME_PASSWORD TARGET_HOST TARGET_PORT TARGET_ADMIN_PASSWORD STORE_ADMIN_PASSWORD POSTGRES_PASSWORD
+  query telemetry 'CREATE ROLE workspace LOGIN; GRANT CONNECT ON DATABASE telemetry TO workspace; CREATE SCHEMA tenancy AUTHORIZATION migrator'
+  uv run alembic -n tenants upgrade head
+  uv run alembic -n tenants upgrade head
+  [[ $(query telemetry 'SELECT version_num FROM alembic_version') == 0004 ]]
+  unset MIGRATOR_PASSWORD
+  export WORKSPACE_PASSWORD=$(openssl rand -hex 32)
+  printf '%s\n%s\n' "$WORKSPACE_PASSWORD" "$WORKSPACE_PASSWORD" |
+    docker exec -i "$name-telemetry" psql -X -U postgres -d telemetry -v ON_ERROR_STOP=1 -c '\password workspace'
+  .venv/bin/python -m uvicorn dip.tenants:create_app --factory --host 127.0.0.1 --port 8444 \
+    --ssl-certfile "$tmp/server.crt" --ssl-keyfile "$tmp/server.key" --no-access-log --no-proxy-headers &
+  pid=$!
+  trap 'kill "$pid" 2>/dev/null || true' EXIT
+  unset WORKSPACE_PASSWORD
+  curl --cacert "$tmp/server.crt" --retry 8 --retry-all-errors --retry-delay 1 -fsS https://localhost:8444/ >/dev/null
+  kill -0 "$pid"
+  node web/tenants-check.cjs
+  [[ $(query telemetry 'SELECT count(*) FROM tenancy.organization') == 2 ]]
+  [[ $(query telemetry "SELECT count(*) FROM tenancy.account WHERE password_hash LIKE '\$argon2id\$%'") == 2 ]]
+  for table in public.sample public.target tenancy.organization tenancy.account tenancy.session; do
+    [[ $(query telemetry "SELECT has_table_privilege('workspace','$table','SELECT,INSERT,UPDATE,DELETE')") == f ]]
+  done
+  query telemetry "UPDATE tenancy.session SET expires=now()-interval '1 second'"
+  [[ $(query telemetry "SELECT count(*) FROM tenancy.session s CROSS JOIN LATERAL tenancy.identity(s.digest)") == 0 ]]
+)
