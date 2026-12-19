@@ -535,3 +535,45 @@ nav[aria-label="Database"] a {
 .signin label {
   display: block;
 }
+.signin .fleet {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.signin .installation {
+  padding: 16px;
+  margin: 12px 0 22px;
+  border: 1px solid var(--grid);
+  border-radius: 14px;
+  background: var(--inner);
+  overflow-wrap: anywhere;
+}
+.installation .signal {
+  color: var(--orange);
+  font: 12px var(--mono);
+}
+.installation .signal[data-state="Recent"] {
+  color: var(--mint);
+}
+.signin input[type="checkbox"] {
+  width: auto;
+  accent-color: var(--mint);
+}
+.signin button.disconnect,
+.signin button.secondary {
+  margin: 0;
+  background: transparent;
+  color: var(--sub);
+  border: 1px solid var(--grid);
+}
+.signin button.disconnect {
+  color: var(--orange);
+}
+.signin input[readonly] {
+  font-family: var(--mono);
+  user-select: all;
+}
+.signin ol {
+  padding-left: 20px;
+  overflow-wrap: anywhere;
+}

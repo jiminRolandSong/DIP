@@ -102,3 +102,8 @@ M15 uses the same disposable boundary. The local script runs the agent
 with a short-lived lab environment and a generated TLS certificate.
 Keep the agent off Railway and never add its token to the app environment.
 No changes to hosted PostgreSQL, networking or secrets are required.
+
+M16 adds a [disposable interactive lab](../README.md#m16-register-a-postgresql-agent).
+Use a local terminal and browser on the same host. The generated certificate
+is temporary. Verify its fingerprint before entering synthetic data. Never
+publish the lab port, install its certificate globally or apply t003 to Railway.

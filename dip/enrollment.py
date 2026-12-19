@@ -1,0 +1,131 @@
+"""Owner-only installation forms. No target connection settings enter this process."""
+
+import re
+import secrets
+from datetime import UTC, datetime
+from html import escape
+from pathlib import Path
+from time import time
+from uuid import UUID
+
+from anyio import to_thread
+from fastapi import Request, Response
+from fastapi.responses import HTMLResponse, RedirectResponse
+
+from dip.adapters.accounts import Accounts, Identity, Installation
+from dip.portal import fingerprint
+
+
+def page(content: str, status: int = 200) -> HTMLResponse:
+    return HTMLResponse(
+        Path(__file__)
+        .with_name("accounts.html")
+        .read_text()
+        .replace("<!--panel-->", content),
+        status,
+    )
+
+
+def card(item: Installation, now: float) -> str:
+    state = "Waiting for agent"
+    details = "Start the agent using the latest token, then refresh."
+    if item.slot is not None:
+        state = "Recent" if now - item.slot <= 45 else "Stale"
+        captured = datetime.fromtimestamp(item.slot, UTC).strftime(
+            "%Y-%m-%d %H:%M:%S UTC"
+        )
+        details = f"""Transaction totals · {item.commits:,} commits · {item.rollbacks:,} rollbacks<br>
+          Sample window starting {captured}"""
+    return f"""<article class="installation">
+       <span class="signal" data-state="{state}">{state}</span>
+       <h3>{escape(item.label)}</h3>
+       <p>{details}</p>
+       <details><summary>Manage token</summary>
+       <form action="/installations" method="post">
+         <input type="hidden" name="installation" value="{item.id}">
+         <input type="hidden" name="revision" value="{item.revision}">
+         <p>Rotation stops the old token immediately. Revoking disconnects this installation permanently.</p>
+         <label><input type="checkbox" required> I understand this stops the current agent.</label>
+         <button name="action" value="rotate">Rotate token</button>
+         <button class="disconnect" name="action" value="revoke">Revoke access</button>
+       </form></details>
+    </article>"""
+
+
+def workspace(user: Identity, items: list[Installation]) -> HTMLResponse:
+    now = time()
+    cards = "".join(card(item, now) for item in items)
+    return page(f"""
+        <h1>{escape(user.organization)}</h1>
+        <p>@{escape(user.handle)} · Owner</p>
+        <div class="fleet">
+          <h2>PostgreSQL · {len(items)}</h2><a href="/">Refresh</a>
+        </div>
+        {cards or "<p>No databases connected</p>"}
+        <form method="post" action="/installations">
+          <label>Database alias<input name="label" placeholder="orders-lab" maxlength="48"
+             pattern="[A-Za-z0-9][A-Za-z0-9_\\-]{{0,47}}" required></label>
+          <small>Use letters, digits, hyphens or underscores. Keep the host and password on the agent.</small>
+          <button name="action" value="register">Register PostgreSQL</button>
+        </form>
+        <form method="post" action="/logout"><button class="secondary">Sign out</button></form>
+    """)
+
+
+async def manage(r: Request, digest: str, values: dict[str, str]) -> Response:
+    accounts: Accounts = r.app.state.accounts
+    action = values.get("action")
+    label = values.get("label")
+    installation = revision = None
+    if action == "register" and set(values) == {"action", "label"}:
+        if not label or not re.fullmatch("[A-Za-z0-9][A-Za-z0-9_-]{0,47}", label):
+            return page(
+                '<p role="alert">Invalid alias. Start with a letter or digit.</p><a href="/">Return to workspace</a>',
+                400,
+            )
+    elif action in ("rotate", "revoke") and set(values) == {
+        "action",
+        "installation",
+        "revision",
+    }:
+        try:
+            installation = UUID(values["installation"])
+            revision = UUID(values["revision"])
+        except ValueError:
+            return Response(status_code=400)
+    else:
+        return Response(status_code=400)
+
+    token = None if action == "revoke" else secrets.token_urlsafe(32)
+    result = await to_thread.run_sync(
+        accounts.manage,
+        digest,
+        action,
+        label,
+        installation,
+        revision,
+        fingerprint(token) if token else None,
+    )
+    if result is None:
+        message = (
+            "Choose an unused alias or check the 100 installation limit."
+            if action == "register"
+            else "Installation unavailable or already changed."
+        )
+        return page(
+            f'<p role="alert">{message}</p><a href="/">Refresh workspace</a>', 409
+        )
+    if not token:
+        return RedirectResponse("/", 303)
+    return page(f"""
+        <h1>Agent token</h1>
+        <p>Installation {result}</p>
+        <p>Save this token now. Once you leave, you’ll need to rotate it to get a new one.</p>
+        <label>Installation token<input readonly autocomplete="off" spellcheck="false" value="{token}"></label>
+        <ol>
+          <li>In the interactive lab, paste this token at the hidden terminal prompt.</li>
+          <li>For continuous sampling, set <code>DIP_AGENT_TOKEN</code> in the configured lab agent’s secret environment.</li>
+          <li>Return and refresh after the first 15-second sample.</li>
+        </ol>
+        <a href="/">Return to workspace</a>
+    """)

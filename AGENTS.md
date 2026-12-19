@@ -2,7 +2,7 @@
 
 ## Current boundary
 
-M15 is approved for isolated outbound agent development and synthetic validation. Production rollout remains separate. Keep work within the owner-approved scope in [PLANS.md](PLANS.md). Obtain approval before further milestones or provisioning infrastructure.
+M16 is approved for isolated installation enrollment and synthetic validation. Production rollout remains separate. Keep work within the owner-approved scope in [PLANS.md](PLANS.md). Obtain approval before further milestones or provisioning infrastructure.
 
 ## Engineering rules
 

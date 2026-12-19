@@ -1,6 +1,6 @@
 # Execution plan
 
-**State** — M15 outbound PostgreSQL agent and workspace ingest lab. Production rollout requires separate approval.
+**State** — M16 installation enrollment and credential lifecycle lab. Production rollout requires separate approval.
 
 ## M1 evidence and decision
 
@@ -140,3 +140,12 @@ tokens, expiry of the submission window and revocation. Keep enrollment,
 rotation and user installation instructions for M16. Review credential
 lifecycle, cleanup of inactive installations and abuse controls before
 external access. No change to the operator deployment.
+
+## M16 · Database enrollment
+
+R7 and R13. [ADR 0011](docs/adr/0011-enrollment.md) keeps PostgreSQL login
+details in the installation environment. Verified the mobile owner forms,
+alias uniqueness, isolation across two organizations, stale submissions,
+token replacement and irreversible revocation in a disposable PostgreSQL
+18 lab. A real agent used a newly registered token. Deployment and M17
+alerting remain separate decisions.

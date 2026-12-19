@@ -18,6 +18,16 @@ class Identity:
     organization: str
 
 
+@dataclass(frozen=True)
+class Installation:
+    id: UUID
+    label: str
+    revision: UUID
+    slot: int | None
+    commits: int | None
+    rollbacks: int | None
+
+
 class Accounts:
     def __init__(self, url: sa.URL):
         self.engine = sa.create_engine(
@@ -106,3 +116,33 @@ class Accounts:
                 sa.text("SELECT * FROM tenancy.latest(:digest)"), {"digest": digest}
             )
             return [Latest(*row) for row in rows]
+
+    def inventory(self, digest: str) -> list[Installation]:
+        with self.engine.connect() as conn:
+            rows = conn.execute(
+                sa.text("SELECT * FROM tenancy.inventory(:digest)"), {"digest": digest}
+            )
+            return [Installation(*row) for row in rows]
+
+    def manage(
+        self,
+        digest: str,
+        action: str,
+        label: str | None,
+        installation: UUID | None,
+        revision: UUID | None,
+        token_hash: str | None,
+    ) -> UUID | None:
+        with self.engine.begin() as conn:
+            return conn.scalar(
+                sa.text("""SELECT tenancy.manage(
+              :digest,:action,:label,:installation,:revision,:token_hash)"""),
+                {
+                    "digest": digest,
+                    "action": action,
+                    "label": label,
+                    "installation": installation,
+                    "revision": revision,
+                    "token_hash": token_hash,
+                },
+            )

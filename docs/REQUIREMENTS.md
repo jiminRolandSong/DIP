@@ -46,3 +46,11 @@ HTTPS. Reject invalid or revoked tokens, forged scope, stale or future
 slots, duplicates and out-of-order submissions. Ensure concurrent retries
 store at most one row per installation and slot. An owner session can
 read only the latest counters of its own active installations.
+
+## M16 enrollment
+
+R13 lets a signed-in owner register an installation by alias, receive a
+one-time token display, see sample freshness, rotate the credential and
+revoke the installation. No DB connection string, DB password or external
+organization selector is accepted. Old credentials and stale mutation
+forms must fail after rotation. Revocation must block further submissions.
