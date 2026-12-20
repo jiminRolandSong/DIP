@@ -101,3 +101,10 @@ Run [the two-site rehearsal](M22_NETWORK_KO.md) with DIP_TRIAL=smoke
 or full. The real-clock lab is opt-in. CI checks the verifier with
 missing, misrouted, late, discarded and duplicate observations. A successful
 Docker trial cannot attest to isolation between independent physical sites.
+
+## M23.1 · Gateway checks
+
+Run `bash lab/check-staging.sh` with the [lab prerequisites](M23_STAGING_KO.md).
+Exercise verified TLS on both hops, wrong upstream trust and recovery,
+Host and route filtering, browser context rejection, body ceilings and
+the existing two-engine remote tests. Run direct ingestion separately.

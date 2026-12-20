@@ -197,3 +197,9 @@ read the same report. See [ADR 0014](adr/0014-query-analysis.md).
 Agent → direct TLS receiver → tenancy.remote_push → existing v2 stream.
 The owner workspace stays private. See [ADR 0015](adr/0015-remote.md)
 and the [installation guide](AGENT_INSTALL.md).
+
+## M23.1 · Staging rehearsal
+
+[ADR 0016](adr/0016-staging-gateway.md) adds a private gateway profile
+in front of the same receiver. Each hop verifies its own TLS peer.
+The original direct path and the hosted operator service stay separate.

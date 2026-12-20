@@ -248,3 +248,13 @@ seconds on this Docker host. Pre-create stopped containers before the
 timed interval and keep one queue writer. The repeat passed with 12
 complete slots per site and all five queued events present exactly once.
 Final delayed receipt was 63 seconds after scheduled reconnection.
+
+## M23.1 · Private staging rehearsal
+
+Reuse the M19 two-engine lab and receiver through a verified HTTPS gateway.
+Retain direct tests. The first integrated attempt returned 502 before the
+first expected 401. A gateway-local route alone did not establish upstream
+readiness. Check the actual heartbeat path with no token, then exercise
+unrelated upstream trust and recovery. See the [Korean guide](docs/M23_STAGING_KO.md).
+The operator deployment, other repositories and hosted infrastructure remain
+unchanged. Independent sites and hosted staging are separate decisions.

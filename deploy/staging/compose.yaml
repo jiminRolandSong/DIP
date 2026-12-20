@@ -1,0 +1,57 @@
+# Private rehearsal only. All external networks belong to the disposable fixture.
+x-isolated: &isolated
+  user: "${STAGE_UID:?}:${STAGE_GID:?}"
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  pids_limit: 64
+  mem_limit: 256m
+  restart: "no"
+
+services:
+  receiver:
+    <<: *isolated
+    image: ${STAGE_IMAGE:?}
+    pull_policy: never
+    entrypoint: ["/bin/sh", "/start.sh"]
+    environment:
+      DIP_CLOUD: "1"
+      STORE_HOST: store.test
+      DIP_CA_FILE: /tls/store.crt
+      DIP_RECEIVER_ORIGIN: https://ingest.test:9443
+    volumes:
+      - ./start.sh:/start.sh:ro
+      - ${STAGE_ROOT:?}/backend:/tls:ro
+    networks:
+      backend:
+        aliases: [receiver.test]
+      store: {}
+  gateway:
+    <<: *isolated
+    image: nginx:stable-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce
+    entrypoint: ["nginx", "-g", "daemon off;"]
+    depends_on: [receiver]
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - ${STAGE_ROOT:?}/edge:/tls:ro
+    tmpfs:
+      - /tmp:size=8m,mode=1777,noexec,nosuid,nodev
+    networks:
+      backend: {}
+      a:
+        aliases: [ingest.test]
+      b:
+        aliases: [ingest.test]
+
+networks:
+  backend:
+    internal: true
+  store:
+    external: true
+    name: ${STAGE_LAB:?}-store
+  a:
+    external: true
+    name: ${STAGE_LAB:?}-uplink-a
+  b:
+    external: true
+    name: ${STAGE_LAB:?}-uplink-b

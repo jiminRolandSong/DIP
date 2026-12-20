@@ -118,3 +118,9 @@ to v1 in the lab rotate the token, stop the v2 agent and use the new token
 without --spool. Never share a spool between live installations. The
 credential transition intentionally discards queued data for the old token.
 There is no automatic destructive downgrade.
+
+## M23.1 · Local staging rehearsal
+
+Follow the [private gateway guide](M23_STAGING_KO.md). The runner uses
+temporary t006 telemetry and never calls a hosting provider. Independent
+site tests and an isolated Railway staging project require separate approval.
