@@ -225,3 +225,11 @@ visibility and accepted deltas in [the report](docs/M21_BENCHMARKS.md).
 No real data from users or companies. No hosted changes. The optional
 six-incident local model check reproduced 8/12 raw evidence choices across
 both orders. Keep these regression results separate from benchmark TPS.
+
+## Offline walkthrough expansion
+
+Added a simulated agent signal loss and recovery based on ADR 0012 and
+hardcoded aggregate results from the M21 reference run. No raw inputs,
+receiver client or new permissions. The Pages release is separate.
+Next proposed step is the [independent network trial](docs/M19_REMOTE_KO.md).
+Real sites, staging, publication and spending remain on hold.

@@ -1,3 +1,4 @@
+import { AgentReplay, Benchmarks } from "./demo/investigations";
 import { Header, Icon } from "./chrome";
 import { Trends, signals } from "./trend";
 import { createRoot } from "react-dom/client";
@@ -10,6 +11,8 @@ const pages = [
   ["index", "MySQL", "db"],
   ["forecast", "Forecast", "bars"],
   ["access", "Access", "lock"],
+  ["agents", "Agents", "pulse"],
+  ["benchmarks", "Benchmarks", "bars"],
 ] as const;
 const selected = () =>
   Math.max(
@@ -59,7 +62,10 @@ function windowSummary(
 function Demo() {
   const [tab, change] = useState(selected);
   useEffect(() => {
-    const route = () => change(selected());
+    const route = () => {
+      change(selected());
+      window.scrollTo(0, 0);
+    };
     window.addEventListener("hashchange", route);
     return () => window.removeEventListener("hashchange", route);
   }, []);
@@ -103,6 +109,10 @@ function Demo() {
           <Forecast />
         ) : tab === 3 ? (
           <AccessDemo />
+        ) : tab === 4 ? (
+          <AgentReplay />
+        ) : tab === 5 ? (
+          <Benchmarks />
         ) : (
           <>
             <div className="line intro">
@@ -170,6 +180,24 @@ function Demo() {
                 </div>
               </section>
             </div>
+            <div className="explore">
+              <a href="#agents">
+                <Icon name="pulse" />
+                <div>
+                  Replay an agent outage{" "}
+                  <p>Five missed heartbeats. Can the history recover?</p>
+                </div>
+                <span aria-hidden="true">→</span>
+              </a>
+              <a href="#benchmarks">
+                <Icon name="bars" />
+                <div>
+                  Inspect the benchmark results{" "}
+                  <p>6,932 transactions. Why did the counter stay at zero?</p>
+                </div>
+                <span aria-hidden="true">→</span>
+              </a>
+            </div>
             <section className="comparison">
               <div className="line">
                 <h2>Window comparison</h2>
@@ -229,8 +257,8 @@ function Demo() {
         )}
         <footer>
           <p>
-            Synthetic examples · No database connection. Optional AI runs in
-            your browser.
+            Fixed examples and lab results · No database connection. Optional AI
+            runs in your browser.
           </p>
           <a href="https://github.com/jiminRolandSong/DIP">
             View DIP on GitHub ↗

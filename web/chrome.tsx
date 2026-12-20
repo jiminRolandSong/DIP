@@ -50,7 +50,7 @@ export function Header({
         </div>
         <div className="tools">
           <span className="tag">
-            {demo ? "Synthetic demo" : hosted ? "Private" : "Local workspace"}
+            {demo ? "Offline demo" : hosted ? "Private" : "Local workspace"}
           </span>
           <button
             className="theme"
