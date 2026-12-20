@@ -233,3 +233,18 @@ hardcoded aggregate results from the M21 reference run. No raw inputs,
 receiver client or new permissions. The Pages release is separate.
 Next proposed step is the [independent network trial](docs/M19_REMOTE_KO.md).
 Real sites, staging, publication and spending remain on hold.
+
+## M22 · Original remote connectivity plan
+
+The owner requested the original network trial without involving other
+projects. Extend the disposable M19 fixture with two continuous agents,
+a single-site outage, replacement, replay and aggregate evidence.
+Keep real networks, deployment and expenditure behind separate approval.
+See the [trial protocol](docs/M22_NETWORK_KO.md).
+
+The first smoke run stopped before replacement when the expected three
+samples were not confirmed at the check. Container creation took about five
+seconds on this Docker host. Pre-create stopped containers before the
+timed interval and keep one queue writer. The repeat passed with 12
+complete slots per site and all five queued events present exactly once.
+Final delayed receipt was 63 seconds after scheduled reconnection.

@@ -4,7 +4,7 @@
   image=${DIP_REMOTE_IMAGE:-dip-agent:m19}
   previous=${DIP_PREVIOUS_IMAGE:-$image}
   cleanup_remote() {
-    docker rm -fv "$name-agent" "$name-receiver" >/dev/null 2>&1 || true
+    docker rm -fv "$name-agent" "$name-live-a" "$name-live-b" "$name-ack" "$name-replacement" "$name-receiver" >/dev/null 2>&1 || true
     docker network disconnect "$name-a" "$name-lab" || true
     docker network disconnect "$name-b" "$name-mysql" || true
     docker network disconnect "$name-store" "$name-telemetry" || true
@@ -104,6 +104,7 @@ CONF
   run_agent a 0 --once "$previous"
   run_agent b 0 --once
   [[ $(query telemetry "SELECT count(*) FROM tenancy.observation o JOIN tenancy.installation i ON i.id=o.source WHERE i.label='remote-a' AND payload->>'status'='available'") == 4 ]]
+  if [[ -n ${DIP_TRIAL:-} ]]; then source lab/trial/run.sh; fi
   if [[ -n ${DIP_STANDARD_DIR:-} ]]; then source lab/standard/load.sh; fi
   query telemetry "UPDATE tenancy.installation SET revoked_at=now() WHERE label='remote-a'"
   run_agent a 1 --once "$image" 401

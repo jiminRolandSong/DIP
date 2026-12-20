@@ -79,3 +79,5 @@ The one-shot migrator runs before API startup. Keep .secrets private and togethe
 [Run pgbench, a public Iris dataset query and Sysbench](docs/M21_BENCHMARKS.md)
 against disposable targets. The lab produces an offline HTML report and
 aggregate JSON. These short runs verify the agent counters under load.
+
+[Two-site agent recovery rehearsal and independent network checklist](docs/M22_NETWORK_KO.md) · Synthetic lab only.
