@@ -4,7 +4,7 @@
 
 M16.1 through M19.5 are approved for isolated remote agent, history, in-app alert and evidence-based Copilot development and synthetic validation. Production rollout remains separate. Keep work within the owner-approved scope in [PLANS.md](PLANS.md). Obtain approval before further milestones or provisioning infrastructure.
 
-Local release preparation and isolated M21 benchmarks are in scope. The only external input allowed for the benchmark is the pinned public Iris flower measurements. No launch or provisioning.
+Local release preparation, isolated M21 benchmarks and the disposable M22 network rehearsal are in scope. The only external input allowed for the benchmark is the pinned public Iris flower measurements. No launch or provisioning.
 
 ## Engineering rules
 

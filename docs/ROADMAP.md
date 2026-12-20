@@ -54,3 +54,9 @@ These are planning targets. Each implementation and hosted release needs its own
 [pgbench, public Iris aggregation and Sysbench](M21_BENCHMARKS.md) verify
 agent delivery with bounded workloads. Keep labeled diagnostic fixtures
 separate. Longer repeated runs and independent site trials remain open.
+
+## M22 · Remote connectivity and recovery
+
+[Rehearse a sustained outage](M22_NETWORK_KO.md) on internal bridges.
+Require independent site evidence before staging. The local report always
+identifies a single Docker host. No changes to third-party projects.
