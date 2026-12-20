@@ -93,7 +93,7 @@ telemetry and volumes intact. Never downgrade to undo the UI change.
 
 ## M14 deployment boundary
 
-Run only the [disposable account lab](../README.md#m14-workspace-lab).
+Run only the [disposable account lab](RUNBOOK.md#m14-workspace-lab).
 Keep the Railway entrypoint, variables, private networking, branch settings
 and migration head unchanged. Never expose the operator service as a signup
 endpoint. No hosted account migration or new service is approved.
@@ -103,7 +103,7 @@ with a short-lived lab environment and a generated TLS certificate.
 Keep the agent off Railway and never add its token to the app environment.
 No changes to hosted PostgreSQL, networking or secrets are required.
 
-M16 adds a [disposable interactive lab](../README.md#m16-register-a-postgresql-agent).
+M16 adds a [disposable interactive lab](RUNBOOK.md#m16-register-a-postgresql-agent).
 Use a local terminal and browser on the same host. The generated certificate
 is temporary. Verify its fingerprint before entering synthetic data. Never
 publish the lab port, install its certificate globally or apply t003 to Railway.

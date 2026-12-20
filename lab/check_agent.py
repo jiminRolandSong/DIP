@@ -144,7 +144,14 @@ def check() -> None:
         read("alice", "/api/v1/installations/latest?organization_id=other")
     ) == [alice]
     with engine.begin() as conn:
-        assert conn.scalar(sa.text("SELECT count(*) FROM tenancy.counter_sample")) == 2
+        assert (
+            conn.scalar(
+                sa.text(
+                    "SELECT count(*) FROM tenancy.counter_sample c JOIN tenancy.installation i ON i.id=c.installation_id WHERE i.revoked_at IS NULL"
+                )
+            )
+            == 2
+        )
     current = controls("bob")
     manage("bob", "revoke", 303, **current)
     manage("bob", "rotate", 409, **current)
@@ -187,7 +194,15 @@ def check() -> None:
         "items"
     ][0]["payload"]
     assert point["scope"] == "server" and point["activity"] == "unsupported"
+    assert point["queries"]["status"] == "available"
     assert send(replay, token, context) == 409
+    if os.getenv("DIP_REMOTE_TEST") == "1":
+        for site, handle in (("a", "alice"), ("b", "bob")):
+            folder = Path(os.environ["DIP_FIXTURE_ROOT"]) / site
+            folder.mkdir(mode=0o700)
+            (folder / "token").write_text(
+                manage(handle, "register", label="remote-" + site)
+            )
     engine.dispose()
     print(
         "Verified observer agent, TLS, scoped counters, concurrent replay and revocation"

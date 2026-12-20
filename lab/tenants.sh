@@ -34,7 +34,8 @@
     [[ $(query telemetry "SELECT has_table_privilege('workspace','$table','SELECT,INSERT,UPDATE,DELETE')") == f ]]
   done
   source lab/mysql-agent.sh
-  MIGRATOR_PASSWORD="$fixture_migrator" OBSERVER_PASSWORD="$agent_observer" TARGET_HOST=localhost TARGET_PORT="$agent_port" .venv/bin/python -m lab.check_agent
+  DIP_FIXTURE_ROOT="$tmp" MIGRATOR_PASSWORD="$fixture_migrator" OBSERVER_PASSWORD="$agent_observer" TARGET_HOST=localhost TARGET_PORT="$agent_port" .venv/bin/python -m lab.check_agent
+  if [[ ${DIP_REMOTE_TEST:-0} == 1 ]]; then source lab/remote.sh; fi
   query telemetry "UPDATE tenancy.session SET expires=now()-interval '1 second'"
   [[ $(query telemetry "SELECT count(*) FROM tenancy.session s CROSS JOIN LATERAL tenancy.identity(s.digest)") == 0 ]]
 )

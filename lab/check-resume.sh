@@ -5,11 +5,12 @@ tmp=$(mktemp -d)
 name=dip-resume-$(openssl rand -hex 6)
 cleanup() {
   docker rm -fv "$name-mysql" "$name-lab" "$name-telemetry" >/dev/null 2>&1 || true
+  if [[ -n ${DIP_STANDARD_DIR:-} ]]; then docker volume rm "$name-socket" >/dev/null 2>&1 || true; fi
   rm -rf "$tmp"
 }
 trap cleanup EXIT
 export DIP_CA_FILE="$tmp/server.crt" TARGET_HOST=localhost STORE_HOST=localhost
-openssl req -new -x509 -nodes -days 1 -subj /CN=localhost -addext subjectAltName=DNS:localhost \
+openssl req -new -x509 -nodes -days 1 -subj /CN=localhost -addext subjectAltName=DNS:localhost,DNS:target.test,DNS:store.test \
   -keyout "$tmp/server.key" -out "$DIP_CA_FILE" 2>/dev/null
 for key in OBSERVER_PASSWORD MIGRATOR_PASSWORD RUNTIME_PASSWORD TARGET_ADMIN_PASSWORD STORE_ADMIN_PASSWORD; do
   export "$key=$(openssl rand -hex 24)"

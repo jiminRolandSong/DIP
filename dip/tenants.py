@@ -19,12 +19,14 @@ from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from starlette.middleware.base import RequestResponseEndpoint
 
-from dip import alerts, ingest
+from dip import alerts, ingest, performance
 from dip.adapters.accounts import Accounts, Identity
 from dip.config import database
 from dip.counters import PATH, Latest
 from dip.enrollment import manage, page, workspace
 from dip.portal import TTL, BrowserGate, fingerprint
+from dip.query_advisor import Topic, advise
+from dip.query_view import dashboard
 from dip.telemetry import HEARTBEAT, SAMPLES, history
 
 COOKIE = "__Host-dip-workspace"
@@ -262,6 +264,43 @@ def create_app() -> FastAPI:
     @app.get("/api/v2/alerts")
     def notifications(request: Request) -> dict:
         return request.app.state.accounts.alerts(request.state.digest)
+
+    @app.get("/api/v2/installations/{source}/performance")
+    def report(
+        request: Request,
+        source: UUID,
+        end: int | None = None,
+        topic: Topic = "investigate",
+    ) -> dict:
+        now = int(time.time())
+        if end is not None and not performance.WINDOW <= end <= now:
+            raise HTTPException(400, "Invalid end")
+        slot = (end if end is not None else now) // 15 * 15
+        start = slot - performance.WINDOW
+        rows = request.app.state.accounts.series(
+            request.state.digest, source, start - (45 if end is None else 0), slot + 1
+        )
+        if rows is None:
+            raise HTTPException(404, "Installation unavailable")
+        stale = False
+        if end is None and rows:
+            stale = now - rows[-1]["payload"]["observed"] > 45
+            if not stale:
+                slot = rows[-1]["slot"]
+        result = performance.analyze(
+            [r for r in rows if r["slot"] >= slot - performance.WINDOW], slot, stale
+        )
+        result["copilot"] = advise(result, topic)
+        return result
+
+    @app.get("/copilot/{source}")
+    def copilot(
+        request: Request,
+        source: UUID,
+        end: int | None = None,
+        topic: Topic = "investigate",
+    ) -> HTMLResponse:
+        return page(dashboard(source, report(request, source, end, topic), topic))
 
     @app.get("/history/{source}")
     def samples(request: Request, source: UUID) -> HTMLResponse:

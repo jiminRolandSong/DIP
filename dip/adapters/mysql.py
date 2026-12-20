@@ -19,7 +19,7 @@ FROM performance_schema.events_statements_summary_global_by_event_name
 WHERE EVENT_NAME IN ('statement/sql/commit','statement/sql/rollback')"""
 DIGESTS = """SELECT DIGEST, FIRST_SEEN, COUNT_STAR, SUM_TIMER_WAIT
 FROM performance_schema.events_statements_summary_by_digest
-WHERE SCHEMA_NAME='lab' AND DIGEST IS NOT NULL
+WHERE SCHEMA_NAME=%s AND DIGEST IS NOT NULL
 ORDER BY SUM_TIMER_WAIT DESC, DIGEST LIMIT 101"""
 GRANTS = {
     "GRANT SELECT (`COUNT_STAR`, `EVENT_NAME`) ON `performance_schema`.`events_statements_summary_global_by_event_name` TO `observer`@`%`",
@@ -32,11 +32,12 @@ GRANTS = {
 @contextmanager
 def observe(
     local: tuple[int, str, str] | None = None,
+    host: str = "localhost",
 ) -> Iterator[pymysql.cursors.Cursor]:
     try:
         with (
             pymysql.connect(
-                host="localhost" if local else "mysql",
+                host=host if local else "mysql",
                 port=local[0] if local else 3306,
                 user="observer",
                 password=local[1]
@@ -92,20 +93,28 @@ def identity(c: pymysql.cursors.Cursor) -> Capabilities:
 class MySQL:
     restart: datetime | None = None
 
-    def __init__(self, local: tuple[int, str, str] | None = None):
+    def __init__(
+        self,
+        local: tuple[int, str, str] | None = None,
+        *,
+        host: str = "localhost",
+        schema: str = "lab",
+    ):
+        self.host = host
+        self.schema = schema
         self.local = local
 
     def probe(self) -> Capabilities:
-        with observe(self.local) as c:
+        with observe(self.local, self.host) as c:
             caps = identity(c)
             c.execute(STATUS)
             if len(c.fetchall()) != 4:
                 raise ProbeError("unsupported")
-            c.execute(DIGESTS)
+            c.execute(DIGESTS, (self.schema,))
             return caps
 
     def collect(self, deadline: float, capabilities: Capabilities) -> Snapshot:
-        with observe(self.local) as c:
+        with observe(self.local, self.host) as c:
             if identity(c) != capabilities:
                 raise ProbeError("unsupported")
             c.execute("SELECT UTC_TIMESTAMP(6)")
@@ -116,7 +125,7 @@ class MySQL:
             # Uptime is quantized to seconds. Preserve equality across normal ticks.
             if self.restart is None or abs((boot - self.restart).total_seconds()) > 1:
                 self.restart = boot
-            c.execute(DIGESTS)
+            c.execute(DIGESTS, (self.schema,))
             rows = c.fetchall()
             if monotonic() > deadline:
                 raise ProbeError("timeout")

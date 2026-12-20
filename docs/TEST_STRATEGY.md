@@ -60,7 +60,7 @@ and history benchmarks outside CI to compare application budgets.
 
 ## M15 agent
 
-Run the [workspace lab](../README.md#m14-workspace-lab). After the
+Run the [workspace lab](RUNBOOK.md#m14-workspace-lab). After the
 browser checks, the fixture launches a real agent with an allowlisted
 environment. Verify owner isolation, concurrent duplicate delivery,
 expired and future timestamps, order, revocation and base-table denial.
@@ -87,3 +87,10 @@ runs concurrent evaluators. Verify acknowledgement, recovery, mute,
 disable and token retirement. For a wall-clock test follow README M17
 with the browser closed between checks. Unit tests cover bounded storage,
 lost acknowledgements, rotation, rate abstention and cursor isolation.
+
+## Standard workloads
+
+Use the [M21 lab](M21_BENCHMARKS.md) for bounded collection checks.
+Validate tool errors and counter deltas before retaining aggregate output.
+The end-to-end benchmark is opt-in. CI covers report rejection and
+the synthetic receiver path without downloading public observations.

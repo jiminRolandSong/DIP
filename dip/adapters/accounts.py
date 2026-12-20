@@ -185,3 +185,32 @@ class Accounts:
             conn.execute(sa.text("SELECT tenancy.evaluate()"))
         with self.engine.begin() as conn:
             conn.execute(sa.text("SELECT tenancy.dispatch()"))
+
+
+class Receiver:
+    """The receiver login can only execute the quota-checked function."""
+
+    def __init__(self, url: sa.URL):
+        self.engine = sa.create_engine(
+            url,
+            hide_parameters=True,
+            pool_size=4,
+            max_overflow=0,
+            pool_timeout=1,
+            connect_args={
+                "options": "-c statement_timeout=3000 -c search_path=pg_catalog"
+            },
+        )
+
+    def push(self, digest: str, event: Heartbeat | Sample) -> int:
+        with self.engine.begin() as conn:
+            return conn.scalar(
+                sa.text(
+                    "SELECT tenancy.remote_push(:digest,:live,CAST(:body AS jsonb))"
+                ),
+                {
+                    "digest": digest,
+                    "live": isinstance(event, Heartbeat),
+                    "body": event.model_dump_json(),
+                },
+            )

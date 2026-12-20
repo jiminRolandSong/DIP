@@ -1,6 +1,6 @@
 # Execution plan
 
-**State** — M16.1–M17.2 approved for synthetic validation. Public hosting, external delivery, M18 and production changes require separate approval.
+**State** — M16.1–M19.5 approved for synthetic validation. Public hosting, external delivery, live launch and production changes require separate approval.
 
 ## M1 evidence and decision
 
@@ -176,3 +176,52 @@ The owner approved PostgreSQL wait categories and a MySQL 8.4 agent in the
 isolated workspace. Check actual agent delivery with both engines, reject
 mixed streams and keep the public schema unchanged. Per-query transport
 and analysis follow in a separate M18 review.
+
+## M18.1–18.5 · Owner-approved isolated query diagnosis
+
+Deliver typed agent projections, revision-scoped analysis, load rankings,
+the evidence dashboard and labelled checks together after the M17 engine
+PR. No Railway changes or public schema upgrades. See the
+[validation record](docs/M18_VALIDATION.md). M19 requires separate approval.
+
+## M19 · Remote agent
+Approved for implementation and disposable synthetic testing. Follow the
+[design and test gates](docs/M19_REMOTE_KO.md). Staging deployment, new costs,
+domains, production changes and M20 remain unapproved.
+
+### M19 checkpoint · paused at owner request
+
+Local branch feature/m19-remote-agent follows PR #20. Design committed
+first. Ruff and 159 host tests passed, 22 skipped. Dockerfile.agent built
+as dip-agent:m19. The disposable two-site simulation passed with
+`CHROMIUM_PATH=/usr/bin/chromium DIP_TENANT_TEST=1 DIP_REMOTE_TEST=1 bash lab/check-resume.sh`.
+It uses one Docker host, not two independent physical networks.
+Resume by tightening negative assertions and checking package install,
+upgrade and rollback, adding CI and onboarding docs, reviewing least
+privilege, then submitting the M19 PR. No live staging, domains, cost
+or production changes without separate approval.
+
+### M19 resumed
+
+159 host tests passed with 22 environment-specific skips. The single-host
+Docker lab passed the checkpoint e8b4911 → candidate → checkpoint queue
+test across separate agent containers. Verified TLS failures, HTTP 429,
+per-tenant isolation, recovery, revocation (401) and the receiver ACL.
+CI recreates the current image. Independent sites and a real Railway
+staging deployment remain unverified and require a separate decision.
+
+## M20 · Local release preparation
+
+The owner resumed the README, public release preparation and isolated
+benchmarks. Build and verify only the offline walkthrough. The
+[release decision](docs/RELEASE.md) holds live publication, new domains,
+staging and costs for explicit approval.
+
+## M21 · Standard workload smoke tests
+
+Ran the disposable PostgreSQL 18 and MySQL 8.4 agents against pgbench,
+Iris aggregation and Sysbench. Recorded failed attempts, prepared command
+visibility and accepted deltas in [the report](docs/M21_BENCHMARKS.md).
+No real data from users or companies. No hosted changes. The optional
+six-incident local model check reproduced 8/12 raw evidence choices across
+both orders. Keep these regression results separate from benchmark TPS.

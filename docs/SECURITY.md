@@ -168,7 +168,7 @@ suspected exposure. See [ADR 0011](adr/0011-enrollment.md).
 
 V2 machine POSTs require the same exact Host, TLS and single Bearer header
 as v1. Reject cookies, Origin, query parameters, compressed bodies, unknown
-fields and bodies over 2 KiB. Preserve the v1 limit of 256 bytes. Owner
+fields, heartbeats over 2 KiB and samples over 20 KiB. Preserve the v1 limit of 256 bytes. Owner
 forms require exact Origin, a live session and current installation revision.
 The history cursor binds the session, installation and time range. Scope
 every lookup through the database session and current installation. Raw
@@ -184,3 +184,24 @@ in payloads or logs. See [ADR 0012](adr/0012-alerts.md).
 Tenancy t005 keeps both inner ingest functions private. The MySQL agent
 requires verified localhost TLS and the same exact observer grants as the
 Compose lab. Do not grant statement text or change production privileges.
+
+M18 permits only typed query counters, per-credential pseudonyms and
+quality markers. Treat aggregate timing as sensitive. The optional local
+model receives fixed questions and two formatted observations. No aliases,
+IDs, SQL, evidence keys, dates or user prompts. Trust the host and restrict
+access to loopback port 18080 before opting in. The model can reorder
+evidence only. Never publish this endpoint or the workspace.
+
+## M19 · Remote boundary
+
+Receiver traffic is restricted to authenticated v2 POSTs with an exact
+HTTPS authority. Reject forwarded headers. Cap concurrent requests at
+16 per process with a six-second application deadline. Preserve separate
+tenant quotas in t006. Never place an agent secret in the receiver.
+See [installation and rotation](AGENT_INSTALL.md).
+
+The M21 client downloads only the checksum-pinned public Iris data.
+Workload identities can create tables only in disposable lab schemas.
+Sysbench has no network and uses a local socket plus a generated private
+password file. The receiver never receives credentials, rows or SQL.
+The reporting tool retains aggregate numbers only.

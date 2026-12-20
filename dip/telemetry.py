@@ -46,7 +46,25 @@ class WaitEvents(BaseModel):
     other: Count
 
 
+class QueryPoint(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid", frozen=True)
+    group: UUID
+    calls: Count
+    execution_us: Count
+    locks: Count | None
+
+
+class Queries(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid", frozen=True)
+    status: Result
+    reset_us: Count | None
+    evictions: Count | None
+    truncated: bool
+    groups: Annotated[tuple[QueryPoint, ...], Field(max_length=100)]
+
+
 class Sample(Event):
+    queries: Queries | None = Field(default=None, exclude_if=lambda v: v is None)
     wait_events: WaitEvents | None = Field(default=None, exclude_if=lambda v: v is None)
     status: Result
     tick: Annotated[float, Field(ge=0, allow_inf_nan=False)]
@@ -62,6 +80,20 @@ class Sample(Event):
 
     @model_validator(mode="after")
     def consistent(self):
+        if q := self.queries:
+            if (
+                self.status != "available"
+                or (q.status != "available" and q.groups)
+                or len({g.group for g in q.groups}) != len(q.groups)
+            ):
+                raise ValueError("invalid statement sample")
+            attributed = [g.locks for g in q.groups if g.locks is not None]
+            if attributed and (
+                len(attributed) != len(q.groups)
+                or self.waits is None
+                or sum(attributed) > self.waits
+            ):
+                raise ValueError("invalid lock attribution")
         required = (
             self.commits,
             self.rollbacks,

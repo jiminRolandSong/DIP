@@ -1,7 +1,7 @@
 # M4 laboratory results · 2026-12-13 UTC
 
 See the [manifest](m4-manifest.json) for image digests, revisions, thresholds,
-UTC boundaries, repetitions and failed attempts. [Run instructions](../README.md#m4-disposable-experiments)
+UTC boundaries, repetitions and failed attempts. [Run instructions](RUNBOOK.md#m4-disposable-experiments)
 and [acceptance protocol](TEST_STRATEGY.md#lab-protocol).
 
 ## R2 collection cost

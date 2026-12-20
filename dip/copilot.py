@@ -27,10 +27,14 @@ class Answer(BaseModel):
     end: datetime
 
 
-def rank(question: str, choices: list[str]) -> int | None:
+def rank(question: str, choices: list[str], *, workspace: bool = False) -> int | None:
     if os.getenv("DIP_COPILOT") != "1" or not inference.acquire(blocking=False):
         return None
-    client = HTTPConnection("model", 8080, timeout=4)
+    client = (
+        HTTPConnection("127.0.0.1", 18080, timeout=4)
+        if workspace
+        else HTTPConnection("model", 8080, timeout=4)
+    )
     try:
         prompt = f"<|im_start|>user\n{question} Choose the most relevant DBA observation. Reply A or B.\nA. {choices[0]}\nB. {choices[1]}<|im_end|>\n<|im_start|>assistant\n"
         payload = {
