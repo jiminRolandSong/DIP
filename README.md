@@ -72,6 +72,7 @@ The one-shot migrator runs before API startup. Keep .secrets private and togethe
 - [Lab guide](docs/RUNBOOK.md) covers setup, dashboards, history APIs, migrations and cleanup.
 - [Query performance and Copilot](docs/RUNBOOK.md#m18--query-performance-and-dba-copilot) explains the workspace. [Validation results](docs/M18_VALIDATION.md) separate rule decisions from model ordering.
 - [Agent installation](docs/AGENT_INSTALL.md) covers remote TLS, buffering, upgrade and rollback. [Staging plan in Korean](docs/M19_REMOTE_KO.md) lists the remaining network tests.
+- [Private staging rehearsal](docs/M23_STAGING_KO.md) runs the two agents through a TLS gateway with `bash lab/check-staging.sh`.
 - [Architecture](docs/ARCHITECTURE.md) · [Security](docs/SECURITY.md) · [Tests](docs/TEST_STRATEGY.md) · [Roadmap](docs/ROADMAP.md) · [Execution record](PLANS.md)
 
 ## Standard workloads

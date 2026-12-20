@@ -205,3 +205,8 @@ Workload identities can create tables only in disposable lab schemas.
 Sysbench has no network and uses a local socket plus a generated private
 password file. The receiver never receives credentials, rows or SQL.
 The reporting tool retains aggregate numbers only.
+
+The [M23.1 gateway](adr/0016-staging-gateway.md) is a trusted TLS
+terminator. Isolate its keys and disable request logging. Only the
+receiver holds the restricted telemetry credential. Keep management
+routes and database ports off both uplinks. No public ingress is approved.

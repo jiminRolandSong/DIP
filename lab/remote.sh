@@ -3,7 +3,9 @@
   set -euo pipefail
   image=${DIP_REMOTE_IMAGE:-dip-agent:m19}
   previous=${DIP_PREVIOUS_IMAGE:-$image}
+  stage=()
   cleanup_remote() {
+    if (( ${#stage[@]} )); then "${stage[@]}" down || echo "Stage cleanup failed" >&2; fi
     docker rm -fv "$name-agent" "$name-live-a" "$name-live-b" "$name-ack" "$name-replacement" "$name-receiver" >/dev/null 2>&1 || true
     docker network disconnect "$name-a" "$name-lab" || true
     docker network disconnect "$name-b" "$name-mysql" || true
@@ -33,14 +35,22 @@
   cp "$tmp/server.crt" "$tmp/cloud/store.crt"
   # Synthetic fixtures use the checkout user's UID to read private bind mounts.
   options=(--user "$(id -u):$(id -g)" --read-only --cap-drop ALL --security-opt no-new-privileges)
-  docker create --name "$name-receiver" "${options[@]}" --network "$name-store" \
-    -v "$tmp/cloud:/tls:ro" -e DIP_CA_FILE=/tls/store.crt -e STORE_HOST=store.test \
-    -e RECEIVER_PASSWORD -e DIP_CLOUD=1 -e DIP_RECEIVER_ORIGIN=https://ingest.test:9443 \
-    --entrypoint uvicorn "$image" dip.receiver:create_app --factory --host 0.0.0.0 --port 9443 \
-    --ssl-certfile /tls/server.crt --ssl-keyfile /tls/server.key --no-access-log --no-proxy-headers >/dev/null
+  if [[ ${DIP_STAGE_TEST:-0} == 1 ]]; then
+    [[ -z ${DIP_TRIAL:-} && -z ${DIP_STANDARD_DIR:-} ]] || exit 2
+    mkdir "$tmp/backend"
+    printf %s "$RECEIVER_PASSWORD" > "$tmp/backend/password"
+  else
+    docker create --name "$name-receiver" "${options[@]}" --network "$name-store" \
+      -v "$tmp/cloud:/tls:ro" -e DIP_CA_FILE=/tls/store.crt -e STORE_HOST=store.test \
+      -e RECEIVER_PASSWORD -e DIP_CLOUD=1 -e DIP_RECEIVER_ORIGIN=https://ingest.test:9443 \
+      --entrypoint uvicorn "$image" dip.receiver:create_app --factory --host 0.0.0.0 --port 9443 \
+      --ssl-certfile /tls/server.crt --ssl-keyfile /tls/server.key --no-access-log --no-proxy-headers >/dev/null
+  fi
   unset RECEIVER_PASSWORD
   for site in a b; do
-    docker network connect --alias ingest.test "$name-uplink-$site" "$name-receiver"
+    if [[ ${DIP_STAGE_TEST:-0} != 1 ]]; then
+      docker network connect --alias ingest.test "$name-uplink-$site" "$name-receiver"
+    fi
     mkdir "$tmp/queue-$site"
     cp "$tmp/cloud/server.crt" "$tmp/$site/cloud.crt"
     cp "$tmp/server.crt" "$tmp/$site/target.crt"
@@ -78,7 +88,11 @@ CONF
   run_agent a 1 --once "$previous" 503
   pending=$(uv run python -c 'import sqlite3,sys; print(sqlite3.connect(sys.argv[1]).execute("select id from packet").fetchone()[0])' "$tmp/queue-a/queue.sqlite")
   [[ $pending =~ ^[a-f0-9-]{36}$ ]]
-  docker start "$name-receiver" >/dev/null
+  if [[ ${DIP_STAGE_TEST:-0} == 1 ]]; then
+    source lab/staging.sh
+  else
+    docker start "$name-receiver" >/dev/null
+  fi
   # A valid but unrelated CA must not authenticate the cloud.
   cp "$tmp/server.crt" "$tmp/b/cloud.crt"
   run_agent b 1 --once "$image" 503

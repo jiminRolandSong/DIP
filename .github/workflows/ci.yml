@@ -52,6 +52,7 @@ jobs:
       - run: uv run pytest -q lab/test_public_release.py && uv run python -m lab.public_release
       - run: docker build -f Dockerfile.agent -t dip-agent:m19 .
       - run: DIP_REMOTE_TEST=1 DIP_PORTAL_TEST=1 bash lab/check-resume.sh
+      - run: bash lab/check-staging.sh
       - run: python -m deploy.railway
       - run: docker build -f Dockerfile.railway -t dip-dashboard .
       - run: docker run --rm dip-dashboard sh -c "test -r dip/static/dashboard.js && test -r dip/login.html"

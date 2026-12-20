@@ -60,3 +60,9 @@ separate. Longer repeated runs and independent site trials remain open.
 [Rehearse a sustained outage](M22_NETWORK_KO.md) on internal bridges.
 Require independent site evidence before staging. The local report always
 identifies a single Docker host. No changes to third-party projects.
+
+## M23 · Staging
+
+1. [Private HTTPS gateway rehearsal](M23_STAGING_KO.md) with disposable telemetry.
+2. Independent site trial after approval.
+3. Separate Railway staging integration after review of site evidence and cost.
