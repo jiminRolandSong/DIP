@@ -17,7 +17,7 @@ The workspace, agent receiver, model, database ports and operator UI stay privat
    Verify the demo scenarios offline and the repository checks on the same commit.
 4. Keep a verified copy of the previous static bundle. Publication requires
    owner approval. If approved, verify the deployed bytes, Pages subpath and
-   all four tabs. Restore the previous bundle on mismatch or failed navigation.
+   all six tabs including the simulated agent outage and the recorded benchmark results. Restore the previous bundle on mismatch or failed navigation.
 
 ## Live service decision
 

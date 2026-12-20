@@ -561,3 +561,119 @@ body {
     display: none;
   }
 }
+.steps {
+  margin-top: 18px;
+}
+.steps button {
+  flex: 1;
+  display: grid;
+  justify-content: center;
+  text-align: center;
+  gap: 3px;
+}
+.steps small {
+  font: 12px var(--mono);
+  color: inherit;
+}
+.strips {
+  display: grid;
+  gap: 12px;
+  margin: 34px 0 20px;
+}
+.strip {
+  display: grid;
+  grid-template-columns: 120px repeat(8, 1fr);
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+.strip [data-status] {
+  background: var(--inner);
+  border-radius: 6px;
+  text-align: center;
+  line-height: 36px;
+  height: 36px;
+  font-weight: 700;
+  font-size: 17px;
+}
+.strip [data-status="Present"] {
+  background: var(--tint);
+  color: var(--mint);
+}
+.strip [data-status="Missing"],
+.strip [data-status="Queued"] {
+  background: color-mix(in srgb, var(--orange) 12%, transparent);
+  color: var(--orange);
+}
+.demo .warn {
+  color: var(--orange);
+}
+.demo .ok {
+  color: var(--mint);
+}
+@media (max-width: 1000px) {
+  .edition {
+    display: none;
+  }
+  .workspace nav {
+    width: 100%;
+    justify-content: space-between;
+    gap: 4px;
+  }
+}
+@media (max-width: 640px) {
+  .workspace nav {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .workspace a {
+    justify-content: center;
+    padding: 10px 0;
+  }
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .steps button {
+    font-size: 12px;
+  }
+  .strip {
+    grid-template-columns: repeat(8, 1fr);
+    gap: 4px;
+  }
+  .strip span:first-child {
+    grid-column: 1/-1;
+  }
+}
+.explore {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+  gap: 16px;
+  margin-top: 18px;
+}
+.explore a {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px;
+  background: var(--card);
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  text-decoration: none;
+  font-weight: 600;
+}
+.explore a:hover {
+  border-color: currentColor;
+}
+.explore a:last-child {
+  color: var(--blue);
+}
+.explore p {
+  margin: 3px 0 0;
+  font-weight: 400;
+}
+.explore span {
+  margin-left: auto;
+  font-size: 20px;
+  color: inherit;
+}
