@@ -89,7 +89,7 @@ async function check() {
     assert.deepEqual(await me(b), bob);
     const register = async () => {
       await a.getByLabel("Database alias").fill("inventory-lab");
-      await a.getByRole("button", { name: "Register PostgreSQL" }).click();
+      await a.getByRole("button", { name: "Register database" }).click();
     };
     const readToken = async () => {
       const token = await a.getByLabel("Installation token").inputValue();

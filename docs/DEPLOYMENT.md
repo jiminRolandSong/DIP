@@ -110,7 +110,7 @@ publish the lab port, install its certificate globally or apply t003 to Railway.
 
 ## M17 test boundary
 
-Apply tenancy t004 only through the disposable lab. Keep public 0004,
+Apply tenancy through t005 only through the disposable lab. Keep public 0004,
 Railway, the operator service and production credentials unchanged.
 The interactive lab runs v2 with a temporary spool and continuous sampling.
 Keep the spool on private persistent storage for a restart test. To return

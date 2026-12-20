@@ -1,6 +1,6 @@
 # Execution plan
 
-**State** — M16.1–M17 approved for synthetic validation. Public hosting, external delivery, M18 and production changes require separate approval.
+**State** — M16.1–M17.2 approved for synthetic validation. Public hosting, external delivery, M18 and production changes require separate approval.
 
 ## M1 evidence and decision
 
@@ -169,3 +169,10 @@ Verified 115 host Pytest cases with 21 Compose-only skips, 16 dashboard
 browser tests, and an interactive pause with no browser requests for 80
 seconds. The server opened exactly one signal incident and recorded one
 recovery after the same agent restarted. No hosting acceptance is implied.
+
+## M17.1–17.2 · Engine-aware observations
+
+The owner approved PostgreSQL wait categories and a MySQL 8.4 agent in the
+isolated workspace. Check actual agent delivery with both engines, reject
+mixed streams and keep the public schema unchanged. Per-query transport
+and analysis follow in a separate M18 review.

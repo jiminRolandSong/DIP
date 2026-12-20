@@ -162,3 +162,22 @@ def test_cursor_bound_to_installation_and_session(monkeypatch):
     client.cookies.set(COOKIE, secrets.token_urlsafe(32))
     assert client.get(url, params=params).status_code == 400
     assert client.get(url, params={"start": 0, "end": 86401}).status_code == 400
+
+
+def test_wait_partition_and_engine_contract():
+    assert "wait_events" not in point().model_dump()
+    events = {"io": 1, "lwlock": 2, "other": 0}
+    fields = {"activity": "available", "active": 4, "waits": 1, "wait_events": events}
+    assert point(**fields).wait_events.io == 1
+    for invalid in [
+        fields | {"active": 3},
+        {"wait_events": events},
+        {"scope": "server"},
+        {"engine": "mysql", "scope": "server"},
+        {"engine": "mysql", "activity": "unsupported"},
+        fields | {"wait_events": events | {"query": "no"}},
+    ]:
+        with pytest.raises(ValidationError):
+            point(**invalid)
+    mysql = point(engine="mysql", scope="server", activity="unsupported")
+    assert mysql.wait_events is None and mysql.waits is None

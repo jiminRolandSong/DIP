@@ -30,14 +30,19 @@ GRANTS = {
 
 
 @contextmanager
-def observe() -> Iterator[pymysql.cursors.Cursor]:
+def observe(
+    local: tuple[int, str, str] | None = None,
+) -> Iterator[pymysql.cursors.Cursor]:
     try:
         with (
             pymysql.connect(
-                host="mysql",
+                host="localhost" if local else "mysql",
+                port=local[0] if local else 3306,
                 user="observer",
-                password=Path("/run/secrets/mysql_observer").read_text().strip(),
-                ssl_ca="/run/secrets/mysql_cert",
+                password=local[1]
+                if local
+                else Path("/run/secrets/mysql_observer").read_text().strip(),
+                ssl_ca=local[2] if local else "/run/secrets/mysql_cert",
                 ssl_verify_cert=True,
                 ssl_verify_identity=True,
                 connect_timeout=2,
@@ -87,8 +92,11 @@ def identity(c: pymysql.cursors.Cursor) -> Capabilities:
 class MySQL:
     restart: datetime | None = None
 
+    def __init__(self, local: tuple[int, str, str] | None = None):
+        self.local = local
+
     def probe(self) -> Capabilities:
-        with observe() as c:
+        with observe(self.local) as c:
             caps = identity(c)
             c.execute(STATUS)
             if len(c.fetchall()) != 4:
@@ -97,7 +105,7 @@ class MySQL:
             return caps
 
     def collect(self, deadline: float, capabilities: Capabilities) -> Snapshot:
-        with observe() as c:
+        with observe(self.local) as c:
             if identity(c) != capabilities:
                 raise ProbeError("unsupported")
             c.execute("SELECT UTC_TIMESTAMP(6)")

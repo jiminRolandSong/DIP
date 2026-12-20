@@ -33,6 +33,7 @@
   for table in public.sample public.target tenancy.organization tenancy.account tenancy.session tenancy.installation tenancy.counter_sample tenancy.stream tenancy.observation tenancy.notice tenancy.incident tenancy.policy_log; do
     [[ $(query telemetry "SELECT has_table_privilege('workspace','$table','SELECT,INSERT,UPDATE,DELETE')") == f ]]
   done
+  source lab/mysql-agent.sh
   MIGRATOR_PASSWORD="$fixture_migrator" OBSERVER_PASSWORD="$agent_observer" TARGET_HOST=localhost TARGET_PORT="$agent_port" .venv/bin/python -m lab.check_agent
   query telemetry "UPDATE tenancy.session SET expires=now()-interval '1 second'"
   [[ $(query telemetry "SELECT count(*) FROM tenancy.session s CROSS JOIN LATERAL tenancy.identity(s.digest)") == 0 ]]

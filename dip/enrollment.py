@@ -35,7 +35,7 @@ def card(item: Installation, now: float, stream: dict | None = None) -> str:
         captured = datetime.fromtimestamp(item.slot, UTC).strftime(
             "%Y-%m-%d %H:%M:%S UTC"
         )
-        details = f"""Transaction totals · {item.commits:,} commits · {item.rollbacks:,} rollbacks<br>
+        details = f"""{"MySQL · Explicit commands" if stream and stream["beat"]["engine"] == "mysql" else "PostgreSQL · Transaction totals"} · {item.commits:,} commits · {item.rollbacks:,} rollbacks<br>
           Sample window starting {captured}"""
     return f"""<article class="installation">
        <span class="signal" data-state="{state}">{state}</span>
@@ -64,14 +64,14 @@ def workspace(user: Identity, items: list[Installation], alerts: dict) -> HTMLRe
         <p>@{escape(user.handle)} · Owner</p>
         {inbox(alerts)}
         <div class="fleet">
-          <h2>PostgreSQL · {len(items)}</h2><a href="/">Refresh</a>
+          <h2>Databases · {len(items)}</h2><a href="/">Refresh</a>
         </div>
         {cards or "<p>No databases connected</p>"}
         <form method="post" action="/installations">
           <label>Database alias<input name="label" placeholder="orders-lab" maxlength="48"
              pattern="[A-Za-z0-9][A-Za-z0-9_\\-]{{0,47}}" required></label>
           <small>Use letters, digits, hyphens or underscores. Keep the host and password on the agent.</small>
-          <button name="action" value="register">Register PostgreSQL</button>
+          <button name="action" value="register">Register database</button>
         </form>
         <form method="post" action="/logout"><button class="secondary">Sign out</button></form>
     """)

@@ -378,3 +378,15 @@ per installation. Omitting the flag keeps v1 compatibility on legacy
 installations. V2 takeover requires a fresh credential to go back to v1.
 The [workspace test](#m14-workspace-lab) exercises both protocols and
 [ADR 0012](docs/adr/0012-alerts.md) records limits and recovery semantics.
+
+## Multi-engine workspace lab
+
+Run `CHROMIUM_PATH=/usr/bin/chromium DIP_TENANT_TEST=1 bash lab/check-resume.sh`
+with the dashboard dependencies installed to exercise disposable PostgreSQL
+and MySQL 8.4 over TLS. For a separately configured synthetic MySQL lab,
+use `uv run python -m dip.agent --engine mysql --spool ./mysql-pending`
+with a fresh installation token, the existing agent environment, a CA bundle
+covering both localhost endpoints, the exact grants in lab/mysql-init.sh and
+TARGET_PORT set to the MySQL loopback port (default 3306). Keep the spool
+private. MySQL counts explicit commands, PostgreSQL counts transactions.
+Wait categories in the metrics JSON are sampled active sessions.

@@ -56,6 +56,7 @@ class Snapshot:
     eviction_count: int | None = None
     statement_reset: datetime | None = None
     truncated: bool = False
+    wait_events: tuple[int, int, int] | None = None  # IO, LWLock, other non-lock
 
 
 class Adapter(Protocol):

@@ -159,6 +159,35 @@ def check() -> None:
     from lab.check_alerts import exercise
 
     exercise(engine, context, sessions, manage, read, run_once)
+    from pathlib import Path
+    from tempfile import TemporaryDirectory
+    from unittest.mock import patch
+
+    token = manage("alice", "register", label="mysql-agent")
+    with (
+        TemporaryDirectory() as root,
+        patch.dict(
+            os.environ,
+            {
+                "TARGET_PORT": os.environ["LAB_MYSQL_PORT"],
+                "OBSERVER_PASSWORD": Path(os.environ["LAB_MYSQL_SECRET"])
+                .read_text()
+                .strip(),
+            },
+        ),
+    ):
+        assert (
+            run_once(token, "--engine", "mysql", "--spool", str(Path(root) / "pending"))
+            == 0
+        )
+    streams = json.loads(read("alice", "/api/v2/alerts"))["streams"]
+    (source,) = streams
+    assert streams[source]["beat"]["engine"] == "mysql"
+    point = json.loads(read("alice", f"/api/v2/installations/{source}/metrics"))[
+        "items"
+    ][0]["payload"]
+    assert point["scope"] == "server" and point["activity"] == "unsupported"
+    assert send(replay, token, context) == 409
     engine.dispose()
     print(
         "Verified observer agent, TLS, scoped counters, concurrent replay and revocation"

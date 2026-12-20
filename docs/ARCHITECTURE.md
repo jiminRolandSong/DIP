@@ -180,3 +180,6 @@ SQLite file queues allowlisted samples. The FastAPI lifespan evaluates
 policies and delivers in-app notices every 15 seconds independently of
 browser activity. The existing operator app, local multi-engine stack
 and public walkthrough do not mount these routes.
+
+The [engine binding](adr/0013-agent-engines.md) applies to v1 and v2.
+MySQL 8.4 reuses the lab adapter with an explicit localhost connection.
