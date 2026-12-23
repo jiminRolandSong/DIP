@@ -62,3 +62,29 @@ M23.2는 [독립 네트워크 시험](M22_NETWORK_KO.md)을 실제 두 현장에
 M23.3은 별도 승인 후 독립 Railway 프로젝트에서 검토한다. 실제 플랫폼의
 TLS 종료 위치, 원본 Host, 출발지 제한, 키 교체, 사설 저장소 격리를 다시
 검증한다. 기존 DIP 운영 프로젝트, 자동 배포와 볼륨은 건드리지 않는다.
+
+## M23.2 현장별 사전 점검
+
+노트북에서는 Docker Desktop을 실행하고 Settings → Resources → WSL Integration에서
+사용하는 Ubuntu 배포판을 활성화한다. WSL의 Linux 파일 시스템 안에 있는
+체크아웃에서 일반 사용자로 실행한다. Bash, OpenSSL, 로컬 Linux Docker와
+BuildKit이 필요하다. 호스트의 uv, Node.js, Chromium, Compose는 사용하지 않는다.
+
+```bash
+docker info --format '{{.OSType}}'
+bash lab/check-site.sh postgresql
+```
+
+다른 현장에서 MySQL을 확인하려면 `bash lab/check-site.sh mysql`을 사용한다.
+관리형 빌드 프록시에서는 명령 앞에 `DIP_BUILD_CA=1`을 추가한다.
+이미지와 빌드 의존성 다운로드에는 인터넷이 필요하다.
+
+실행마다 임시 인증서, 임시 비밀번호와 등록되지 않은 테스트 토큰을 생성한다.
+내부 네트워크에 선택한 합성 DB와 Agent 이미지로 실행한 점검 프로세스만 띄운다.
+호스트에 포트를 게시하지 않는다. 관측값 한 건을 수집하고 잘못된 인증서로
+접속이 거부되는지와 SQLite를 다시 열었을 때 한 건이 남았는지 검사한다.
+성공하면 `SQLite reopen passed. No upload.`가 표시된다. 종료 시 생성한
+컨테이너, 익명 볼륨, 네트워크와 임시 파일을 정리한다. 빌드 캐시는 남는다.
+
+이 점검은 외부 수신기와 통신하지 않는다. 실제 등록과 두 현장 간 연결,
+송신 차단 및 복구는 수신기와 시험 범위 승인 후 별도로 확인한다.
