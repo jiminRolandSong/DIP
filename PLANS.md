@@ -258,3 +258,9 @@ readiness. Check the actual heartbeat path with no token, then exercise
 unrelated upstream trust and recovery. See the [Korean guide](docs/M23_STAGING_KO.md).
 The operator deployment, other repositories and hosted infrastructure remain
 unchanged. Independent sites and hosted staging are separate decisions.
+
+### M23.2 site preparation
+
+Split local observer, certificate and persistent queue checks from browser
+and receiver setup. Use disposable synthetic targets only. The external
+trial remains on hold pending an approved receiver and independent sites.
