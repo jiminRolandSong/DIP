@@ -1,4 +1,5 @@
 import os
+import re
 import ssl
 from functools import lru_cache
 from pathlib import Path
@@ -66,6 +67,10 @@ def validate_cloud(*roles: str) -> None:
 
 
 def database(role: str) -> URL:
+    if "DIP_STORE_PROFILE" in os.environ:
+        if role not in ("workspace", "receiver"):
+            raise ValueError("Managed storage requires the isolated tenancy profile")
+        return managed_store(role)
     validate_cloud(role)
     target = role in {"observer", "workload"}
     prefix = "TARGET" if target else "STORE"
@@ -86,4 +91,57 @@ def database(role: str) -> URL:
         port=int(os.getenv(f"{prefix}_PORT", "5432")),
         database="lab" if target else "telemetry",
         query=query,
+    )
+
+
+def managed_store(role: str) -> URL:
+    """Opt-in tenant DB only. Never inherit administrator or observer access."""
+    profile = os.getenv("DIP_STORE_PROFILE")
+    ref = os.getenv("DIP_SUPABASE_REF", "")
+    host = os.getenv("STORE_HOST", "")
+    password = role.upper() + "_PASSWORD"
+    if (
+        role not in {"workspace", "receiver", "migrator", "dip_maintenance"}
+        or os.getenv("DIP_CLOUD") != "1"
+        or not re.fullmatch("[a-z0-9]{20}", ref)
+        or os.getenv("STORE_PORT", "5432") != "5432"
+        or any(
+            (key.endswith("_PASSWORD") and key != password)
+            or key
+            in {
+                "DATABASE_URL",
+                "TARGET_HOST",
+                "DIP_AGENT_TOKEN",
+                "PGPASSWORD",
+                "PGSERVICE",
+                "PGHOSTADDR",
+                "PGOPTIONS",
+                "PGSERVICEFILE",
+            }
+            for key in os.environ
+        )
+    ):
+        raise ValueError("Expected isolated managed tenancy configuration")
+    if profile == "supabase-direct" and host == f"db.{ref}.supabase.co":
+        user = role
+    elif profile == "supabase-session" and re.fullmatch(
+        r"aws-[0-9]+-[a-z0-9-]+\.pooler\.supabase\.com", host
+    ):
+        user = f"{role}.{ref}"
+    else:
+        raise ValueError("Invalid managed store profile or host")
+    validate_cloud(role)
+    return URL.create(
+        "postgresql+psycopg",
+        username=user,
+        password=os.environ[password],
+        host=host,
+        port=5432,
+        database="postgres",
+        query={
+            "connect_timeout": "5",
+            "sslmode": "verify-full",
+            "sslrootcert": ca_file(),
+            "gssencmode": "disable",
+        },
     )

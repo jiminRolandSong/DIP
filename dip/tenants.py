@@ -210,7 +210,10 @@ class Gate(BrowserGate):
 def create_app() -> FastAPI:
     if (
         os.getenv("DIP_CLOUD") != "1"
-        or os.getenv("STORE_HOST") != "localhost"
+        or (
+            "DIP_STORE_PROFILE" not in os.environ
+            and os.getenv("STORE_HOST") != "localhost"
+        )
         or any(
             k.startswith("RAILWAY_")
             or k

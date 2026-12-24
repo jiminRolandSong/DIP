@@ -74,6 +74,7 @@ The one-shot migrator runs before API startup. Keep .secrets private and togethe
 - [Agent installation](docs/AGENT_INSTALL.md) covers remote TLS, buffering, upgrade and rollback. [Staging plan in Korean](docs/M19_REMOTE_KO.md) lists the remaining network tests.
 - [Private staging rehearsal](docs/M23_STAGING_KO.md) runs the two agents through a TLS gateway with `bash lab/check-staging.sh`.
 - [Single-site preflight](docs/M23_STAGING_KO.md#m232-현장별-사전-점검) checks one disposable target with `bash lab/check-site.sh postgresql` or `bash lab/check-site.sh mysql`. No receiver required.
+- [Optional Supabase storage rehearsal](docs/M23_SUPABASE_KO.md) uses disposable local PostgreSQL with `uv sync --locked` and `bash lab/check-managed.sh`.
 - [Architecture](docs/ARCHITECTURE.md) · [Security](docs/SECURITY.md) · [Tests](docs/TEST_STRATEGY.md) · [Roadmap](docs/ROADMAP.md) · [Execution record](PLANS.md)
 
 ## Standard workloads

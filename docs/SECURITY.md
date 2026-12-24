@@ -210,3 +210,7 @@ The [M23.1 gateway](adr/0016-staging-gateway.md) is a trusted TLS
 terminator. Isolate its keys and disable request logging. Only the
 receiver holds the restricted telemetry credential. Keep management
 routes and database ports off both uplinks. No public ingress is approved.
+
+## M23.2 · [Optional managed store](M23_SUPABASE_KO.md)
+
+Keep tenancy outside the Data API. Separate migrator, Workspace, receiver and maintenance credentials. The cross-tenant pruning role must stay offline between approved runs.

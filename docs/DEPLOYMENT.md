@@ -122,5 +122,9 @@ There is no automatic destructive downgrade.
 ## M23.1 · Local staging rehearsal
 
 Follow the [private gateway guide](M23_STAGING_KO.md). The runner uses
-temporary t006 telemetry and never calls a hosting provider. Independent
+temporary t007 telemetry and never calls a hosting provider. Independent
 site tests and an isolated Railway staging project require separate approval.
+
+## M23.2 · [Optional managed store](M23_SUPABASE_KO.md)
+
+Only the disposable rehearsal is approved. Provider access, costs, backup and restore, privilege review and independent site tests remain gated.
