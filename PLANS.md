@@ -264,3 +264,9 @@ unchanged. Independent sites and hosted staging are separate decisions.
 Split local observer, certificate and persistent queue checks from browser
 and receiver setup. Use disposable synthetic targets only. The external
 trial remains on hold pending an approved receiver and independent sites.
+
+### M23.2 A–C · Optional managed store
+
+Rehearse explicit direct and session configuration, tenant-only migration
+and bounded retention locally. No hosted project, public ingress or live
+trial approved. See [verification and deployment gates](docs/M23_SUPABASE_KO.md).

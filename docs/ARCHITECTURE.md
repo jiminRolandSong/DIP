@@ -203,3 +203,7 @@ and the [installation guide](AGENT_INSTALL.md).
 [ADR 0016](adr/0016-staging-gateway.md) adds a private gateway profile
 in front of the same receiver. Each hop verifies its own TLS peer.
 The original direct path and the hosted operator service stay separate.
+
+## M23.2 · [Optional managed store](M23_SUPABASE_KO.md)
+
+The receiver and local Workspace can use an isolated postgres database through verified TLS. [ADR 0017](adr/0017-managed-store.md) keeps agent and operator paths separate.

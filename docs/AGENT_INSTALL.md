@@ -18,7 +18,7 @@ and rollback. Otherwise this tests recreation of the same build.
 
 ## Prepare a private installation
 
-1. An operator provisions the isolated tenancy schema through t006 and a
+1. An operator provisions the isolated tenancy schema through t007 and a
    separate receiver login as in [the fixture](../lab/remote.sh). Grant
    CONNECT on telemetry, USAGE on tenancy and EXECUTE only on
    tenancy.remote_push(text,boolean,jsonb). Keep the workspace private.

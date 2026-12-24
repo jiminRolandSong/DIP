@@ -108,3 +108,7 @@ Run `bash lab/check-staging.sh` with the [lab prerequisites](M23_STAGING_KO.md).
 Exercise verified TLS on both hops, wrong upstream trust and recovery,
 Host and route filtering, browser context rejection, body ceilings and
 the existing two-engine remote tests. Run direct ingestion separately.
+
+## M23.2 · [Optional managed store](M23_SUPABASE_KO.md)
+
+Run bash lab/check-managed.sh with PG_MAJOR=16 and 18 to check tenant upgrades, app-role denials, public schema preservation, unsafe grants and bounded retention.

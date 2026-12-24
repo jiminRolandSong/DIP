@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# Synthetic managed-store rehearsal. No provider credentials or external endpoint.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+umask 077
+tmp=$(mktemp -d)
+name=dip-managed-$(openssl rand -hex 8)
+cleanup() {
+  docker rm -fv "$name" >/dev/null 2>&1 || true
+  rm -rf "$tmp"
+}
+trap cleanup EXIT
+openssl req -new -x509 -nodes -days 1 -subj /CN=localhost -addext subjectAltName=DNS:localhost \
+  -keyout "$tmp/server.key" -out "$tmp/server.crt" 2>/dev/null
+chmod 644 "$tmp/server.crt"
+docker create --name "$name" -p 127.0.0.1::5432 -e POSTGRES_USER=bootstrap -e POSTGRES_PASSWORD="$(openssl rand -hex 32)" \
+  "postgres:${PG_MAJOR:-18}-bookworm" -c ssl=on -c ssl_cert_file=/server.crt -c ssl_key_file=/server.key >/dev/null
+tar -C "$tmp" --owner=999 --group=999 -cf - server.key server.crt | docker cp -a - "$name:/"
+docker start "$name" >/dev/null
+for i in {1..45}; do
+  if docker exec "$name" pg_isready -h 127.0.0.1 -U bootstrap -d postgres >/dev/null; then break; fi
+  sleep 1
+done
+admin() {
+  docker exec -i "$name" psql -XqAt -U bootstrap -d postgres -v ON_ERROR_STOP=1 "$@"
+}
+admin -c "CREATE TABLE public.keep_me(id int); CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role"
+admin -c "CREATE ROLE postgres LOGIN CREATEROLE; GRANT CREATE ON DATABASE postgres TO postgres WITH GRANT OPTION; GRANT CONNECT ON DATABASE postgres TO postgres WITH GRANT OPTION"
+admin -c "SET ROLE postgres" -f - < deploy/supabase.sql
+for role in workspace migrator receiver dip_maintenance; do
+  key=$(openssl rand -hex 32)
+  printf '%s\n%s\n' "$key" "$key" | admin -c "\\password $role"
+  admin -c "SET ROLE postgres; ALTER ROLE $role LOGIN"
+  printf %s "$key" > "$tmp/$role"
+done
+port=$(docker port "$name" 5432/tcp)
+.venv/bin/python -m lab.check_managed "$tmp" "${port##*:}"
+[[ $(admin -c "SELECT to_regclass('public.keep_me') IS NOT NULL AND to_regclass('public.alembic_version') IS NULL") == t ]]
+admin -c 'GRANT USAGE ON SCHEMA tenancy TO anon'
+.venv/bin/python -m lab.check_managed "$tmp" "${port##*:}" reject
+admin -c 'REVOKE USAGE ON SCHEMA tenancy FROM anon'
+admin -c 'ALTER ROLE receiver CREATEDB'
+.venv/bin/python -m lab.check_managed "$tmp" "${port##*:}" reject

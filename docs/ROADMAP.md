@@ -66,3 +66,7 @@ identifies a single Docker host. No changes to third-party projects.
 1. [Private HTTPS gateway rehearsal](M23_STAGING_KO.md) with disposable telemetry.
 2. Independent site trial after approval.
 3. Separate Railway staging integration after review of site evidence and cost.
+
+## M23.2 · [Optional managed store](M23_SUPABASE_KO.md)
+
+A–C cover connection configuration, migration and capacity rehearsal. Provider validation and independent network delivery remain open.
