@@ -46,6 +46,9 @@ export type View = {
   queries?: Query[]; // An older gateway does not send a ranking or the logs.
   since?: number | null;
   incidents?: Incident[];
+  // Newest incidents first: age of the strongest window's end, then calls/s,
+  // execution ms/s and sampled lock waits for its 24 intervals.
+  details?: [number, [number, number, number | null][]][];
   outages?: Outage[];
 };
 export type Reading = {

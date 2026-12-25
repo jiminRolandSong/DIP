@@ -36,6 +36,7 @@ try {
         queries: [],
         since: null,
         incidents: [],
+        details: [],
         outages: [],
         schedule: null,
       });

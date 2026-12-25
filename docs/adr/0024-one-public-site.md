@@ -55,7 +55,8 @@ already public. Do not reuse the projection for a real database.
 ### Live logs
 
 `/live.json` also gains three fields for the live versions of the example pages.
-All stay in gateway memory and are lost on restart.
+All stay in gateway memory and are lost on restart. A fourth field,
+`details`, came later.
 
 - `since`: seconds since the gateway accepted its first event.
 - `incidents`: at most 20 joined findings from the last day. Each has the first
@@ -63,6 +64,12 @@ All stay in gateway memory and are lost on restart.
   before and during, and sampled lock waits.
 - `outages`: at most ten heartbeat silences longer than a minute, with the
   number of samples that arrived late from the agent's queue.
+
+- `details`: for up to eight of the newest incidents, the 24 intervals of the
+  strongest window. Each has calls/s, execution ms/s and sampled lock waits of
+  the one query group that the incident names. The gateway drops the oldest
+  entries when they need more than 3500 bytes. The page draws the same charts
+  and comparison as the worked example. Older incidents keep their summary.
 
 The view stays under the Worker's 8192-byte limit. The forecast needs no new
 field. It runs in the browser on the published points. The Databases walkthrough and

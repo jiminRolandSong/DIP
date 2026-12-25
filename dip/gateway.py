@@ -5,6 +5,7 @@ import hashlib
 import hmac
 import http.client
 import ipaddress
+import json
 import os
 import re
 import ssl
@@ -47,6 +48,8 @@ MINUTE = 4  # Sampling intervals behind each ranking.
 DAY = 86400  # Findings and outages older than this leave the log.
 LOG = 20  # Newest incidents in the public log.
 OUTAGES = 10
+TRACED = 8  # Newest incidents that keep their intervals.
+TRACE_BYTES = 3500  # Their share of the Worker's 8192-byte limit.
 LOST = 60  # Seconds without a heartbeat before the agent counts as lost.
 
 
@@ -106,12 +109,35 @@ def ranked(rows: list[dict], labels: dict[str, int]) -> list[list]:
     return sorted(result, key=lambda r: (-r[2], r[0]))[:TOP]
 
 
+def trace(window: list[dict], group: str) -> list[list]:
+    """Calls/s, execution ms/s and sampled lock waits per interval of one group."""
+    result = []
+    previous = None
+    for row in window:
+        p = row["payload"]
+        g = next(g for g in p["queries"]["groups"] if g["group"] == group)
+        if previous:
+            tick, old = previous
+            seconds = p["tick"] - tick
+            result.append(
+                [
+                    round((g["calls"] - old["calls"]) / seconds, 2),
+                    round(
+                        (g["execution_us"] - old["execution_us"]) / 1000 / seconds, 1
+                    ),
+                    g["locks"],
+                ]
+            )
+        previous = p["tick"], g
+    return result
+
+
 def episodes(found: dict[int, tuple]) -> list[tuple]:
     """Join findings at most a minute apart. Newest first, no group hash.
 
-    Each entry is first and last detection, code, local query number, calls/s
-    and mean ms before and during, and sampled lock waits. The numbers come from
-    the strongest window of the most specific finding.
+    Each entry is first and last detection, the end of the strongest window of
+    the most specific finding, and its numbers: code, local query number, calls/s
+    and mean ms before and during, and sampled lock waits.
     """
     runs: list[list[int]] = []
     for slot in sorted(found):
@@ -123,10 +149,13 @@ def episodes(found: dict[int, tuple]) -> list[tuple]:
     for run in reversed(runs[-LOG:]):
         # A rate change is what a volume finding is about. Else compare time.
         peak = max(
-            (found[s] for s in run),
-            key=lambda f: (RANK.index(f[0]), f[3] if f[0] == "volume" else f[5]),
+            run,
+            key=lambda s: (
+                RANK.index(found[s][0]),
+                found[s][3 if found[s][0] == "volume" else 5],
+            ),
         )
-        result.append((run[0], run[-1], *peak))
+        result.append((run[0], run[-1], peak, *found[peak]))
     return result
 
 
@@ -135,7 +164,8 @@ class Feed:
 
     Holds 16 minutes so that the oldest visible point still has the six-minute
     window that the query rules need. The incident log keeps only the numbers
-    behind each finding, for one day at most.
+    behind each finding, for one day at most. The newest incidents also keep the
+    intervals of their strongest window.
     """
 
     def __init__(self):
@@ -147,6 +177,7 @@ class Feed:
         self.queries: list[list] = []
         self.since: int | None = None
         self.found: dict[int, tuple] = {}
+        self.traces: dict[int, list[list]] = {}
         self.incidents: list[tuple] = []
         # First and last heartbeat around a silence, and the recovered slots.
         self.outages: deque[tuple[int, int, set[int]]] = deque(maxlen=OUTAGES)
@@ -178,9 +209,12 @@ class Feed:
         for old in [s for s in self.found if s < max(self.rows) - DAY]:
             del self.found[old]
         self.incidents = episodes(self.found)
+        shown = {peak for _, _, peak, *_ in self.incidents[:TRACED]}
+        self.traces = {s: t for s, t in self.traces.items() if s in shown}
 
     def detect(self, end: int) -> list[str] | None:
         self.found.pop(end, None)
+        self.traces.pop(end, None)
         window = [
             self.rows[s]
             for s in range(end - WINDOW, end + 1, 15)
@@ -210,7 +244,22 @@ class Feed:
                 round(during["mean_ms"], 2),
                 during["lock_samples"],
             )
+            self.traces[end] = trace(window, main["group"])
         return sorted({SIGNALS[f["code"]] for f in report["findings"]})
+
+    def details(self, now: int) -> list[list]:
+        """Age of the window end and its intervals, in the order of the log."""
+        result = []
+        room = TRACE_BYTES
+        for _, end, peak, *_ in self.incidents[:TRACED]:
+            if end <= now - DAY:
+                break
+            entry = [max(0, now - peak), self.traces.get(peak, [])]
+            room -= len(json.dumps(entry))
+            if room < 0:
+                break
+            result.append(entry)
+        return result
 
     def label(self, group: str) -> int:
         return self.labels.setdefault(group, len(self.labels) + 1)
@@ -226,6 +275,7 @@ class Feed:
         if len(self.labels) > 500:  # Statistics hold 100 groups. Bound churn.
             self.labels.clear()
             self.found.clear()  # Its numbers would point at other groups.
+            self.traces.clear()
         self.queries = (
             ranked([r["payload"] for r in recent], self.labels) if comparable else []
         )
@@ -264,9 +314,10 @@ class Feed:
             "since": None if self.since is None else max(0, now - self.since),
             "incidents": [
                 [max(0, now - start), max(0, now - end), *facts]
-                for start, end, *facts in self.incidents
+                for start, end, _, *facts in self.incidents
                 if end > now - DAY
             ],
+            "details": self.details(now),
             "outages": [
                 [
                     max(0, now - start),

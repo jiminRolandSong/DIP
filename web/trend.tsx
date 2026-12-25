@@ -5,7 +5,7 @@ type Metric = {
   name: string;
   unit: string;
   icon: "clock" | "pulse" | "lock" | "bars";
-  values: number[];
+  values: (number | null)[];
   base: number;
   value: number;
 };
@@ -58,14 +58,39 @@ export function signals(rate: number, mean: number, lock: boolean): Metric[] {
     },
   ];
 }
-function Spark({ values }: { values: number[] }) {
-  const max = Math.max(1, ...values);
-  const path = values
-    .map((v, i) => (i ? "L" : "M") + i * 4 + " " + (37 - (v / max) * 32))
+/** A null value leaves a gap in the line. */
+function line(
+  values: (number | null)[],
+  x: (i: number) => number,
+  y: (v: number) => number,
+) {
+  return values
+    .map((v, i) =>
+      v === null
+        ? ""
+        : (i && values[i - 1] !== null ? "L" : "M") + x(i) + " " + y(v),
+    )
     .join(" ");
+}
+const top = (values: (number | null)[]) =>
+  Math.max(...values.map((v) => v ?? 0));
+/** The next round number above the largest value. */
+function ceiling(values: (number | null)[]) {
+  const power = 10 ** Math.floor(Math.log10(top(values) || 1));
+  return power * [1, 2, 4, 6, 8, 10].find((n) => n * power >= top(values))!;
+}
+function Spark({ values }: { values: (number | null)[] }) {
+  const max = top(values) || 1;
+  const path = line(
+    values,
+    (i) => i * 4,
+    (v) => 37 - (v / max) * 32,
+  );
   return (
     <svg aria-hidden="true" viewBox="0 0 94 42" className="spark">
-      <path d={path + " V42H0Z"} fill="currentColor" opacity=".1" />
+      {!values.includes(null) && (
+        <path d={path + " V42H0Z"} fill="currentColor" opacity=".1" />
+      )}
       <path
         d={path}
         stroke="currentColor"
@@ -76,18 +101,29 @@ function Spark({ values }: { values: number[] }) {
     </svg>
   );
 }
-export function Trends({ metrics }: { metrics: Metric[] }) {
+const EXAMPLE = Date.UTC(2026, 0, 1, 12);
+const utc = (at: number) => new Date(at).toISOString().slice(11, 19);
+/** Without a start time this is the fixed example with its fixed scales. */
+export function Trends({
+  metrics,
+  start,
+  time = utc,
+  zone = " UTC",
+}: {
+  metrics: Metric[];
+  start?: number;
+  time?: (at: number) => string;
+  zone?: string;
+}) {
   const [selected, set] = useState(0);
   const [hover, focus] = useState<number | null>(null);
   const m = metrics[selected];
-  const max = [80, 40, 8, 1][selected];
+  const max =
+    start === undefined ? [80, 40, 8, 1][selected] : ceiling(m.values);
   const y = (v: number) => 200 - (v / max) * 184;
   const val = m.values;
   const path = (a: number, b: number) =>
-    val
-      .slice(a, b)
-      .map((v, i) => (i ? "L" : "M") + (a + i + 1) * 40 + " " + y(v))
-      .join(" ");
+    line(val.slice(a, b), (i) => (a + i + 1) * 40, y);
   const i = hover ?? 23,
     sec = (i + 1) * 15;
   function inspect(e: PointerEvent<SVGSVGElement>) {
@@ -99,8 +135,9 @@ export function Trends({ metrics }: { metrics: Metric[] }) {
       ),
     );
   }
-  const timestamp =
-    "12:0" + Math.floor(sec / 60) + ":" + String(sec % 60).padStart(2, "0");
+  const first = start ?? EXAMPLE;
+  const timestamp = time(first + sec * 1000);
+  const reading = val[i];
   return (
     <>
       <div className="tiles">
@@ -120,11 +157,13 @@ export function Trends({ metrics }: { metrics: Metric[] }) {
             </strong>
             <div>
               <em>
-                {t.value === t.base
-                  ? "Steady"
-                  : t.base
-                    ? t.value / t.base + "×"
-                    : "+" + t.value}
+                {!t.base
+                  ? t.value
+                    ? "+" + t.value
+                    : "Steady"
+                  : Math.abs(t.value / t.base - 1) < 0.1
+                    ? "Steady"
+                    : Number((t.value / t.base).toFixed(1)) + "×"}
               </em>
               <span>vs baseline</span>
             </div>
@@ -142,16 +181,23 @@ export function Trends({ metrics }: { metrics: Metric[] }) {
           </span>
         </div>
         <div className="readout" aria-live="polite">
-          {timestamp} UTC
+          {timestamp}
+          {zone}
           <b>
-            {Number(val[i].toFixed(2))}{" "}
-            {m.unit || (val[i] === 1 ? "wait" : "waits")}
+            {reading === null ? (
+              "No calls"
+            ) : (
+              <>
+                {Number(reading.toFixed(2))}{" "}
+                {m.unit || (reading === 1 ? "wait" : "waits")}
+              </>
+            )}
           </b>
         </div>
         <div className="chart">
           <div className="scale">
             {[4, 3, 2, 1, 0].map((j) => (
-              <span key={j}>{(max * j) / 4}</span>
+              <span key={j}>{Number(((max * j) / 4).toPrecision(3))}</span>
             ))}
           </div>
           <svg
@@ -160,7 +206,13 @@ export function Trends({ metrics }: { metrics: Metric[] }) {
             aria-valuemin={1}
             aria-valuemax={24}
             aria-valuenow={i + 1}
-            aria-valuetext={timestamp + " " + val[i].toFixed(2) + " " + m.unit}
+            aria-valuetext={
+              timestamp +
+              " " +
+              (reading?.toFixed(2) ?? "no calls") +
+              " " +
+              m.unit
+            }
             tabIndex={0}
             onKeyDown={(e) => {
               if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) {
@@ -215,10 +267,12 @@ export function Trends({ metrics }: { metrics: Metric[] }) {
               [19, 24],
             ].map(([a, b], n) => (
               <g className="draw" key={selected + "-" + n}>
-                <path
-                  d={path(a, b) + `V200H${(a + 1) * 40}Z`}
-                  fill={`url(#fill${n})`}
-                />
+                {!val.slice(a, b).includes(null) && (
+                  <path
+                    d={path(a, b) + `V200H${(a + 1) * 40}Z`}
+                    fill={`url(#fill${n})`}
+                  />
+                )}
                 <path
                   d={path(a, b)}
                   stroke={n ? "var(--orange)" : "var(--mint)"}
@@ -234,23 +288,26 @@ export function Trends({ metrics }: { metrics: Metric[] }) {
               stroke="var(--text)"
               opacity=".4"
             />
-            {val.map((v, j) => (
-              <circle
-                key={j}
-                cx={(j + 1) * 40}
-                cy={y(v)}
-                r={j === i ? 6 : 3}
-                className={j === i ? "selected" : ""}
-                fill={j < 20 ? "var(--mint)" : "var(--orange)"}
-                stroke="var(--card)"
-                strokeWidth="1.5"
-              />
-            ))}
+            {val.map(
+              (v, j) =>
+                v !== null && (
+                  <circle
+                    key={j}
+                    cx={(j + 1) * 40}
+                    cy={y(v)}
+                    r={j === i ? 6 : 3}
+                    className={j === i ? "selected" : ""}
+                    fill={j < 20 ? "var(--mint)" : "var(--orange)"}
+                    stroke="var(--card)"
+                    strokeWidth="1.5"
+                  />
+                ),
+            )}
           </svg>
         </div>
         <div className="axis">
           {[0, 1, 2, 3, 4, 5, 6].map((n) => (
-            <span key={n}>12:0{n}</span>
+            <span key={n}>{time(first + n * 60000).slice(0, 5)}</span>
           ))}
         </div>
         <div className="chart-note">
