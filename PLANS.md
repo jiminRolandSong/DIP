@@ -354,3 +354,7 @@ connecting. The general remote agent retains configurable targets.
 Use the [handoff](docs/M23_LIVE_KO.md) to verify the approved staging Worker.
 Local tests use simulated responses. Record the real host only after external
 checks. No production change, credentials or provider configuration in Git.
+
+### M23.5 synthetic retention review
+
+Develop and validate seven-day retention for the new synthetic installation only. Preserve existing data and volumes. No hosted installation, deletion or scheduled execution is approved by this change.

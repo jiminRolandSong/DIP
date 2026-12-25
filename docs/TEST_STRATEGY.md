@@ -159,3 +159,7 @@ Cloudflare rate limit accuracy and provider logs are unverified.
 
 All services share one Docker host. Railway volumes, private DNS, real memory
 billing and Cloudflare limits are unverified.
+
+Run lab/demo_retention.sql only on a disposable t007 cluster with psql
+from the repository root as lab superuser. Verify batch size, cutoff,
+registration and revision isolation, revocation and restricted ACLs.
