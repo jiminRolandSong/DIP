@@ -462,3 +462,229 @@ dialog .scroll {
     transform: scaleX(2);
   }
 }
+.planGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 1rem;
+}
+.planGrid > div {
+  padding: 1rem;
+  background: var(--inner);
+  border-radius: 12px;
+  border: 1px solid var(--border);
+}
+.planGrid meter {
+  width: 100%;
+  height: 14px;
+}
+.planGrid strong {
+  font: 600 1.35rem var(--mono);
+}
+nav[aria-label="Database"] a {
+  color: var(--mint);
+  padding: 6px;
+}
+.outlook {
+  padding: 10px 14px;
+  border-left: 3px solid var(--purple);
+  background: var(--inner);
+  border-radius: 0 8px 8px 0;
+}
+.signin {
+  max-width: 430px;
+  min-height: 95svh;
+  display: grid;
+  align-content: center;
+}
+.signin section {
+  padding: clamp(22px, 5vw, 38px);
+}
+.signin h1 {
+  margin: 20px 0;
+}
+.signin input,
+.signin button {
+  width: 100%;
+  border-radius: 9px;
+  font-size: 16px;
+  padding: 13px;
+}
+.signin input {
+  margin: 8px 0;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--grid);
+}
+.signin button {
+  justify-content: center;
+  margin: 16px 0;
+  background: var(--mint);
+  color: var(--bg);
+  font-weight: 700;
+}
+.signin [role="alert"] {
+  color: var(--orange);
+}
+.signin a {
+  color: var(--mint);
+}
+.signin h1,
+.signin p {
+  overflow-wrap: anywhere;
+}
+.signin label {
+  display: block;
+}
+.signin .fleet {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.signin .installation {
+  padding: 16px;
+  margin: 12px 0 22px;
+  border: 1px solid var(--grid);
+  border-radius: 14px;
+  background: var(--inner);
+  overflow-wrap: anywhere;
+}
+.installation .signal {
+  color: var(--orange);
+  font: 12px var(--mono);
+}
+.installation .signal[data-state="Recent"] {
+  color: var(--mint);
+}
+.signin input[type="checkbox"] {
+  width: auto;
+  accent-color: var(--mint);
+}
+.signin button.disconnect,
+.signin button.secondary {
+  margin: 0;
+  background: transparent;
+  color: var(--sub);
+  border: 1px solid var(--grid);
+}
+.signin button.disconnect {
+  color: var(--orange);
+}
+.signin input[readonly] {
+  font-family: var(--mono);
+  user-select: all;
+}
+.signin ol {
+  padding-left: 20px;
+  overflow-wrap: anywhere;
+}
+.signin .sample-history {
+  min-width: 0;
+  max-height: 55vh;
+  overflow: auto;
+}
+.signin:has(.sample-history) {
+  max-width: 740px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.signin .installation summary {
+  margin-top: 12px;
+  color: var(--blue);
+}
+.signin .installation button + button {
+  margin-bottom: 12px;
+}
+.signin .sample-history th {
+  position: sticky;
+  top: 0;
+  background: var(--inner);
+}
+.signin:has(.query-lab) {
+  max-width: 1140px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.query-lab {
+  margin-top: 26px;
+  overflow-wrap: anywhere;
+}
+.query-nav,
+.query-lab nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  color: var(--sub);
+}
+.query-nav :first-child {
+  margin-right: auto;
+}
+.query-grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 16px;
+  margin: 26px 0;
+}
+.query-grid article {
+  background: var(--inner);
+  padding: 22px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+.query-grid article:first-child {
+  background: linear-gradient(125deg, var(--tint), var(--inner));
+}
+.query-grid strong,
+.query-lab code {
+  color: var(--mint);
+}
+.query-grid h2 {
+  font-size: 22px;
+  letter-spacing: -0.5px;
+}
+.query-lab nav {
+  gap: 6px;
+  margin: 18px 0;
+}
+.query-lab nav a {
+  padding: 6px 10px;
+  border-radius: 7px;
+  background: var(--bg);
+  color: var(--sub);
+  text-decoration: none;
+}
+.query-lab nav [aria-current="true"] {
+  background: var(--mint);
+  color: var(--bg);
+}
+.query-table {
+  overflow: auto;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  margin-bottom: 20px;
+}
+.query-table table {
+  min-width: 820px;
+}
+.query-table td,
+.query-table th {
+  padding: 14px;
+  text-align: left;
+}
+.query-table meter {
+  width: 64px;
+  accent-color: var(--mint);
+}
+.query-lab summary {
+  cursor: pointer;
+  color: var(--sub);
+}
+@media (max-width: 740px) {
+  .query-grid {
+    grid-template-columns: 1fr;
+  }
+  .query-grid article {
+    padding: 16px;
+  }
+  .signin:has(.query-lab) section {
+    padding: 16px;
+  }
+}
