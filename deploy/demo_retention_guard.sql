@@ -11,7 +11,15 @@ BEGIN
           (rolsuper OR rolcreatedb OR rolcreaterole OR rolreplication OR
            rolbypassrls OR rolinherit OR rolcanlogin)
     ) OR EXISTS (
-        SELECT FROM pg_auth_members WHERE cleanup IN (roleid,member)
+        SELECT FROM pg_auth_members m WHERE cleanup IN (m.roleid,m.member)
+          -- PostgreSQL 16+ records this grant for a non-superuser creator, who
+          -- cannot revoke it. It gives neither SET nor INHERIT. Unknown fails.
+          AND (m.roleid=cleanup AND m.admin_option
+            AND NOT m.set_option AND NOT m.inherit_option
+            AND EXISTS (SELECT FROM pg_roles WHERE oid=m.member
+                        AND rolname='postgres' AND NOT rolsuper)
+            AND EXISTS (SELECT FROM pg_roles WHERE oid=m.grantor AND rolsuper)
+          ) IS NOT TRUE
     ) OR has_database_privilege(cleanup,current_database(),'CREATE')
       OR has_schema_privilege(cleanup,'public','CREATE')
       OR has_schema_privilege(cleanup,ns,'CREATE,USAGE WITH GRANT OPTION')

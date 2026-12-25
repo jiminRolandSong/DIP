@@ -7,7 +7,15 @@ createdb -U bootstrap retention
 pg_dump -U bootstrap -d postgres -n tenancy --schema-only -Fc |
     pg_restore -U bootstrap -d retention --exit-on-error --single-transaction
 psql_lab <<'SQL'
+-- Managed providers have a non-superuser administrator. PostgreSQL then
+-- records an ADMIN-only grant that this administrator cannot revoke.
+SET ROLE postgres;
 CREATE ROLE dip_demo_cleanup NOLOGIN NOINHERIT;
+RESET ROLE;
+DO $$ BEGIN
+    ASSERT (SELECT count(*)=1 AND bool_and(admin_option AND NOT set_option AND NOT inherit_option)
+            FROM pg_auth_members WHERE roleid='dip_demo_cleanup'::regrole);
+END $$;
 INSERT INTO tenancy.alembic_version VALUES ('t007');
 SQL
 
@@ -37,6 +45,11 @@ reject 'Unsafe migrator defaults' 'ALTER DEFAULT PRIVILEGES FOR ROLE migrator IN
 for setup in \
     'GRANT dip_maintenance TO dip_demo_cleanup WITH SET TRUE;' \
     'GRANT dip_demo_cleanup TO workspace WITH SET TRUE;' \
+    'GRANT dip_demo_cleanup TO workspace WITH ADMIN TRUE, INHERIT FALSE, SET FALSE;' \
+    'GRANT dip_demo_cleanup TO postgres WITH SET TRUE;' \
+    'GRANT dip_demo_cleanup TO postgres WITH INHERIT TRUE;' \
+    'SET ROLE postgres; GRANT dip_demo_cleanup TO postgres WITH SET TRUE, INHERIT FALSE; RESET ROLE;' \
+    'SET ROLE postgres; GRANT dip_demo_cleanup TO postgres WITH SET FALSE, INHERIT FALSE; RESET ROLE;' \
     'ALTER ROLE dip_demo_cleanup CREATEDB;' \
     'ALTER ROLE dip_demo_cleanup LOGIN;' \
     'GRANT CREATE ON SCHEMA tenancy TO dip_demo_cleanup;' \
