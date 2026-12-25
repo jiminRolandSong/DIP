@@ -136,3 +136,11 @@ Stage only Git-tracked receiver files with python -m deploy.receiver. Require a 
 ## M23.2 · [Synthetic live gateway](M23_GATEWAY_KO.md)
 
 Preview the gateway separately. No upload or domain creation is included. Never expose the private receiver directly.
+
+## M23.3 · [Cloudflare ingress](M23_CLOUDFLARE_KO.md)
+
+Preview only. `python -m deploy.receiver --preview-ingress` stages the image
+context and `npm run build --prefix worker` bundles the Worker without upload.
+There is no apply path. The guide lists the approval gates, variables, key
+rotation and rollback for a later deployment. Never add a Railway domain or
+TCP proxy to dip-ingress.

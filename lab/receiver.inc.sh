@@ -32,6 +32,13 @@ probe 201
 if [[ ${DIP_GATEWAY_TEST:-0} == 1 ]]; then
   source lab/gateway.inc.sh
 fi
+if [[ ${DIP_INGRESS_TEST:-0} == 1 ]]; then
+  source lab/ingress.inc.sh
+fi
 admin -c "UPDATE tenancy.installation SET revoked_at=now()"
 probe 401
+if [[ ${DIP_INGRESS_TEST:-0} == 1 ]]; then
+  chain revoked
+  ingress_logs
+fi
 echo 'Verified private HTTPS, heartbeat, pooled reconnect and revocation'

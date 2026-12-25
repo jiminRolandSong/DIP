@@ -1,0 +1,8 @@
+{
+  // Without a default configuration, "wrangler deploy" detects a static site and
+  // offers to publish it. This entry point does not exist, so that command fails.
+  // Deployments name an approved configuration with --config.
+  "name": "dip-ingress-refused",
+  "main": "use-an-explicit-config",
+  "compatibility_date": "2026-12-17"
+}

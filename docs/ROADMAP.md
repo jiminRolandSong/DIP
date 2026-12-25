@@ -78,3 +78,8 @@ Local preparation only. Live pooler, restore, private deployment, gateway and in
 ## M23.2 · [Synthetic live gateway](M23_GATEWAY_KO.md)
 
 Local live gateway rehearsal precedes provider checks, external access approval and independent site tests.
+
+## M23.3 · [Cloudflare ingress](M23_CLOUDFLARE_KO.md)
+
+Implementation and local rehearsal only. Independent review, outbound UDP
+from Railway, provider log checks, cost approval and deployment remain open.

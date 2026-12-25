@@ -1,0 +1,57 @@
+{
+  // Template only. A bare "wrangler deploy" reads wrangler.jsonc and fails.
+  // Copy to wrangler.staging.jsonc (untracked) after deployment approval.
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "dip-ingress",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-17",
+  "workers_dev": true,
+  "preview_urls": false,
+  // The exact public authority. Also part of every signature.
+  "vars": { "PUBLIC_HOST": "dip-ingress.example.workers.dev" },
+  // Set the value with "wrangler secret put". Never write it here.
+  "secrets": { "required": ["DIP_INGRESS_KEY"] },
+  // A VPC Service pins one host and port. "wrangler dev" would call the real
+  // service, so local work uses "npm test" instead.
+  "vpc_services": [
+    {
+      "binding": "GATEWAY",
+      "service_id": "00000000-0000-0000-0000-000000000000"
+    }
+  ],
+  // Per Cloudflare location and approximate. The gateway holds the strict limits.
+  "ratelimits": [
+    {
+      "name": "SOURCE_READS",
+      "namespace_id": "23301",
+      "simple": { "limit": 40, "period": 10 }
+    },
+    {
+      "name": "SOURCE_WRITES",
+      "namespace_id": "23302",
+      "simple": { "limit": 40, "period": 10 }
+    },
+    {
+      "name": "ALL_READS",
+      "namespace_id": "23303",
+      "simple": { "limit": 200, "period": 10 }
+    },
+    {
+      "name": "ALL_WRITES",
+      "namespace_id": "23304",
+      "simple": { "limit": 80, "period": 10 }
+    }
+  ],
+  // The page is served free of the daily request quota. Other paths run the Worker.
+  "assets": {
+    "directory": "public",
+    "not_found_handling": "none",
+    "run_worker_first": ["/api/*", "/live.json"]
+  },
+  // Invocation logs can retain client addresses.
+  "observability": {
+    "enabled": false,
+    "logs": { "enabled": false, "invocation_logs": false },
+    "traces": { "enabled": false }
+  }
+}

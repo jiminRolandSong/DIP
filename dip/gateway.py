@@ -94,8 +94,49 @@ def address(value: str) -> str:
     return str(getattr(ip, "ipv4_mapped", None) or ip)
 
 
+class Refused(Exception):
+    """A request stopped at the trust boundary before any body is read."""
+
+    def __init__(self, status: int):
+        self.status = status
+
+
+class Direct:
+    """ADR 0020 profile. Exclusive socket peers overwrite the client address."""
+
+    def __init__(self, host: str, peers: str):
+        self.host = host
+        self.trusted = {address(item.strip()) for item in peers.split(",")}
+
+    def admit(self, request: Request) -> str:
+        h = request.headers
+        sources = h.getlist("x-forwarded-for")
+        if not request.client or len(sources) != 1 or "forwarded" in h:
+            raise Refused(403)
+        try:
+            if address(request.client.host) not in self.trusted:
+                raise Refused(403)
+            source = address(sources[0])
+        except ValueError:
+            raise Refused(403) from None
+        if h.getlist("host") != [self.host] or h.getlist("x-forwarded-proto") != [
+            "https"
+        ]:
+            raise Refused(403)
+        return source
+
+    def reserve(self, request: Request) -> None:
+        """Nothing to consume. The peer is the credential."""
+
+    def intact(self, request: Request, body: bytes) -> bool:
+        return True
+
+
 def create_app(host: str, digest: str, trust: ssl.SSLContext, peers: str) -> Starlette:
-    trusted = {address(item.strip()) for item in peers.split(",")}
+    return build(digest, trust, Direct(host, peers))
+
+
+def build(digest: str, trust: ssl.SSLContext, boundary) -> Starlette:
     if not re.fullmatch("[a-f0-9]{64}", digest):
         raise ValueError("Expected the SHA-256 fingerprint of a synthetic installation")
     feed = Feed()
@@ -112,18 +153,11 @@ def create_app(host: str, digest: str, trust: ssl.SSLContext, peers: str) -> Sta
 
     async def handle(request: Request) -> Response:
         h = request.headers
-        sources = h.getlist("x-forwarded-for")
-        if not request.client or len(sources) != 1 or "forwarded" in h:
-            return Response(status_code=403)
-        try:
-            if address(request.client.host) not in trusted:
-                return Response(status_code=403)
-            source = address(sources[0])
-        except ValueError:
-            return Response(status_code=403)
         path = request.scope["path"]
-        if h.getlist("host") != [host] or h.getlist("x-forwarded-proto") != ["https"]:
-            return Response(status_code=403)
+        try:
+            source = boundary.admit(request)
+        except Refused as error:
+            return Response(status_code=error.status)
         if request.scope["raw_path"] != path.encode() or request.scope["query_string"]:
             return Response(status_code=404)
         post = request.method == "POST"
@@ -136,6 +170,10 @@ def create_app(host: str, digest: str, trust: ssl.SSLContext, peers: str) -> Sta
         ) >= (8 if post else 16):
             return Response(status_code=429)
         bucket.append((now, source))
+        try:
+            boundary.reserve(request)
+        except Refused as error:
+            return Response(status_code=error.status)
         if not post:
             if path == "/live.json":
                 return JSONResponse(feed.snapshot(int(time())), headers=SECURITY)
@@ -168,6 +206,8 @@ def create_app(host: str, digest: str, trust: ssl.SSLContext, peers: str) -> Sta
                     if len(data) + len(chunk) > (2048 if path == HEARTBEAT else 20480):
                         return Response(status_code=413)
                     data.extend(chunk)
+                if not boundary.intact(request, bytes(data)):
+                    return Response(status_code=403)
                 event = (
                     Heartbeat if path == HEARTBEAT else Sample
                 ).model_validate_json(data)
@@ -192,36 +232,44 @@ def create_app(host: str, digest: str, trust: ssl.SSLContext, peers: str) -> Sta
     return app
 
 
+def isolated(env) -> bool:
+    """Neither gateway profile may hold operator, database or agent secrets."""
+    return "PRIVATE KEY" not in env["DIP_RECEIVER_CA_PEM"] and not any(
+        k.endswith("_PASSWORD")
+        or k
+        in {
+            "DATABASE_URL",
+            "DIP_AGENT_TOKEN",
+            "DIP_RECEIVER_KEY_PEM",
+            "RAILWAY_TCP_PROXY_DOMAIN",
+            "RAILWAY_TOKEN",
+            "RAILWAY_API_TOKEN",
+            "SUPABASE_SERVICE_ROLE_KEY",
+            "STORE_HOST",
+            "TARGET_HOST",
+            "PGPASSWORD",
+        }
+        for k in env
+    )
+
+
+def receiver_trust(ca: str) -> ssl.SSLContext:
+    trust = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    trust.load_verify_locations(cadata=ca)
+    return trust
+
+
 def main() -> None:
     env = os.environ
     host = hostname(env["RAILWAY_PUBLIC_DOMAIN"])
-    ca = env["DIP_RECEIVER_CA_PEM"]
     if (
         env.get("RAILWAY_ENVIRONMENT_NAME") != "staging"
         or env.get("RAILWAY_SERVICE_NAME") != "dip-gateway"
         or not host.endswith(".up.railway.app")
-        or "PRIVATE KEY" in ca
-        or any(
-            k.endswith("_PASSWORD")
-            or k
-            in {
-                "DATABASE_URL",
-                "DIP_AGENT_TOKEN",
-                "DIP_RECEIVER_KEY_PEM",
-                "RAILWAY_TCP_PROXY_DOMAIN",
-                "RAILWAY_TOKEN",
-                "RAILWAY_API_TOKEN",
-                "SUPABASE_SERVICE_ROLE_KEY",
-                "STORE_HOST",
-                "TARGET_HOST",
-                "PGPASSWORD",
-            }
-            for k in env
-        )
+        or not isolated(env)
     ):
         raise ValueError("Expected an isolated staging gateway")
-    trust = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
-    trust.load_verify_locations(cadata=ca)
+    trust = receiver_trust(env["DIP_RECEIVER_CA_PEM"])
     app = create_app(host, env["DIP_DEMO_SHA256"], trust, env["DIP_EDGE_PEERS"])
     uvicorn.run(
         app,

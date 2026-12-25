@@ -219,3 +219,13 @@ Use a separate stateless gateway and a memory-only synthetic activity view. See 
 ## M23.2 · Gateway peer verification
 
 ADR 0020 requires exclusive socket peers and per-source quotas. CI checks isolated peer rejection and container logs. Provider evidence remains mandatory before launch.
+
+## M23.3 · [Cloudflare ingress](M23_CLOUDFLARE_KO.md)
+
+Client → HTTPS → Worker → Workers VPC → tunnel → loopback gateway → verified
+HTTPS → private receiver → verified TLS → PostgreSQL. One gateway handler
+serves two trust boundaries. Direct keeps the ADR 0020 socket peer checks.
+Signed accepts only Worker signatures on 127.0.0.1. Each profile has its own
+image, service name and configuration, and neither can start as the other.
+The Worker serves the page from static assets. Only /live.json and the two
+agent routes cross the tunnel. See [ADR 0021](adr/0021-cloudflare-ingress.md).

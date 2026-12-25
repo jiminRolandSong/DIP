@@ -1,0 +1,54 @@
+{
+  "comment": "Synthetic. lab/test_ingress.py and worker/test/sign.test.mjs replay these.",
+  "key": "synthetic-1.AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+  "valid": [
+    {
+      "name": "read",
+      "timestamp": "1766620800",
+      "nonce": "AAECAwQFBgcICQoLDA0ODw",
+      "host": "dip-ingress.example.workers.dev",
+      "method": "GET",
+      "path": "/live.json",
+      "client": "192.0.2.10",
+      "body": "",
+      "authorization": "",
+      "signature": "88136df40cd6d6078086033e85c4c712adeaa5b8ced0dbe3a6581ea0fe1712e5"
+    },
+    {
+      "name": "read over IPv6",
+      "timestamp": "1766620800",
+      "nonce": "AAECAwQFBgcICQoLDA0ODw",
+      "host": "dip-ingress.example.workers.dev",
+      "method": "GET",
+      "path": "/live.json",
+      "client": "2001:db8::1",
+      "body": "",
+      "authorization": "",
+      "signature": "12e7877b774a6128df2c24537471268b39f4473ffa932cb4efdf6565fcf18a9c"
+    },
+    {
+      "name": "heartbeat",
+      "timestamp": "1766620800",
+      "nonce": "AAECAwQFBgcICQoLDA0ODw",
+      "host": "dip-ingress.example.workers.dev",
+      "method": "POST",
+      "path": "/api/v2/agent/heartbeat",
+      "client": "192.0.2.10",
+      "body": "{\"version\":2}",
+      "authorization": "Bearer AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "signature": "0cab0a30df6da8bcbe8061dc21bcc416b1df61dc27f68d32728a35ce72670bcf"
+    },
+    {
+      "name": "non-ASCII body",
+      "timestamp": "1766620800",
+      "nonce": "AAECAwQFBgcICQoLDA0ODw",
+      "host": "dip-ingress.example.workers.dev",
+      "method": "POST",
+      "path": "/api/v2/agent/samples",
+      "client": "198.51.100.7",
+      "body": "{\"note\":\"합성 데이터\"}",
+      "authorization": "Bearer b-_b-_b-_b-_b-_b-_b-_b-_b-_b-_b-_b-_b-_b-_c",
+      "signature": "66883616f0fa621e84a234e73bedcaa36bdb586e33a9d8188bdd3fbf61ee5232"
+    }
+  ]
+}

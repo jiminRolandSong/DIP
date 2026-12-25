@@ -42,8 +42,16 @@ GATEWAY_FILES = (
 )
 
 
-def stage(root: Path, revision: str, *, gateway: bool = False) -> None:
-    for name in GATEWAY_FILES if gateway else FILES:
+INGRESS_FILES = (
+    "Dockerfile.ingress",
+    *GATEWAY_FILES[1:],
+    "dip/ingress.py",
+    "dip/signing.py",
+)
+
+
+def stage(root: Path, revision: str, *, files: tuple[str, ...] = FILES) -> None:
+    for name in files:
         if not git("ls-tree", revision, "--", name).startswith(b"100"):
             raise ValueError(f"Missing ordinary file {name}")
         target = root / ("Dockerfile" if name.startswith("Dockerfile.") else name)
@@ -122,6 +130,11 @@ def main() -> None:
         action="store_true",
         help="Preview the separate gateway image context offline",
     )
+    action.add_argument(
+        "--preview-ingress",
+        action="store_true",
+        help="Preview the Cloudflare ingress image context offline",
+    )
     action.add_argument("--apply", action="store_true")
     action.add_argument(
         "--check-store",
@@ -147,8 +160,12 @@ def main() -> None:
     with TemporaryDirectory() as tmp:
         root = Path(tmp)
         if args.preview_gateway:
-            stage(root, revision, gateway=True)
+            stage(root, revision, files=GATEWAY_FILES)
             print(f"Staged gateway preview {revision}")
+            return
+        if args.preview_ingress:
+            stage(root, revision, files=INGRESS_FILES)
+            print(f"Staged ingress preview {revision}")
             return
         stage(root, revision)
         print(f"Staged private receiver {revision}")

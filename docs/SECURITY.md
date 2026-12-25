@@ -226,3 +226,18 @@ One approved synthetic token fingerprint only. Verify edge isolation, source lim
 ## M23.2 · Gateway peer verification
 
 ADR 0020 requires exclusive socket peers and per-source quotas. CI checks isolated peer rejection and container logs. Provider evidence remains mandatory before launch.
+
+## M23.3 · [Cloudflare ingress](M23_CLOUDFLARE_KO.md)
+
+The gateway trusts a signature, never an address or a forwarded header.
+HMAC-SHA256 covers method, path, public host, client address, body digest,
+token digest, timestamp and nonce. Signatures last 30 seconds and work once
+per process. Two keys may overlap during a rotation. A signature does not
+replace the installation token, which the receiver still authorizes.
+
+Cloudflare terminates public TLS, so the Worker and cloudflared can read the
+agent token. Restrict the account accordingly. An account administrator can
+change the tunnel route, read live tunnel logs or replace the Worker.
+Keep Workers Logs, traces and Logpush off, and use one synthetic installation.
+See the threat model in [ADR 0021](adr/0021-cloudflare-ingress.md).
+No hosted access is approved.
