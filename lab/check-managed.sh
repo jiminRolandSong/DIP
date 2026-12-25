@@ -6,9 +6,8 @@ umask 077
 tmp=$(mktemp -d)
 name=dip-managed-$(openssl rand -hex 8)
 cleanup() {
-  docker rm -fv "$name-api" >/dev/null 2>&1 || true
-  docker network rm "$name-net" >/dev/null 2>&1 || true
-  docker rm -fv "$name" >/dev/null 2>&1 || true
+  docker rm -fv "$name-edge" "$name-gateway" "$name-api" "$name" >/dev/null 2>&1 || true
+  docker network rm "$name-front" "$name-back" "$name-net" >/dev/null 2>&1 || true
   rm -rf "$tmp"
 }
 trap cleanup EXIT

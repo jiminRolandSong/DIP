@@ -116,3 +116,7 @@ Run bash lab/check-managed.sh with PG_MAJOR=16 and 18 to check tenant upgrades, 
 ## M23.2 F · [Private receiver](M23_RECEIVER_KO.md)
 
 Exercise the image on an internal Docker network with a synthetic TLS store. Verify restore ACLs, disconnected sessions, token revocation and failed-auth limits.
+
+## M23.2 · [Synthetic live gateway](M23_GATEWAY_KO.md)
+
+Rehearse edge TLS through PostgreSQL on three local networks and check duplicate suppression, restricted measurements and stale views at two screen widths.

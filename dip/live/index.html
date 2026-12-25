@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>DIP · Live database activity</title>
+  <link rel="stylesheet" href="/live.css" />
+  <script defer src="/live.js"></script>
+  <header>
+    <strong><i></i>DIP</strong><span>Database Intelligence Platform</span
+    ><b>STAGING</b>
+  </header>
+  <main>
+    <section>
+      <div>
+        <small>LIVE DEMO &nbsp; / &nbsp; SYNTHETIC WORKLOAD</small>
+        <h1>Database activity</h1>
+      </div>
+      <output id="status" aria-live="polite">Connecting</output>
+    </section>
+    <div class="cards">
+      <article>Active sessions<strong id="active">—</strong></article>
+      <article>Waiting sessions<strong id="waits">—</strong></article>
+      <article>Last heartbeat<strong id="beat">—</strong></article>
+    </div>
+    <article class="plot">
+      <section>
+        <h2>Session history</h2>
+        <span>Last 10 minutes</span>
+      </section>
+      <p><i></i> Active <i></i> Waiting</p>
+      <div class="chart">
+        <svg
+          role="img"
+          aria-label="Active and waiting sessions by 15-second interval"
+          viewBox="0 0 800 200"
+          preserveAspectRatio="none"
+        ></svg>
+        <span id="peak"></span><span id="empty">Waiting for a sample</span>
+      </div>
+      <section class="axis">
+        <span>−10 min</span><span>−5 min</span><span>Now</span>
+      </section>
+      <p id="note"></p>
+    </article>
+    <footer>
+      One synthetic agent · Only newly accepted readings appear here. History
+      resets when the gateway restarts.
+    </footer>
+  </main>
+</html>
