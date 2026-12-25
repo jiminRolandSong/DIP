@@ -78,7 +78,7 @@ The one-shot migrator runs before API startup. Keep .secrets private and togethe
 - [Optional Supabase storage rehearsal](docs/M23_SUPABASE_KO.md) uses disposable local PostgreSQL with `uv sync --locked` and `bash lab/check-managed.sh`.
 - [Private staging receiver](docs/M23_RECEIVER_KO.md) previews the upload with `python -m deploy.receiver`. No Railway credentials required.
 - [Live synthetic gateway rehearsal](docs/M23_GATEWAY_KO.md) checks the separate demo with `python -m deploy.receiver --preview-gateway`. No hosted URL is configured.
-- [Cloudflare ingress rehearsal](docs/M23_CLOUDFLARE_KO.md) tests a signed Worker-to-gateway path with `npm ci --prefix worker && npm test --prefix worker`. Requires Node 22.19 or later. Nothing is deployed.
+- [Cloudflare ingress rehearsal](docs/M23_CLOUDFLARE_KO.md) tests a signed Worker-to-gateway path with `npm ci --prefix web && npm ci --prefix worker && npm test --prefix worker`. Requires Node 22.19 or later. Nothing is deployed.
 - [Hosted agent and real workload](docs/M23_HOSTED_AGENT_KO.md) previews three private services with `python -m deploy.hosted`. The [workload guide](docs/M23_WORKLOAD_KO.md) and [cost model](docs/M23_COST_MODEL.md) cover limits and spending. Off by default, not deployed.
 - [Architecture](docs/ARCHITECTURE.md) · [Security](docs/SECURITY.md) · [Tests](docs/TEST_STRATEGY.md) · [Roadmap](docs/ROADMAP.md) · [Execution record](PLANS.md)
 

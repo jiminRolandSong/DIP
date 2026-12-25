@@ -1,5 +1,5 @@
 # Worker in workerd, tunnel stand-in, loopback gateway, private receiver, store.
-# Needs "npm ci" and "npm run build" in worker/. Sourced by receiver.inc.sh.
+# Needs "npm ci" in web/ and worker/, then "npm run build" in worker/. Sourced by receiver.inc.sh.
 : "${tmp:?}" "${name:?}" "${host:?}" "${digest:?}" "${token:?}"
 docker network create --internal "$name-in" >/dev/null
 docker network connect --alias "$host" "$name-in" "$name-api"

@@ -21,7 +21,7 @@ Docker, uv, Node 24가 필요하다. 외부 계정은 쓰지 않는다.
 uv sync --locked
 uv run pytest -q tests/test_hosted.py tests/test_schedule.py workload lab/test_hosted_release.py
 python -m deploy.hosted
-npm ci --prefix worker && npm run build --prefix worker
+npm ci --prefix web && npm ci --prefix worker && npm run build --prefix worker
 for image in receiver ingress target workload hosted; do bash lab/build-receiver.sh $image; done
 DIP_HOSTED_TEST=1 DIP_INGRESS_TEST=1 DIP_RECEIVER_TEST=1 PG_MAJOR=18 bash lab/check-managed.sh
 ```

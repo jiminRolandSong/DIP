@@ -144,7 +144,7 @@ test("public v2 routes work offline at the Pages subpath", async ({ page }) => {
   await fits();
   await page.goBack();
   await expect(page.getByText("Unusual value")).toBeVisible();
-  await tab("Agents");
+  await tab("Agent outage");
   await expect(page.locator(".narrative")).toContainText("Agent signal lost");
   await expect(page.locator(".map")).toContainText("5 pending");
   await button("Next event →");
@@ -166,7 +166,25 @@ test("public v2 routes work offline at the Pages subpath", async ({ page }) => {
   await expect(page.locator(".narrative")).toContainText("30,728");
   await expect(page.locator("tbody tr").first()).toContainText("6,932");
   await fits();
-  await tab("PostgreSQL");
+  await expect(page.getByRole("link", { name: "Live" })).toHaveCount(0);
+  await tab("Workspace");
+  await expect(page.locator(".inbox")).toContainText("catalog");
+  await page.getByLabel("Database label").fill("catalog");
+  await expect(page.getByRole("status")).toContainText("already uses");
+  await page.getByLabel("Database label").fill("reporting");
+  await button("Connect database");
+  await expect(page.locator(".fleet li")).toHaveCount(3);
+  await expect(page.locator(".fleet li").last()).toContainText(
+    "Waiting for agent",
+  );
+  await button("Start the agent for catalog");
+  await expect(page.locator(".inbox")).toContainText("No open alerts");
+  await button("Revoke reporting");
+  await expect(page.locator(".fleet li").last()).toContainText("Access ended");
+  await button("Billing");
+  await expect(page.locator(".fleet")).not.toContainText("catalog");
+  await fits();
+  await tab("Incidents");
   await page.getByText("What changed?").click();
   await expect(page.locator(".coach")).toContainText("fourfold");
   await page.getByRole("link", { name: /Replay an agent outage/ }).click();

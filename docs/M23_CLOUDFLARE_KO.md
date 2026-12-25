@@ -19,7 +19,7 @@ Docker, uv, Node 22.19 이상과 Chromium이 필요하다. 외부 계정은 쓰�
 ```sh
 uv sync --locked
 uv run pytest -q lab/test_ingress.py tests/test_gateway.py
-npm ci --prefix worker
+npm ci --prefix web && npm ci --prefix worker
 npm test --prefix worker
 npm ci --prefix web
 npm run test:live --prefix worker
@@ -84,7 +84,7 @@ python -c "import secrets; print('k1.' + secrets.token_urlsafe(32))"
 5. **이미지 배포.** 검토된 커밋의 `Dockerfile.ingress`와 `--preview-ingress`가 고른 파일만 쓴다. 로그에 `Tunnel connected`가 나와야 한다.
 6. **Worker 설정.** `wrangler.template.jsonc`를 `wrangler.staging.jsonc`로 복사해 PUBLIC_HOST와 service_id를 바꾼다. 이 파일은 Git에서 제외된다.
    ```sh
-   npm ci && npm run assets
+   npm ci --prefix ../web && npm ci && npm run assets
    npx wrangler deploy --config wrangler.staging.jsonc --secrets-file <비공개 파일>
    ```
    비공개 파일에는 DIP_INGRESS_KEY만 넣고 배포 후 삭제한다.
