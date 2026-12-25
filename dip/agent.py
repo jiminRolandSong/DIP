@@ -162,15 +162,17 @@ def run_v2(
     stop = shutdown or Event()
     failed = Event()
     lock = Lock()
+    queue = Spool(path, token)
+    # The first heartbeat after a restart must not hide an existing backlog.
+    queued, oldest, dropped = queue.stats()
     state = {
         "poll": 0,
         "status": "starting",
-        "queued": 0,
-        "oldest_seconds": 0,
-        "dropped": 0,
+        "queued": queued,
+        "oldest_seconds": oldest,
+        "dropped": dropped,
         "storage_error": False,
     }
-    queue = Spool(path, token)
 
     def deliver(point: Sample | Heartbeat) -> int:
         try:

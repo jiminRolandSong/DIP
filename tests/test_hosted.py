@@ -131,6 +131,13 @@ def test_requested_shutdown_is_clean_and_keeps_the_queue(tmp_path, monkeypatch):
     queue.db.close()
 
 
+def test_first_heartbeat_after_a_restart_reports_the_backlog(tmp_path, monkeypatch):
+    loop(tmp_path, monkeypatch, 503, finish)
+    # Deliveries still fail, so only the queue on disk can supply this number.
+    _, _, reports = loop(tmp_path, monkeypatch, 503, finish)
+    assert reports[0]["queued"] == 1 and reports[0]["accepted"] is False
+
+
 def test_revocation_is_a_failure_exit(tmp_path, monkeypatch):
     code, _, _ = loop(tmp_path, monkeypatch, 401, lambda *_: None)
     assert code == 1
