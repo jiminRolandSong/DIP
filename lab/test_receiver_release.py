@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 from unittest.mock import Mock
 from uuid import uuid4
 
@@ -78,7 +79,7 @@ def test_preview(monkeypatch, capsys):
 
 def test_gateway_artifact(monkeypatch, tmp_path):
     monkeypatch.setattr(receiver, "git", lambda *args: b"100644 synthetic")
-    receiver.stage(tmp_path, "test", gateway=True)
+    receiver.stage(tmp_path, "test", files=receiver.GATEWAY_FILES)
     assert (tmp_path / "Dockerfile").is_file()
     assert (tmp_path / "dip/live/index.html").is_file()
     assert not (tmp_path / "dip/adapters").exists()
@@ -86,3 +87,41 @@ def test_gateway_artifact(monkeypatch, tmp_path):
     monkeypatch.setattr("sys.argv", ["receiver", "--apply", "--preview-gateway"])
     with pytest.raises(SystemExit):
         receiver.main()
+
+
+def test_ingress_artifact(monkeypatch, tmp_path):
+    monkeypatch.setattr(receiver, "git", lambda *args: b"100644 synthetic")
+    receiver.stage(tmp_path, "test", files=receiver.INGRESS_FILES)
+    assert (tmp_path / "Dockerfile").is_file()
+    assert {path.name for path in (tmp_path / "dip").glob("*.py")} == {
+        "__init__.py",
+        "gateway.py",
+        "ingress.py",
+        "origin.py",
+        "signing.py",
+        "telemetry.py",
+    }
+    assert not (tmp_path / "dip/adapters").exists()
+    publish = Mock()
+    monkeypatch.setattr(receiver, "publish", publish)
+    monkeypatch.setattr("sys.argv", ["receiver", "--preview-ingress"])
+    receiver.main()
+    monkeypatch.setattr("sys.argv", ["receiver", "--apply", "--preview-ingress"])
+    with pytest.raises(SystemExit):
+        receiver.main()
+    publish.assert_not_called()
+
+
+def test_images_copy_the_staged_modules():
+    for dockerfile, files in [
+        ("Dockerfile.gateway", receiver.GATEWAY_FILES),
+        ("Dockerfile.ingress", receiver.INGRESS_FILES),
+    ]:
+        text = Path(dockerfile).read_text()
+        for name in files:
+            if name.endswith(".py"):
+                assert name in text
+        assert "USER 10001:10001" in text
+        assert all(
+            "@sha256:" in line for line in text.splitlines() if line.startswith("FROM ")
+        )
