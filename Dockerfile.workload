@@ -1,0 +1,15 @@
+# pgbench plus a small supervisor. No agent, receiver or telemetry code.
+FROM postgres:18-bookworm@sha256:e742a2668255221388004f3a42b6150a2103f5054ab3a4a93ae9e4f01e551c35 AS client
+RUN mkdir /out && cp /usr/lib/postgresql/18/bin/pgbench /out/ && ldd /out/pgbench | awk '$3 ~ /^\// && $1 !~ /^lib(c|m|resolv)\.so/ {print $3}' | xargs -I{} cp -L {} /out/
+FROM python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64 AS base
+WORKDIR /app
+ENV PATH="/app/.venv/bin:$PATH" PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+RUN pip install --no-cache-dir uv==0.13.9
+COPY pyproject.toml uv.lock ./
+RUN uv sync --frozen --no-dev --no-cache
+COPY --from=client /out/ /opt/pgbench/
+RUN LD_LIBRARY_PATH=/opt/pgbench /opt/pgbench/pgbench --version
+COPY --chmod=0555 dip/__init__.py dip/schedule.py dip/
+COPY --chmod=0555 workload/__init__.py workload/run.py workload/tx.sql workload/
+USER 10001:10001
+CMD ["python", "-m", "workload.run"]
