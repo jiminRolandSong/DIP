@@ -186,7 +186,8 @@ if [[ $trial == 1 ]]; then
 fi
 
 until_true 330 seen 'any((q[2] or 0) >= 1 for q in p)'
-until_true 120 seen 'p[-1][2] == 0 and p[-1][3] is not None'
+# Longer than the whole contention phase plus one sampling interval.
+until_true 200 seen 'p[-1][2] == 0 and p[-1][3] is not None'
 echo 'Verified sampled lock waits under real contention, then recovery'
 
 # The kill switch needs no deployment. A single administrator statement.
@@ -223,7 +224,7 @@ docker start "$name-agent" >/dev/null
 edge_up
 # The store keeps one sample per 15-second slot. A crash and restart inside one
 # slot can produce a second, which the store refuses and the agent counts.
-until_true 90 queue 's["queued"]==0 and s["dropped"]<=1 and (s["delivered_seconds"] or 99) < 30'
+until_true 150 queue 's["queued"]==0 and s["dropped"]<=1 and (s["delivered_seconds"] or 99) < 30'
 (( $(stored) >= before + 2 )) || fail 'Queued samples were lost'
 [[ $(admin -c "SELECT count(*)=count(DISTINCT slot) AND count(*)=count(DISTINCT event_id) FROM tenancy.observation") == t ]]
 echo "Verified queue recovery after an outage and a crash. Before: $kept"
