@@ -41,6 +41,9 @@ def settings(env) -> Settings:
     if (
         env.get("RAILWAY_ENVIRONMENT_NAME") != "staging"
         or env.get("RAILWAY_SERVICE_NAME") != "dip-agent"
+        or env["TARGET_HOST"] != "dip-demo-target.railway.internal"
+        or env.get("TARGET_PORT", "5432") != "5432"
+        or env.get("TARGET_DATABASE", "lab") != "lab"
         or env.get("RAILWAY_VOLUME_MOUNT_PATH") != str(DATA)
         or not re.fullmatch("[A-Za-z0-9_-]{43}", env.get("DIP_AGENT_TOKEN", ""))
         or not env.get("OBSERVER_PASSWORD")

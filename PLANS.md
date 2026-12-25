@@ -344,3 +344,7 @@ Findings while building:
   runs a day.
 
 Deployment, provider checks, spending, hosted workloads and M24 remain on hold.
+
+Post-merge review of #36 found that dip.hosted accepted alternate PostgreSQL
+destinations. Enforce the documented demo host, port and database before
+connecting. The general remote agent retains configurable targets.
