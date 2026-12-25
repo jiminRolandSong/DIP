@@ -2,7 +2,7 @@
 
 ## Current boundary
 
-Milestones through M23.3 are merged to main. M23.4 is implemented and awaits independent review. All were built and validated with synthetic data only. M24 has no approved scope. Production rollout remains separate. Keep work within the owner-approved scope in [PLANS.md](PLANS.md). Obtain approval before further milestones or provisioning infrastructure.
+Milestones through M23.4 are merged to main. Hosted deployment remains on hold. All were built and validated with synthetic data only. M24 has no approved scope. Production rollout remains separate. Keep work within the owner-approved scope in [PLANS.md](PLANS.md). Obtain approval before further milestones or provisioning infrastructure.
 
 Local release preparation, isolated M21 benchmarks, the disposable M22 network rehearsal and the local M23.1 to M23.4 staging rehearsals are in scope. The Cloudflare ingress from M23.3 is implemented but its deployment is not approved. The same holds for the M23.4 hosted agent, target and workload. The only external input allowed for the benchmark is the pinned public Iris flower measurements. No launch or provisioning.
 

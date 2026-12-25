@@ -67,7 +67,7 @@ observer에게는 기본적으로 `pg_read_all_stats`가 없다. 이때는 초�
 |---|---|---|
 | DIP_ENDPOINT | 아니요 | Worker의 HTTPS 주소 |
 | DIP_AGENT_TOKEN | 예 | 합성 설치 전용 토큰 |
-| TARGET_HOST | 아니요 | `dip-demo-target.railway.internal` |
+| TARGET_HOST | 아니요 | `dip-demo-target.railway.internal` 전용. 포트 5432와 DB 이름 `lab`도 고정 |
 | OBSERVER_PASSWORD | 예 | observer 비밀번호 |
 | DIP_TARGET_CA_PEM | 아니요 | 대상 DB 인증서 |
 | RAILWAY_RUN_UID | 아니요 | `0` |

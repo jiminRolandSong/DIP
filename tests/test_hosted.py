@@ -50,6 +50,9 @@ def test_settings_keep_database_and_cloud_trust_apart():
         ("DIP_ENDPOINT", "http://dip-ingress.example.workers.dev"),
         ("DIP_ENDPOINT", "https://u:p@example.test"),
         ("TARGET_HOST", "a,b"),
+        ("TARGET_HOST", "dip-target.railway.internal"),
+        ("TARGET_PORT", "6543"),
+        ("TARGET_DATABASE", "telemetry"),
         ("DIP_TARGET_CA_PEM", "-----BEGIN PRIVATE KEY-----"),
     ],
 )
