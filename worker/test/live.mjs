@@ -56,7 +56,10 @@ try {
       });
     });
     await page.goto(`https://${HOST}/`);
-    await page.getByText("Live", { exact: true }).waitFor({ timeout: 5000 });
+    const status = page.locator("#status");
+    await status
+      .and(page.getByText("Live", { exact: true }))
+      .waitFor({ timeout: 5000 });
     assert.equal(await page.locator("#active").textContent(), "7");
     assert.ok(
       await page.evaluate(
@@ -68,12 +71,20 @@ try {
         path: `${process.env.DIP_SCREENSHOT_DIR}/ingress-${width}.png`,
         fullPage: true,
       });
+    // The same document holds the examples. They need no further request.
+    await page.getByRole("link", { name: "Workspace", exact: true }).click();
+    await page.getByRole("heading", { name: "Alert inbox" }).waitFor();
+    await page.getByRole("link", { name: "Live", exact: true }).click();
+    await status
+      .and(page.getByText("Live", { exact: true }))
+      .waitFor({ timeout: 5000 });
     pages.push([page, problems]);
   }
   await gateway.stop();
   for (const [page, problems] of pages) {
     await page
-      .getByText("Connection lost", { exact: true })
+      .locator("#status")
+      .and(page.getByText("Connection lost", { exact: true }))
       .waitFor({ timeout: 25000 });
     assert.equal(await page.locator("#active").textContent(), "—");
     assert.deepEqual(problems, []);

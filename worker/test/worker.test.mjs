@@ -59,8 +59,9 @@ describe("edge", () => {
   test("the page and its assets come from Cloudflare, not the gateway", async () => {
     for (const [path, type] of [
       ["/", "text/html"],
-      ["/live.js", "text/javascript"],
-      ["/live.css", "text/css"],
+      ["/demo.js", "text/javascript"],
+      ["/demo.css", "text/css"],
+      ["/style.css", "text/css"],
     ]) {
       const response = await edge.fetch(path);
       await response.arrayBuffer();

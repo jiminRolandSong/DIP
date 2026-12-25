@@ -263,3 +263,8 @@ The hosted agent starts as root only to claim a Railway volume and drops to UID
 The [demo retention release gate](adr/0023-demo-retention.md) requires
 independent enrollment evidence, a dedicated role and post-restore ACL
 checks. No global cleanup fallback or automatic rebinding is permitted.
+
+The public site carries one live feed and static examples
+([ADR 0024](adr/0024-one-public-site.md)). The feed may rank query groups of the
+synthetic database by a local number. Never send a group hash, SQL text or the
+data of another installation. Accounts, tokens and registration stay private.

@@ -87,7 +87,13 @@ def test_feed(edge, monkeypatch):
         "waits": 3,
     }
     monkeypatch.setattr(gateway, "time", lambda: 1010)
-    empty = {"heartbeat": None, "agent": None, "points": [], "schedule": None}
+    empty = {
+        "heartbeat": None,
+        "agent": None,
+        "points": [],
+        "queries": [],
+        "schedule": None,
+    }
     for code in (200, 401, 429, 502):
         upstream.return_value = code
         assert client.post(SAMPLES, headers=headers, json=point).status_code == code
@@ -108,6 +114,7 @@ def test_feed(edge, monkeypatch):
             [10, 8, 3, None, None, None, None],
             [5, None, None, None, None, None, None],
         ],
+        "queries": [],
         "schedule": None,
     }
     monkeypatch.setattr(gateway, "time", lambda: 1605)
@@ -281,6 +288,48 @@ def test_lock_signal_needs_slower_calls_and_sampled_waits():
     assert view["points"][-1][5:] == [400.0, ["lock", "slower"]]
     text = json.dumps(view)
     assert str(EPOCH) not in text and "group" not in text
+
+
+def test_query_ranking_has_numbers_only_and_expires():
+    other = uuid4()
+
+    def sample(i, second=0, **changes):
+        base = counters(START + 15 * i, i).queries.model_dump()
+        slow = base["groups"][0] | {
+            "group": other,
+            "calls": i * 15,
+            "execution_us": i * 15 * 40_000 + second,
+            "locks": 2,
+        }
+        return counters(
+            START + 15 * i,
+            i,
+            locks=2,
+            queries=base | {"groups": (*base["groups"], slow)} | changes,
+        )
+
+    samples = [sample(i) for i in range(6)]
+    feed = feed_of(samples)
+    now = START + 80
+    view = feed.snapshot(now)
+    # The heavier group leads although it has fewer calls.
+    assert [q[1:] for q in view["queries"]] == [
+        [1.0, 40.0, 40.0, 2],
+        [2.0, 10.0, 5.0, 0],
+    ]
+    assert sorted(q[0] for q in view["queries"]) == [1, 2]
+    text = json.dumps(view)
+    assert str(other) not in text and str(EPOCH) not in text
+    # Labels stay with their group. A stale sample ranks nothing.
+    label = view["queries"][0][0]
+    feed.record(sample(6))
+    assert feed.snapshot(START + 95)["queries"][0][0] == label
+    assert feed.snapshot(START + 200)["queries"] == []
+    # A gap, a statistics reset or a truncated list withholds the ranking.
+    assert feed_of(samples[:3] + samples[4:]).snapshot(now)["queries"] == []
+    for change in ({"reset_us": 10**15 + 1}, {"truncated": True}, {"evictions": 1}):
+        broken = feed_of([*samples[:5], sample(5, **change)])
+        assert broken.snapshot(now)["queries"] == []
 
 
 def test_history_is_bounded_and_calendar_is_opt_in(edge, monkeypatch):

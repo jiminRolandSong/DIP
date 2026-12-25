@@ -379,3 +379,10 @@ created by a non-superuser administrator always has one ADMIN-only grant, so
 installation on Supabase would fail. The lab used a superuser and missed it.
 Accept that exact row only and create the lab role the same way. Hosted
 installation, deletion and scheduling remain unapproved.
+
+### M23.5 one public site
+
+Join the live view and the walkthrough in one navigation and redesign both.
+Add a query group ranking to the live feed and a simulated workspace page.
+[ADR 0024](docs/adr/0024-one-public-site.md) records the changed boundary.
+Local tests only. The Worker and gateway deployments need approval.

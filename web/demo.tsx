@@ -1,66 +1,109 @@
-import { AgentReplay, Benchmarks } from "./demo/investigations";
-import { Header, Icon } from "./chrome";
-import { Trends, signals } from "./trend";
+import { useEffect, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
-import { useState, useEffect } from "react";
-import { Facts, Summary } from "./summary";
+import { Icon } from "./chrome";
+import { Incidents } from "./demo/incidents";
+import { AgentReplay, Benchmarks } from "./demo/investigations";
+import { AccessDemo, Forecast, IndexLab } from "./demo/labs";
+import { Live } from "./demo/live";
+import { Workspace } from "./demo/workspace";
 
-import { IndexLab, Forecast, AccessDemo } from "./demo/labs";
-const pages = [
-  ["incidents", "PostgreSQL", "pulse"],
-  ["index", "MySQL", "db"],
-  ["forecast", "Forecast", "bars"],
-  ["access", "Access", "lock"],
-  ["agents", "Agents", "pulse"],
-  ["benchmarks", "Benchmarks", "bars"],
-] as const;
-const selected = () =>
-  Math.max(
-    0,
-    pages.findIndex(([id]) => location.hash === "#" + id),
-  );
-const cases = {
-  possible_lock_contention: {
-    name: "Lock contention",
-    rate: 2,
-    mean: 32,
-    check:
-      "Repeat without the lock holder and compare the same group. A slow disk can also extend individual calls.",
-  },
-  volume: {
-    name: "Volume surge",
-    rate: 6,
-    mean: 8,
-    check:
-      "Compare request counts with the previous window. More users and client retries can both increase calls.",
-  },
-  slowdown: {
-    name: "Slower calls",
-    rate: 2,
-    mean: 32,
-    check:
-      "Compare data distribution and I/O under the same load. Short lock waits may fall between samples.",
-  },
+// Only the hosted page names a feed. The offline build has no connection.
+const feed = document.documentElement.dataset.feed;
+const REPOSITORY = "https://github.com/jiminRolandSong/DIP";
+
+type Page = {
+  id: string;
+  title: string;
+  icon: Parameters<typeof Icon>[0]["name"];
+  kind: string;
+  view: ReactNode;
 };
-type Scenario = keyof typeof cases;
-function windowSummary(
-  rate: number,
-  mean: number,
-  seconds: number,
-  waits: number,
-) {
-  return {
-    calls: rate * seconds,
-    calls_per_s: rate,
-    seconds,
-    execution_ms: rate * mean * seconds,
-    execution_ms_per_s: rate * mean,
-    mean_ms: mean,
-    lock_samples: waits,
-  };
-}
-function Demo() {
-  const [tab, change] = useState(selected);
+const groups: [string, Page[]][] = [
+  [
+    "Investigate",
+    [
+      {
+        id: "incidents",
+        title: "Incidents",
+        icon: "scan",
+        kind: "Fixed example",
+        view: <Incidents />,
+      },
+      {
+        id: "index",
+        title: "Index lab",
+        icon: "db",
+        kind: "Recorded lab run",
+        view: <IndexLab />,
+      },
+      {
+        id: "forecast",
+        title: "Forecast",
+        icon: "spark",
+        kind: "Fixed example",
+        view: <Forecast />,
+      },
+    ],
+  ],
+  [
+    "Operate",
+    [
+      {
+        id: "workspace",
+        title: "Workspace",
+        icon: "bars",
+        kind: "Simulation",
+        view: <Workspace />,
+      },
+      {
+        id: "access",
+        title: "Access",
+        icon: "lock",
+        kind: "Simulation",
+        view: <AccessDemo />,
+      },
+      {
+        id: "agents",
+        title: "Agent outage",
+        icon: "clock",
+        kind: "Simulation",
+        view: <AgentReplay />,
+      },
+    ],
+  ],
+  [
+    "Measure",
+    [
+      {
+        id: "benchmarks",
+        title: "Benchmarks",
+        icon: "bars",
+        kind: "Recorded lab run",
+        view: <Benchmarks />,
+      },
+    ],
+  ],
+];
+if (feed)
+  groups.unshift([
+    "Now",
+    [
+      {
+        id: "live",
+        title: "Live",
+        icon: "pulse",
+        kind: "",
+        view: <Live feed={feed} />,
+      },
+    ],
+  ]);
+const pages = groups.flatMap(([, items]) => items);
+const selected = () =>
+  pages.find(({ id }) => location.hash === "#" + id) ?? pages[0];
+
+function Site() {
+  const [page, change] = useState(selected);
+  const [light, toggle] = useState(false);
   useEffect(() => {
     const route = () => {
       change(selected());
@@ -69,203 +112,61 @@ function Demo() {
     window.addEventListener("hashchange", route);
     return () => window.removeEventListener("hashchange", route);
   }, []);
-  const [key, select] = useState<Scenario>("possible_lock_contention");
-  const { rate, mean, check } = cases[key];
-  const lock = key === "possible_lock_contention";
-  const base = windowSummary(2, 8, 300, 0),
-    current = windowSummary(rate, mean, 60, lock ? 2 : 0);
-  const evidence: Facts["evidence"] = Array.from({ length: 25 }, (_, i) => ({
-    sample_id: "demo-" + String(i + 1).padStart(2, "0"),
-    slot_utc: new Date(Date.UTC(2026, 0, 1, 12, 0, i * 15)).toISOString(),
-    window: i < 20 ? "baseline" : i === 20 ? "boundary" : "current",
-    lock_wait_count: lock && (i === 21 || i === 22) ? 1 : 0,
-  }));
-  const metrics = signals(rate, mean, lock);
-  const series = metrics[0].values;
   return (
-    <>
-      <Header demo />
-      <main className="demo">
-        <div className="workspace">
-          <div className="edition">
-            <strong>DIP 2.0</strong> / Interactive lab
-          </div>
-          <nav aria-label="Workspace">
-            {pages.map(([id, title, icon], i) => (
-              <a
-                key={id}
-                href={"#" + id}
-                aria-current={tab === i ? "page" : undefined}
-              >
-                <Icon name={icon} />
-                {title}
-              </a>
-            ))}
-          </nav>
+    <div className="site">
+      <div className="rail">
+        <a className="mark" href={"#" + pages[0].id} aria-label="DIP home">
+          <svg width="30" height="32" viewBox="0 0 34 36" aria-hidden="true">
+            <path className="low" d="m1 21 16 8 16-8v6l-16 8-16-8z" />
+            <path className="mid" d="m1 12 16 8 16-8v6l-16 8-16-8z" />
+            <path className="top" d="M1 8 17 0l16 8-16 9z" />
+          </svg>
+          <strong>DIP</strong>
+        </a>
+        <nav aria-label="Pages">
+          {groups.map(([name, items]) => (
+            <div key={name}>
+              <span>{name}</span>
+              {items.map(({ id, title, icon }) => (
+                <a
+                  key={id}
+                  href={"#" + id}
+                  aria-current={page.id === id ? "page" : undefined}
+                >
+                  <Icon name={icon} />
+                  {title}
+                </a>
+              ))}
+            </div>
+          ))}
+        </nav>
+        <div className="foot">
+          <button
+            className="theme"
+            aria-label={light ? "Use dark theme" : "Use light theme"}
+            onClick={() => {
+              document.documentElement.classList.toggle("light", !light);
+              toggle(!light);
+            }}
+          >
+            <Icon name={light ? "moon" : "sun"} />
+          </button>
+          <a href={REPOSITORY}>GitHub ↗</a>
         </div>
-        {tab === 1 ? (
-          <IndexLab />
-        ) : tab === 2 ? (
-          <Forecast />
-        ) : tab === 3 ? (
-          <AccessDemo />
-        ) : tab === 4 ? (
-          <AgentReplay />
-        ) : tab === 5 ? (
-          <Benchmarks />
-        ) : (
-          <>
-            <div className="line intro">
-              <div>
-                <h1>Why did execution time rise?</h1>
-                <p>
-                  <Icon name="db" /> PostgreSQL · Query group 01 · 12:00–12:06
-                  UTC
-                </p>
-              </div>
-              <nav aria-label="Incident">
-                {(Object.keys(cases) as Scenario[]).map((k) => (
-                  <button
-                    key={k}
-                    aria-pressed={key === k}
-                    onClick={() => select(k)}
-                  >
-                    <Icon
-                      name={
-                        k === "volume"
-                          ? "bars"
-                          : k === "slowdown"
-                            ? "clock"
-                            : "lock"
-                      }
-                    />
-                    {cases[k].name}
-                  </button>
-                ))}
-              </nav>
-            </div>
-            <div className="story">
-              <Trends metrics={metrics} />
-              <section className="diagnosis">
-                <div className="line">
-                  <h2>
-                    <Icon name="scan" /> Diagnosis
-                  </h2>
-                  <small>Rule v1</small>
-                </div>
-                <h3>{lock ? "Possible lock contention" : cases[key].name}</h3>
-                <Summary
-                  key={key}
-                  finding={{
-                    rule_code: key,
-                    evidence,
-                    details: { baseline: base, current },
-                  }}
-                />
-                <div className="coach">
-                  <h4>
-                    <Icon name="spark" /> DBA Copilot · Rule preview
-                  </h4>
-                  <p>{check}</p>
-                  <details key={key}>
-                    <summary>What changed?</summary>
-                    <p>
-                      Execution time rose from 16 to {rate * mean} ms/s.{" "}
-                      {rate === 2
-                        ? "The call rate stayed at 2/s. Mean duration increased fourfold."
-                        : "The call rate tripled while mean duration stayed at 8 ms."}{" "}
-                      Compare the windows below.
-                    </p>
-                  </details>
-                </div>
-              </section>
-            </div>
-            <div className="explore">
-              <a href="#agents">
-                <Icon name="pulse" />
-                <div>
-                  Replay an agent outage{" "}
-                  <p>Five missed heartbeats. Can the history recover?</p>
-                </div>
-                <span aria-hidden="true">→</span>
-              </a>
-              <a href="#benchmarks">
-                <Icon name="bars" />
-                <div>
-                  Inspect the benchmark results{" "}
-                  <p>6,932 transactions. Why did the counter stay at zero?</p>
-                </div>
-                <span aria-hidden="true">→</span>
-              </a>
-            </div>
-            <section className="comparison">
-              <div className="line">
-                <h2>Window comparison</h2>
-                <span>25 samples · One query group</span>
-              </div>
-              <table>
-                <thead>
-                  <tr>
-                    <th>Metric</th>
-                    <th>Baseline</th>
-                    <th>Current</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {[
-                    ["Calls", 600, current.calls],
-                    ["Calls/s", 2, rate],
-                    ["Mean ms", 8, mean],
-                    ["Lock samples", 0, current.lock_samples],
-                    ["Execution ms/s", 16, current.execution_ms_per_s],
-                  ].map(([k, b, c]) => (
-                    <tr key={k}>
-                      <td>{k}</td>
-                      <td>{b}</td>
-                      <td>{c}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              <details>
-                <summary>Inspect 25 samples</summary>
-                <div className="scroll">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>ID</th>
-                        <th>UTC</th>
-                        <th>Exec ms/s</th>
-                        <th>Waits</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {evidence.map((e, i) => (
-                        <tr key={i}>
-                          <td>{e.sample_id}</td>
-                          <td>{e.slot_utc.slice(11, 19)}</td>
-                          <td>{series[i - 1] ?? "—"}</td>
-                          <td>{e.lock_wait_count}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </details>
-            </section>
-          </>
-        )}
+      </div>
+      <main className="demo">
+        {page.kind && <p className="kind">{page.kind}</p>}
+        {page.view}
         <footer>
           <p>
-            Fixed examples and lab results · No database connection. Optional AI
-            runs in your browser.
+            {page.id === "live"
+              ? "One agent watches one synthetic PostgreSQL database. Every number comes from a sample that DIP accepted. History resets when the gateway restarts."
+              : "This page makes no database connection. Optional AI runs in your browser."}
           </p>
-          <a href="https://github.com/jiminRolandSong/DIP">
-            View DIP on GitHub ↗
-          </a>
+          <span>DIP 2.0</span>
         </footer>
       </main>
-    </>
+    </div>
   );
 }
-createRoot(document.getElementById("root")!).render(<Demo />);
+createRoot(document.getElementById("root")!).render(<Site />);

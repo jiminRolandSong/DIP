@@ -28,7 +28,7 @@
 
 ```sh
 python -m pytest -q lab/test_ingress.py tests/test_gateway.py tests/test_hosted.py lab/test_check_live.py lab/test_hosted_release.py workload
-npm ci --prefix worker
+npm ci --prefix web && npm ci --prefix worker
 npm test --prefix worker
 ```
 

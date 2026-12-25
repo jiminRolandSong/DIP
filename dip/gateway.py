@@ -41,6 +41,10 @@ SIGNALS = {
 }
 
 
+TOP = 6  # Query groups in the public ranking.
+MINUTE = 4  # Sampling intervals behind each ranking.
+
+
 def mean_ms(previous: dict, current: dict) -> float | None:
     """Mean time of tracked statements that finished between two samples."""
     a, b = (p.get("queries") or {} for p in (previous, current))
@@ -60,6 +64,43 @@ def mean_ms(previous: dict, current: dict) -> float | None:
     return round(time_us / calls / 1000, 3) if calls > 0 and time_us >= 0 else None
 
 
+def ranked(rows: list[dict], labels: dict[str, int]) -> list[list]:
+    """Load per query group between two samples. Never returns a group hash.
+
+    Each entry is a local number, calls/s, execution ms/s, mean ms and sampled
+    lock waits. The number only says that two readings mean the same group.
+    """
+    first, last = rows[0], rows[-1]
+    a, b = first.get("queries") or {}, last.get("queries") or {}
+    if (
+        any(q.get("status") != "available" or q["truncated"] for q in (a, b))
+        or a["reset_us"] != b["reset_us"]
+        or a["evictions"] != b["evictions"]
+    ):
+        return []
+    seconds = last["tick"] - first["tick"]
+    before = {g["group"]: g for g in a["groups"]}
+    result = []
+    for g in b["groups"]:
+        old = before.get(g["group"], {"calls": 0, "execution_us": 0})
+        calls = g["calls"] - old["calls"]
+        time_us = g["execution_us"] - old["execution_us"]
+        if calls < 0 or time_us < 0:
+            return []
+        if calls:
+            label = labels.setdefault(g["group"], len(labels) + 1)
+            result.append(
+                [
+                    label,
+                    round(calls / seconds, 2),
+                    round(time_us / 1000 / seconds, 2),
+                    round(time_us / 1000 / calls, 3),
+                    g["locks"],
+                ]
+            )
+    return sorted(result, key=lambda r: (-r[2], r[0]))[:TOP]
+
+
 class Feed:
     """Only already accepted scalar measurements can enter this projection.
 
@@ -72,6 +113,8 @@ class Feed:
         self.rows: dict[int, dict] = {}
         self.signals: dict[int, list[str] | None] = {}
         self.points: list[tuple] = []
+        self.labels: dict[str, int] = {}
+        self.queries: list[list] = []
 
     def record(self, event: Heartbeat | Sample):
         if isinstance(event, Heartbeat):
@@ -105,7 +148,17 @@ class Feed:
     def project(self) -> list[tuple]:
         points = []
         previous = None
-        for row in history([dict(self.rows[s]) for s in sorted(self.rows)]):
+        rows = history([dict(self.rows[s]) for s in sorted(self.rows)])
+        recent = rows[-MINUTE - 1 :]
+        comparable = len(recent) > MINUTE and all(
+            r["commits_per_s"] is not None for r in recent[1:]
+        )
+        if len(self.labels) > 500:  # Statistics hold 100 groups. Bound churn.
+            self.labels.clear()
+        self.queries = (
+            ranked([r["payload"] for r in recent], self.labels) if comparable else []
+        )
+        for row in rows:
             p = row["payload"]
             commits = row["commits_per_s"]
             rollbacks = row["rollbacks_per_s"]
@@ -133,6 +186,10 @@ class Feed:
             "points": [
                 [max(0, now - p[0]), *p[1:]] for p in self.points if p[0] > now - 600
             ],
+            # The page shows this as current load, so it expires with the sample.
+            "queries": self.queries
+            if self.points and self.points[-1][0] > now - 45
+            else [],
         }
 
 

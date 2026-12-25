@@ -357,45 +357,9 @@ body {
 .demo {
   padding-top: 0;
 }
-.workspace,
-.workspace a,
 .coach h4 {
   display: flex;
   align-items: center;
-}
-.workspace {
-  justify-content: space-between;
-  border-bottom: 1px solid var(--border);
-  margin-bottom: 32px;
-}
-.workspace nav {
-  padding: 0;
-  background: none;
-  border: 0;
-  gap: 22px;
-}
-.workspace a {
-  padding: 17px 0;
-  gap: 8px;
-  text-decoration: none;
-  color: var(--sub);
-  border-bottom: 2px solid transparent;
-  font-size: 13px;
-  font-weight: 600;
-}
-.workspace a:hover,
-.workspace a[aria-current] {
-  color: var(--mint);
-  border-color: currentColor;
-}
-.edition {
-  font: 12px var(--mono);
-  color: var(--sub);
-}
-.edition strong {
-  letter-spacing: 1px;
-  color: var(--mint);
-  margin-right: 6px;
 }
 .intro h1 {
   font-size: clamp(26px, 2.65vw, 39px);
@@ -478,28 +442,8 @@ body {
   border-top: 1px solid var(--border);
 }
 @media (max-width: 810px) {
-  .edition {
-    display: none;
-  }
-  .workspace nav {
-    width: 100%;
-    justify-content: space-between;
-    gap: 3px;
-  }
-  .workspace {
-    margin-bottom: 22px;
-  }
-  .workspace a {
-    font-size: 12px;
-  }
 }
 @media (max-width: 560px) {
-  .workspace a {
-    padding: 13px 0;
-  }
-  .workspace a svg {
-    display: none;
-  }
   .intro h1 {
     line-height: 1.1;
   }
@@ -612,24 +556,8 @@ body {
   color: var(--mint);
 }
 @media (max-width: 1000px) {
-  .edition {
-    display: none;
-  }
-  .workspace nav {
-    width: 100%;
-    justify-content: space-between;
-    gap: 4px;
-  }
 }
 @media (max-width: 640px) {
-  .workspace nav {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-  }
-  .workspace a {
-    justify-content: center;
-    padding: 10px 0;
-  }
   .steps {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
