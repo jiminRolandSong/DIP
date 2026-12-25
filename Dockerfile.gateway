@@ -4,7 +4,7 @@ ENV PATH="/app/.venv/bin:$PATH" PYTHONDONTWRITEBYTECODE=1
 RUN pip install --no-cache-dir uv==0.13.9
 COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev --no-cache
-COPY --chmod=0555 dip/__init__.py dip/gateway.py dip/origin.py dip/telemetry.py dip/
+COPY --chmod=0555 dip/__init__.py dip/analysis.py dip/gateway.py dip/origin.py dip/performance.py dip/schedule.py dip/telemetry.py dip/
 COPY --chmod=0555 dip/live/ dip/live/
 USER 10001:10001
 CMD ["python", "-m", "dip.gateway"]

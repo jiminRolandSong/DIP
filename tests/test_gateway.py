@@ -1,13 +1,15 @@
 import hashlib
+import json
 import secrets
 import ssl
 from unittest.mock import Mock
+from uuid import uuid4
 
 import pytest
 from starlette.testclient import TestClient
 
 from dip import gateway
-from dip.telemetry import HEARTBEAT, SAMPLES
+from dip.telemetry import HEARTBEAT, SAMPLES, Sample
 
 HOST = "demo.up.railway.app"
 
@@ -85,7 +87,7 @@ def test_feed(edge, monkeypatch):
         "waits": 3,
     }
     monkeypatch.setattr(gateway, "time", lambda: 1010)
-    empty = {"heartbeat": None, "points": []}
+    empty = {"heartbeat": None, "agent": None, "points": [], "schedule": None}
     for code in (200, 401, 429, 502):
         upstream.return_value = code
         assert client.post(SAMPLES, headers=headers, json=point).status_code == code
@@ -101,7 +103,12 @@ def test_feed(edge, monkeypatch):
     assert client.post(SAMPLES, headers=headers, json=restricted).status_code == 201
     assert client.get("/live.json").json() == {
         "heartbeat": None,
-        "points": [[10, 8, 3], [5, None, None]],
+        "agent": None,
+        "points": [
+            [10, 8, 3, None, None, None, None],
+            [5, None, None, None, None, None, None],
+        ],
+        "schedule": None,
     }
     monkeypatch.setattr(gateway, "time", lambda: 1605)
     assert client.get("/live.json").json() == empty
@@ -190,3 +197,106 @@ def test_ambiguous_source(edge):
 def test_no_wildcard_edge(peers):
     with pytest.raises(ValueError):
         gateway.create_app(HOST, "a" * 64, ssl.create_default_context(), peers)
+
+
+def counters(slot, work, *, calls=30, cost=5000, locks=0, **changes):
+    """One accepted sample. Work is the number of finished 15-second steps."""
+    return Sample.model_validate(
+        {
+            "version": 2,
+            "engine": "postgresql",
+            "event_id": uuid4(),
+            "epoch": EPOCH,
+            "sequence": slot,
+            "observed": slot + 1,
+            "tick": float(slot),
+            "status": "available",
+            "commits": 1000 + work * calls,
+            "rollbacks": 0,
+            "scope": "database",
+            "restart": 10**15,
+            "target_time": slot + 1,
+            "activity": "available",
+            "active": 3 if locks else 0,
+            "waits": locks,
+            "queries": {
+                "status": "available",
+                "reset_us": 10**15,
+                "evictions": 0,
+                "truncated": False,
+                "groups": (
+                    {
+                        "group": EPOCH,
+                        "calls": work * calls,
+                        "execution_us": work * calls * cost,
+                        "locks": locks,
+                    },
+                ),
+            },
+            **changes,
+        }
+    )
+
+
+EPOCH = uuid4()
+START = 1_800_000_000
+
+
+def feed_of(samples):
+    feed = gateway.Feed()
+    for sample in samples:
+        feed.record(sample)
+    return feed
+
+
+def test_rates_and_rules_come_from_adjacent_accepted_samples():
+    samples = [counters(START + 15 * i, i) for i in range(25)]
+    feed = feed_of(samples)
+    now = START + 15 * 24 + 5
+    points = feed.snapshot(now)["points"]
+    assert points[0] == [364, 0, 0, None, None, None, None]
+    assert points[-1] == [4, 0, 0, 2.0, 0.0, 5.0, []]
+    # Late delivery in any order gives the same view.
+    mixed = samples[::2] + samples[1::2]
+    assert feed_of(mixed).snapshot(now) == feed.snapshot(now)
+    # One lost sample leaves a gap instead of a guess.
+    gap = feed_of(samples[:20] + samples[21:]).snapshot(now)["points"]
+    assert gap[20][3] is None and gap[-1][6] is None
+
+
+def test_lock_signal_needs_slower_calls_and_sampled_waits():
+    samples = [counters(START + 15 * i, i) for i in range(21)]
+    for i in range(21, 25):
+        base = samples[20].queries.groups[0]
+        extra = i - 20
+        group = {
+            "group": EPOCH,
+            "calls": base.calls + extra * 30,
+            "execution_us": base.execution_us + extra * 30 * 400_000,
+            "locks": 3,
+        }
+        queries = samples[20].queries.model_dump() | {"groups": (group,)}
+        samples.append(counters(START + 15 * i, i, locks=3, queries=queries))
+    view = feed_of(samples).snapshot(START + 365)
+    assert view["points"][-1][5:] == [400.0, ["lock", "slower"]]
+    text = json.dumps(view)
+    assert str(EPOCH) not in text and "group" not in text
+
+
+def test_history_is_bounded_and_calendar_is_opt_in(edge, monkeypatch):
+    feed = feed_of(counters(START + 15 * i, i) for i in range(200))
+    assert len(feed.rows) == 64 and len(feed.signals) <= 64
+    assert len(feed.snapshot(START + 15 * 199 + 5)["points"]) == 40
+    assert len(json.dumps(feed.snapshot(START + 3000))) < 8192  # Worker limit.
+    assert edge[0].get("/live.json").json()["schedule"] is None
+    app = gateway.create_app(
+        HOST, "a" * 64, ssl.create_default_context(), "192.0.2.1", "baseline:8,idle:2"
+    )
+    client = TestClient(
+        app,
+        client=("192.0.2.1", 1),
+        base_url="https://" + HOST,
+        headers={"X-Forwarded-Proto": "https", "X-Forwarded-For": "192.0.2.2"},
+    )
+    monkeypatch.setattr(gateway, "time", lambda: 600 * 9 + 500)
+    assert client.get("/live.json").json()["schedule"] == ["idle", 100]

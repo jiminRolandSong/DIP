@@ -218,7 +218,12 @@ def configure(env):
     if env.get("DIP_INGRESS_KEY_NEXT"):
         keys.append(env["DIP_INGRESS_KEY_NEXT"])
     trust = receiver_trust(env["DIP_RECEIVER_CA_PEM"])
-    app = build(env["DIP_DEMO_SHA256"], trust, Signed(host, keyring(keys)))
+    app = build(
+        env["DIP_DEMO_SHA256"],
+        trust,
+        Signed(host, keyring(keys)),
+        env.get("DIP_SCHEDULE", ""),
+    )
     return app, token
 
 

@@ -46,7 +46,12 @@ for attempt in range(15):
             raise
         time.sleep(0.3)
 request("/live.json?marker=DIP_LOG_CANARY", 404)
-assert json.loads(request("/live.json", 200)) == {"heartbeat": None, "points": []}
+assert json.loads(request("/live.json", 200)) == {
+    "heartbeat": None,
+    "agent": None,
+    "points": [],
+    "schedule": None,
+}
 time.sleep(1)
 now = int(time.time())
 base = {
@@ -86,5 +91,5 @@ view = json.loads(request("/live.json", 200))
 assert (
     view["heartbeat"] < 15
     and len(view["points"]) == 1
-    and view["points"][0][1:] == [6, 2]
+    and view["points"][0][1:3] == [6, 2]
 )

@@ -158,7 +158,7 @@ def test_valid_request_reaches_the_feed(edge):
     path, sent, auth, _ = edge.upstream.call_args.args
     assert (path, sent, auth) == (SAMPLES, body, "Bearer " + edge.token)
     view = edge.client.get("/live.json", headers=edge.headers("GET", "/live.json"))
-    assert view.json()["points"][0][1:] == [8, 3]
+    assert view.json()["points"][0][1:3] == [8, 3]
 
 
 def test_duplicate_delivery_is_shown_once(edge):

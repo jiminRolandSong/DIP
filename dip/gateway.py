@@ -21,7 +21,9 @@ from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
 from dip.origin import hostname
-from dip.telemetry import HEARTBEAT, SAMPLES, Heartbeat, Sample
+from dip.performance import WINDOW, analyze
+from dip.schedule import at, parse
+from dip.telemetry import HEARTBEAT, SAMPLES, Heartbeat, Sample, history
 
 SECURITY = {
     "Cache-Control": "no-store",
@@ -32,35 +34,105 @@ SECURITY = {
 }
 
 
+SIGNALS = {
+    "slowdown": "slower",
+    "volume": "volume",
+    "possible_lock_contention": "lock",
+}
+
+
+def mean_ms(previous: dict, current: dict) -> float | None:
+    """Mean time of tracked statements that finished between two samples."""
+    a, b = (p.get("queries") or {} for p in (previous, current))
+    if (
+        any(q.get("status") != "available" or q["truncated"] for q in (a, b))
+        or a["reset_us"] != b["reset_us"]
+        or a["evictions"] != b["evictions"]
+    ):
+        return None
+    before = {g["group"]: g for g in a["groups"]}
+    calls = time_us = 0
+    for g in b["groups"]:
+        # A group without an earlier value started from zero.
+        old = before.get(g["group"], {"calls": 0, "execution_us": 0})
+        calls += g["calls"] - old["calls"]
+        time_us += g["execution_us"] - old["execution_us"]
+    return round(time_us / calls / 1000, 3) if calls > 0 and time_us >= 0 else None
+
+
 class Feed:
-    """Only already accepted scalar measurements can enter this projection."""
+    """Only already accepted scalar measurements can enter this projection.
+
+    Holds 16 minutes so that the oldest visible point still has the six-minute
+    window that the query rules need.
+    """
 
     def __init__(self):
         self.beat = None
-        self.points = deque(maxlen=40)
+        self.rows: dict[int, dict] = {}
+        self.signals: dict[int, list[str] | None] = {}
+        self.points: list[tuple] = []
 
     def record(self, event: Heartbeat | Sample):
         if isinstance(event, Heartbeat):
-            self.beat = max(self.beat or 0, event.observed)
-        else:
-            ok = event.status == "available" and event.activity == "available"
-            self.points.append(
+            if not self.beat or event.observed >= self.beat.observed:
+                self.beat = event
+            return
+        slot = event.observed // 15 * 15
+        self.rows[slot] = {"slot": slot, "payload": event.model_dump(mode="json")}
+        for old in sorted(self.rows)[:-64]:
+            del self.rows[old]
+            self.signals.pop(old, None)
+        # Late samples can complete windows that end up to six minutes later.
+        for end in self.rows:
+            if slot <= end <= slot + WINDOW:
+                self.signals[end] = self.detect(end)
+        self.points = self.project()
+
+    def detect(self, end: int) -> list[str] | None:
+        window = [
+            self.rows[s]
+            for s in range(end - WINDOW, end + 1, 15)
+            if s in self.rows and self.rows[s]["payload"]["status"] == "available"
+        ]
+        if len(window) != WINDOW // 15 + 1:
+            return None
+        report = analyze(window, end)
+        if report["assessment"]["status"] == "insufficient":
+            return None
+        return sorted({SIGNALS[f["code"]] for f in report["findings"]})
+
+    def project(self) -> list[tuple]:
+        points = []
+        previous = None
+        for row in history([dict(self.rows[s]) for s in sorted(self.rows)]):
+            p = row["payload"]
+            commits = row["commits_per_s"]
+            rollbacks = row["rollbacks_per_s"]
+            points.append(
                 (
-                    event.observed,
-                    event.active if ok else None,
-                    event.waits if ok else None,
+                    p["observed"],
+                    p["active"],
+                    p["waits"],
+                    None if commits is None else round(commits, 2),
+                    None if rollbacks is None else round(rollbacks, 2),
+                    None if commits is None else mean_ms(previous, p),
+                    self.signals.get(row["slot"]),
                 )
             )
+            previous = p
+        return points
 
     def snapshot(self, now: int) -> dict:
-        points = sorted(
-            (p for p in self.points if p[0] > now - 600), key=lambda p: p[0]
-        )
+        beat = self.beat if self.beat and self.beat.observed > now - 600 else None
         return {
-            "heartbeat": max(0, now - self.beat)
-            if self.beat and self.beat > now - 600
+            "heartbeat": max(0, now - beat.observed) if beat else None,
+            "agent": [beat.status, beat.queued, beat.dropped, beat.storage_error]
+            if beat
             else None,
-            "points": [[max(0, now - t), active, waits] for t, active, waits in points],
+            "points": [
+                [max(0, now - p[0]), *p[1:]] for p in self.points if p[0] > now - 600
+            ],
         }
 
 
@@ -132,14 +204,29 @@ class Direct:
         return True
 
 
-def create_app(host: str, digest: str, trust: ssl.SSLContext, peers: str) -> Starlette:
-    return build(digest, trust, Direct(host, peers))
+def create_app(
+    host: str, digest: str, trust: ssl.SSLContext, peers: str, schedule: str = ""
+) -> Starlette:
+    return build(digest, trust, Direct(host, peers), schedule)
 
 
-def build(digest: str, trust: ssl.SSLContext, boundary) -> Starlette:
+def build(
+    digest: str, trust: ssl.SSLContext, boundary, schedule: str = ""
+) -> Starlette:
     if not re.fullmatch("[a-f0-9]{64}", digest):
         raise ValueError("Expected the SHA-256 fingerprint of a synthetic installation")
     feed = Feed()
+    phases = parse(schedule) if schedule else None
+
+    def view(now: float) -> dict:
+        # The calendar is an expectation, never a measurement. Say nothing
+        # unless an operator declared that the generator follows it.
+        phase = at(phases, now) if phases else None
+        return {
+            **feed.snapshot(int(now)),
+            "schedule": [phase.name, phase.left] if phase else None,
+        }
+
     reads, writes = deque(), deque()
     slots = asyncio.Semaphore(8)
     assets = {
@@ -176,7 +263,7 @@ def build(digest: str, trust: ssl.SSLContext, boundary) -> Starlette:
             return Response(status_code=error.status)
         if not post:
             if path == "/live.json":
-                return JSONResponse(feed.snapshot(int(time())), headers=SECURITY)
+                return JSONResponse(view(time()), headers=SECURITY)
             mime = {
                 "/": "text/html",
                 "/live.css": "text/css",
@@ -270,7 +357,13 @@ def main() -> None:
     ):
         raise ValueError("Expected an isolated staging gateway")
     trust = receiver_trust(env["DIP_RECEIVER_CA_PEM"])
-    app = create_app(host, env["DIP_DEMO_SHA256"], trust, env["DIP_EDGE_PEERS"])
+    app = create_app(
+        host,
+        env["DIP_DEMO_SHA256"],
+        trust,
+        env["DIP_EDGE_PEERS"],
+        env.get("DIP_SCHEDULE", ""),
+    )
     uvicorn.run(
         app,
         host="0.0.0.0",

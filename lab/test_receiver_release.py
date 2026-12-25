@@ -95,9 +95,12 @@ def test_ingress_artifact(monkeypatch, tmp_path):
     assert (tmp_path / "Dockerfile").is_file()
     assert {path.name for path in (tmp_path / "dip").glob("*.py")} == {
         "__init__.py",
+        "analysis.py",
         "gateway.py",
         "ingress.py",
         "origin.py",
+        "performance.py",
+        "schedule.py",
         "signing.py",
         "telemetry.py",
     }
