@@ -127,7 +127,7 @@ ADR 0020 requires exclusive socket peers and per-source quotas. CI checks isolat
 
 ## M23.3 · [Cloudflare ingress](M23_CLOUDFLARE_KO.md)
 
-- `uv run pytest -q tests/test_ingress.py` covers signatures, freshness,
+- `uv run pytest -q lab/test_ingress.py` covers signatures, freshness,
   replay, spoofed identity, quotas, rotation, configuration, receiver
   certificates and process lifecycle.
 - `npm test --prefix worker` runs the built Worker in workerd, first against a

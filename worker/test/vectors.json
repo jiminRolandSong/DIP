@@ -1,5 +1,5 @@
 {
-  "comment": "Synthetic. tests/test_ingress.py and worker/test/sign.test.mjs replay these.",
+  "comment": "Synthetic. lab/test_ingress.py and worker/test/sign.test.mjs replay these.",
   "key": "synthetic-1.AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
   "valid": [
     {

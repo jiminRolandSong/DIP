@@ -18,7 +18,7 @@ Docker, uv, Node 22.19 이상과 Chromium이 필요하다. 외부 계정은 쓰�
 
 ```sh
 uv sync --locked
-uv run pytest -q tests/test_ingress.py tests/test_gateway.py
+uv run pytest -q lab/test_ingress.py tests/test_gateway.py
 npm ci --prefix worker
 npm test --prefix worker
 npm ci --prefix web
