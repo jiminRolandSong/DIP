@@ -24,6 +24,8 @@ def request(path, expected, event=None):
                     "Content-Type": "application/json",
                     "Authorization": "Bearer " + os.environ["TOKEN"],
                     "X-Forwarded-Proto": "http",
+                    "X-Forwarded-For": "invalid",
+                    "X-Test": "DIP_LOG_CANARY",
                 },
             )
         else:
@@ -43,6 +45,7 @@ for attempt in range(15):
         if attempt == 14:
             raise
         time.sleep(0.3)
+request("/live.json?marker=DIP_LOG_CANARY", 404)
 assert json.loads(request("/live.json", 200)) == {"heartbeat": None, "points": []}
 time.sleep(1)
 now = int(time.time())

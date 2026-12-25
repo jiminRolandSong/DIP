@@ -120,3 +120,7 @@ Exercise the image on an internal Docker network with a synthetic TLS store. Ver
 ## M23.2 · [Synthetic live gateway](M23_GATEWAY_KO.md)
 
 Rehearse edge TLS through PostgreSQL on three local networks and check duplicate suppression, restricted measurements and stale views at two screen widths.
+
+## M23.2 · Gateway peer verification
+
+ADR 0020 requires exclusive socket peers and per-source quotas. CI checks isolated peer rejection and container logs. Provider evidence remains mandatory before launch.

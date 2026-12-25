@@ -4,6 +4,7 @@ import asyncio
 import hashlib
 import hmac
 import http.client
+import ipaddress
 import os
 import re
 import ssl
@@ -84,7 +85,17 @@ def forward(path: str, body: bytes, auth: str, trust: ssl.SSLContext) -> int:
         conn.close()
 
 
-def create_app(host: str, digest: str, trust: ssl.SSLContext) -> Starlette:
+def address(value: str) -> str:
+    if "%" in value:
+        raise ValueError("Scoped address")
+    ip = ipaddress.ip_address(value)
+    if ip.is_unspecified or ip.is_multicast:
+        raise ValueError("Invalid unicast address")
+    return str(getattr(ip, "ipv4_mapped", None) or ip)
+
+
+def create_app(host: str, digest: str, trust: ssl.SSLContext, peers: str) -> Starlette:
+    trusted = {address(item.strip()) for item in peers.split(",")}
     if not re.fullmatch("[a-f0-9]{64}", digest):
         raise ValueError("Expected the SHA-256 fingerprint of a synthetic installation")
     feed = Feed()
@@ -101,6 +112,15 @@ def create_app(host: str, digest: str, trust: ssl.SSLContext) -> Starlette:
 
     async def handle(request: Request) -> Response:
         h = request.headers
+        sources = h.getlist("x-forwarded-for")
+        if not request.client or len(sources) != 1 or "forwarded" in h:
+            return Response(status_code=403)
+        try:
+            if address(request.client.host) not in trusted:
+                return Response(status_code=403)
+            source = address(sources[0])
+        except ValueError:
+            return Response(status_code=403)
         path = request.scope["path"]
         if h.getlist("host") != [host] or h.getlist("x-forwarded-proto") != ["https"]:
             return Response(status_code=403)
@@ -109,11 +129,13 @@ def create_app(host: str, digest: str, trust: ssl.SSLContext) -> Starlette:
         post = request.method == "POST"
         bucket = writes if post else reads
         now = monotonic()
-        while bucket and bucket[0] <= now - 1:
+        while bucket and bucket[0][0] <= now - 1:
             bucket.popleft()
-        if len(bucket) >= (12 if post else 40):
+        if len(bucket) >= (12 if post else 40) or sum(
+            ip == source for _, ip in bucket
+        ) >= (8 if post else 16):
             return Response(status_code=429)
-        bucket.append(now)
+        bucket.append((now, source))
         if not post:
             if path == "/live.json":
                 return JSONResponse(feed.snapshot(int(time())), headers=SECURITY)
@@ -200,7 +222,7 @@ def main() -> None:
         raise ValueError("Expected an isolated staging gateway")
     trust = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
     trust.load_verify_locations(cadata=ca)
-    app = create_app(host, env["DIP_DEMO_SHA256"], trust)
+    app = create_app(host, env["DIP_DEMO_SHA256"], trust, env["DIP_EDGE_PEERS"])
     uvicorn.run(
         app,
         host="0.0.0.0",

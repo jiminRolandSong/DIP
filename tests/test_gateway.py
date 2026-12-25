@@ -17,9 +17,10 @@ def edge(monkeypatch):
     token = secrets.token_urlsafe(32)
     digest = hashlib.sha256(token.encode()).hexdigest()
     client = TestClient(
-        gateway.create_app(HOST, digest, ssl.create_default_context()),
+        gateway.create_app(HOST, digest, ssl.create_default_context(), "192.0.2.1"),
+        client=("192.0.2.1", 1234),
         base_url="https://" + HOST,
-        headers={"X-Forwarded-Proto": "https"},
+        headers={"X-Forwarded-Proto": "https", "X-Forwarded-For": "192.0.2.2"},
     )
     mock = Mock(return_value=201)
     monkeypatch.setattr(gateway, "forward", mock)
@@ -109,9 +110,24 @@ def test_feed(edge, monkeypatch):
 def test_separate_limits(edge, monkeypatch):
     client, _, upstream = edge
     monkeypatch.setattr(gateway, "monotonic", lambda: 1)
-    for _ in range(12):
+    for _ in range(8):
         assert client.post(HEARTBEAT).status_code == 401
     assert client.post(SAMPLES).status_code == 429
+    assert (
+        client.post(
+            SAMPLES, headers={"X-Forwarded-For": "::ffff:192.0.2.2"}
+        ).status_code
+        == 429
+    )
+    for _ in range(4):
+        assert (
+            client.post(SAMPLES, headers={"X-Forwarded-For": "192.0.2.3"}).status_code
+            == 401
+        )
+    assert (
+        client.post(SAMPLES, headers={"X-Forwarded-For": "192.0.2.4"}).status_code
+        == 429
+    )
     assert client.get("/live.json").status_code == 200
     monkeypatch.setattr(gateway, "monotonic", lambda: 2)
     assert client.post(HEARTBEAT).status_code == 401
@@ -147,3 +163,30 @@ def test_credentials_stay_out(monkeypatch, key):
     monkeypatch.setenv(key, "unexpected")
     with pytest.raises(ValueError, match="isolated staging"):
         gateway.main()
+
+
+def test_ambiguous_source(edge):
+    client, _, backend = edge
+    for source in ("", "invalid", "192.0.2.1, 192.0.2.2", "fe80::1%host"):
+        assert (
+            client.get("/live.json", headers={"X-Forwarded-For": source}).status_code
+            == 403
+        )
+    assert (
+        client.get(
+            "/live.json",
+            headers=[
+                ("X-Forwarded-For", "192.0.2.1"),
+                ("X-Forwarded-For", "192.0.2.2"),
+            ],
+        ).status_code
+        == 403
+    )
+    assert client.get("/", headers={"Forwarded": "proto=https"}).status_code == 403
+    backend.assert_not_called()
+
+
+@pytest.mark.parametrize("peers", ["", "*", "0.0.0.0", "10.0.0.0/8", "::", "localhost"])
+def test_no_wildcard_edge(peers):
+    with pytest.raises(ValueError):
+        gateway.create_app(HOST, "a" * 64, ssl.create_default_context(), peers)

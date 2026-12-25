@@ -284,3 +284,7 @@ Rehearse edge termination, verified receiver forwarding and a bounded
 public view on disposable networks. [Release gates](docs/M23_GATEWAY_KO.md)
 include an independent restore, cost review, source controls and approval
 for service creation and public ingress. Keep the static walkthrough intact.
+
+## M23.2 · Gateway peer verification
+
+ADR 0020 requires exclusive socket peers and per-source quotas. CI checks isolated peer rejection and container logs. Provider evidence remains mandatory before launch.
