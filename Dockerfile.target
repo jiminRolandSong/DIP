@@ -1,0 +1,8 @@
+# Synthetic PostgreSQL 18 for the hosted demo. Data is disposable by design.
+FROM postgres:18-bookworm@sha256:e742a2668255221388004f3a42b6150a2103f5054ab3a4a93ae9e4f01e551c35
+COPY --chmod=0555 deploy/target/pg_hba.conf deploy/target/target.sql deploy/preflight.sql deploy/statements.sql /etc/dip/
+COPY --chmod=0555 deploy/target/start.sh /usr/local/bin/dip-target
+COPY --chmod=0555 deploy/target/init.sh /docker-entrypoint-initdb.d/dip.sh
+USER postgres
+ENTRYPOINT ["dip-target"]
+CMD []

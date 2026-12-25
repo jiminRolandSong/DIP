@@ -4,6 +4,8 @@
   --muted: #a0afc0;
   --amber: #ffc577;
   --line: #273746;
+  --blue: #7fb4ff;
+  --rose: #ff8f9c;
 }
 * {
   box-sizing: border-box;
@@ -90,7 +92,7 @@ output {
 }
 .cards {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 14px;
   margin: 28px 0 14px;
 }
@@ -118,15 +120,78 @@ article strong {
 #waits {
   color: var(--amber);
 }
-p i {
+.legend {
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0 0;
+}
+.legend i {
   width: 10px;
   height: 10px;
-  background: var(--mint);
   border-radius: 3px;
 }
-p i + i {
+.legend i + i,
+.legend i:not(:first-child) {
+  margin-left: 12px;
+}
+.active,
+.clear {
+  fill: var(--mint);
+  background: var(--mint);
+}
+.waiting,
+.slower {
+  fill: var(--amber);
   background: var(--amber);
-  margin-left: 14px;
+}
+.volume {
+  fill: var(--blue);
+  background: var(--blue);
+}
+.lock {
+  fill: var(--rose);
+  background: var(--rose);
+}
+.clear {
+  opacity: 0.45;
+}
+.plot,
+.agent {
+  margin-top: 14px;
+}
+.finding {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 24px;
+  border-left: 4px solid #506070;
+}
+.finding[data-signal="clear"] {
+  border-left-color: var(--mint);
+}
+.finding[data-signal="volume"] {
+  border-left-color: var(--blue);
+}
+.finding[data-signal="slower"] {
+  border-left-color: var(--amber);
+}
+.finding[data-signal="lock"] {
+  border-left-color: var(--rose);
+}
+.finding p {
+  margin: 4px 0 0;
+  max-width: 60ch;
+}
+.agent dl {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  margin: 14px 0 0;
+}
+dd {
+  margin: 2px 0 0;
+  color: #fff;
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
 }
 .chart {
   position: relative;
@@ -137,15 +202,20 @@ p i + i {
 svg {
   display: block;
   width: 100%;
-  height: clamp(155px, 23vw, 245px);
+  height: clamp(130px, 19vw, 200px);
 }
-#peak {
+#strip {
+  width: calc(100% - 26px);
+  height: 12px;
+  margin: 0 0 10px 26px;
+}
+.peak {
   position: absolute;
   right: 101%;
   top: -10px;
   font-size: 12px;
 }
-#empty {
+.empty {
   position: absolute;
   inset: 0;
   display: grid;
@@ -168,13 +238,12 @@ footer,
     grid-template-columns: 1fr 1fr;
     gap: 10px;
   }
-  article:last-child {
-    grid-column: 1/-1;
+  .finding,
+  .agent dl {
+    grid-template-columns: 1fr;
   }
-  article:last-child strong {
-    display: inline;
-    margin-left: 20px;
-    font-size: 22px;
+  .agent dl {
+    grid-template-columns: 1fr 1fr;
   }
   main,
   header {

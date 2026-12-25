@@ -8,7 +8,7 @@ COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev --no-cache
 COPY --from=tunnel --chmod=0555 /usr/local/bin/cloudflared /usr/local/bin/cloudflared
 COPY --from=tunnel /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
-COPY --chmod=0555 dip/__init__.py dip/gateway.py dip/ingress.py dip/origin.py dip/signing.py dip/telemetry.py dip/
+COPY --chmod=0555 dip/__init__.py dip/analysis.py dip/gateway.py dip/ingress.py dip/origin.py dip/performance.py dip/schedule.py dip/signing.py dip/telemetry.py dip/
 COPY --chmod=0555 dip/live/ dip/live/
 USER 10001:10001
 CMD ["python", "-m", "dip.ingress"]

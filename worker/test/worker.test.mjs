@@ -49,6 +49,11 @@ describe("edge", () => {
     assert.equal(response.headers.get("cache-control"), "no-store");
     assert.equal(response.headers.get("set-cookie"), null);
     assert.equal(response.headers.get("server"), null);
+    // The hosted agent trusts a status only with this marker.
+    assert.equal(
+      (await edge.fetch(BEAT, post(token, "{}"))).headers.get("x-dip-ingress"),
+      "1",
+    );
   });
 
   test("the page and its assets come from Cloudflare, not the gateway", async () => {

@@ -39,7 +39,7 @@ test("the Python gateway accepts Worker signatures", async () => {
   assert.equal(await send(body), 201);
   assert.equal(await send(body), 200); // Same event, new signature.
   assert.deepEqual(
-    (await view()).points.map((p) => p.slice(1)),
+    (await view()).points.map((p) => p.slice(1, 3)),
     [[8, 3]],
   );
 });

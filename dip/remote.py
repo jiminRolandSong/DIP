@@ -8,6 +8,8 @@ import re
 import sqlite3
 import ssl
 import tomllib
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Literal
 
@@ -105,6 +107,28 @@ def load(root: Path) -> tuple[Settings, str, ssl.SSLContext, Adapter]:
     )
 
 
+@contextmanager
+def installation(data: Path, config: Settings) -> Iterator[None]:
+    """One writer per volume, bound to one destination and target."""
+    if data.stat().st_mode & 0o077 or data.stat().st_uid != os.getuid():
+        raise ValueError("private volume required")
+    binding_file = data / "owner.lock"
+    if binding_file.is_symlink():
+        raise ValueError("unsafe installation binding")
+    with binding_file.open("a+") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        lock.seek(0)
+        binding = hashlib.sha256(config.model_dump_json().encode()).hexdigest()
+        previous = lock.read()
+        if previous and previous != binding:
+            raise ValueError("installation changed")
+        if not previous:
+            lock.write(binding)
+            lock.flush()
+            os.fsync(lock.fileno())
+        yield
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     group = parser.add_mutually_exclusive_group()
@@ -116,22 +140,7 @@ def main() -> int:
         if args.check:
             print("Configuration valid. Connectivity not tested.")
             return 0
-        if DATA.stat().st_mode & 0o077 or DATA.stat().st_uid != os.getuid():
-            raise ValueError("private volume required")
-        binding_file = DATA / "owner.lock"
-        if binding_file.is_symlink():
-            raise ValueError("unsafe installation binding")
-        with binding_file.open("a+") as lock:
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            lock.seek(0)
-            binding = hashlib.sha256(config.model_dump_json().encode()).hexdigest()
-            previous = lock.read()
-            if previous and previous != binding:
-                raise ValueError("installation changed")
-            if not previous:
-                lock.write(binding)
-                lock.flush()
-                os.fsync(lock.fileno())
+        with installation(DATA, config):
             try:
                 return run_v2(
                     adapter,

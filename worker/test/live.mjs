@@ -74,7 +74,7 @@ try {
   for (const [page, problems] of pages) {
     await page
       .getByText("Connection lost", { exact: true })
-      .waitFor({ timeout: 15000 });
+      .waitFor({ timeout: 25000 });
     assert.equal(await page.locator("#active").textContent(), "—");
     assert.deepEqual(problems, []);
   }

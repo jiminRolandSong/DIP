@@ -2,11 +2,14 @@
 
 **State on 2026-12-25** — Milestones through M23.3 are merged to main (PR #33) and checked with synthetic data only. Public hosting, external delivery, live launch and production changes require separate approval. M24 has no approved scope.
 
+M23.4 is implemented on its feature branch and awaits independent review.
+
 Still open:
 
 - **M22.** The trial ran on one Docker host. Independent sites are untested.
-- **M23.2.** The managed store, private receiver and live gateway ran locally only. Hosted Supabase and Railway staging are untested. ADR 0020 blocks public launch of the direct gateway until the provider proves exclusive edge peers.
+- **M23.2.** The owner reports the private receiver on Railway staging and the Supabase store as deployed, with an independent encrypted backup, a restore and real ingestion verified. This repository holds no evidence record of that run. The live gateway ran locally only. ADR 0020 blocks public launch of the direct gateway until the provider proves exclusive edge peers.
 - **M23.3.** The Cloudflare ingress is implemented and rehearsed, not deployed. The [guide](docs/M23_CLOUDFLARE_KO.md) lists the approvals and provider checks that come first.
+- **M23.4.** The hosted agent, target and workload ran on one Docker host only. Hosted resources, a retention schedule and any hosted workload need approval.
 
 The sections below are dated records. Each describes the state when its milestone was reviewed.
 
@@ -317,3 +320,27 @@ Findings while building:
   unused slot after a restart.
 
 Deployment, provider checks, spending and M24 remain on hold.
+
+## M23.4 · Always-on agent and a real workload
+
+The owner raised the planning target to USD 15 a month and asked for a demo that
+runs without a personal computer. Add an isolated target, a bounded pgbench
+generator and a hosted profile of the existing agent. See
+[ADR 0022](docs/adr/0022-hosted-agent-workload.md), the
+[agent guide](docs/M23_HOSTED_AGENT_KO.md), the
+[workload guide](docs/M23_WORKLOAD_KO.md) and the
+[cost model](docs/M23_COST_MODEL.md).
+
+Findings while building:
+
+- Railway private networks do not cross projects, so the existing synthetic
+  PostgreSQL cannot serve this demo without a public port.
+- Before the marker header, a Cloudflare error page with 403 would have retired
+  the agent credential.
+- libpq fails when HOME is unreadable. The agent sets it after it leaves root.
+- `to_regclass` raises an error for a schema the login may not use. The identity
+  check reads the catalogs instead.
+- The store has no scheduled retention. One agent needs at least six cleanup
+  runs a day.
+
+Deployment, provider checks, spending, hosted workloads and M24 remain on hold.

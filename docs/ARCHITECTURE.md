@@ -258,3 +258,13 @@ Signed accepts only Worker signatures on 127.0.0.1. Each profile has its own
 image, service name and configuration, and neither can start as the other.
 The Worker serves the page from static assets. Only /live.json and the two
 agent routes cross the tunnel. See [ADR 0021](adr/0021-cloudflare-ingress.md).
+
+## M23.4 · [Hosted agent and workload](M23_HOSTED_AGENT_KO.md)
+
+Three private services join the staging profile: a disposable PostgreSQL target,
+a bounded pgbench generator and the existing remote agent under dip.hosted.
+Each holds its own credential only. The agent leaves through the Worker, so the
+path from M23.3 is unchanged. The generator and the ingress share one pure
+calendar, dip/schedule.py. The ingress derives rates and rule signals from
+accepted samples with the same history and analysis code as the workspace.
+See [ADR 0022](adr/0022-hosted-agent-workload.md).

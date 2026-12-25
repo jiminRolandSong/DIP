@@ -49,6 +49,7 @@ def send(
     context: ssl.SSLContext,
     *,
     endpoint: tuple[str, int] = ("localhost", 8444),
+    marker: str | None = None,
 ) -> int:
     # Operator-configured destination, no proxy environment or HTTP redirect handling.
     conn = HTTPSConnection(*endpoint, context=context, timeout=3)
@@ -63,7 +64,12 @@ def send(
             point.model_dump_json(),
             {"Content-Type": "application/json", "Authorization": f"Bearer {token}"},
         )
-        return conn.getresponse().status
+        response = conn.getresponse()
+        # A provider error page is not the ingress speaking. Without this check
+        # its 403 would retire the credential and its 404 would discard a sample.
+        if marker and response.getheader(marker) != "1":
+            return 503
+        return response.status
     finally:
         conn.close()
 
@@ -147,26 +153,34 @@ def run_v2(
     engine: str,
     *,
     endpoint: tuple[str, int] = ("localhost", 8444),
+    marker: str | None = None,
+    shutdown: Event | None = None,
+    report: Callable[[dict], object] | None = None,
 ) -> int:
+    """Return zero only for a clean single run or a requested shutdown."""
     epoch = uuid4()
-    stop = Event()
+    stop = shutdown or Event()
+    failed = Event()
     lock = Lock()
+    queue = Spool(path, token)
+    # The first heartbeat after a restart must not hide an existing backlog.
+    queued, oldest, dropped = queue.stats()
     state = {
         "poll": 0,
         "status": "starting",
-        "queued": 0,
-        "oldest_seconds": 0,
-        "dropped": 0,
+        "queued": queued,
+        "oldest_seconds": oldest,
+        "dropped": dropped,
         "storage_error": False,
     }
-    queue = Spool(path, token)
 
     def deliver(point: Sample | Heartbeat) -> int:
         try:
-            status = send(point, token, context, endpoint=endpoint)
+            status = send(point, token, context, endpoint=endpoint, marker=marker)
         except (OSError, HTTPException):
             status = 503
         if status in (401, 403):
+            failed.set()
             stop.set()
         if status >= 400:
             print(f"Agent delivery status {status}", flush=True)
@@ -183,7 +197,10 @@ def run_v2(
                 observed=int(time.time()),
                 **state,
             )
-        return deliver(point)
+        status = deliver(point)
+        if report:
+            report({**state, "accepted": status == 201})
+        return status
 
     def poll() -> None:
         point = observe(adapter, epoch, time.time_ns(), engine, token)
@@ -213,6 +230,9 @@ def run_v2(
                 started = time.monotonic()
                 fn()
                 stop.wait(max(0.1, interval - time.monotonic() + started))
+        except BaseException:
+            failed.set()
+            raise
         finally:
             stop.set()
 
@@ -243,7 +263,7 @@ def run_v2(
             stop.set()
             for worker in workers:
                 worker.join()
-        return 1
+        return 0 if shutdown and not failed.is_set() else 1
     finally:
         queue.db.close()
 

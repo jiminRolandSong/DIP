@@ -18,33 +18,104 @@
       <output id="status" aria-live="polite">Connecting</output>
     </section>
     <div class="cards">
+      <article>Transactions / s<strong id="tps">—</strong></article>
       <article>Active sessions<strong id="active">—</strong></article>
-      <article>Waiting sessions<strong id="waits">—</strong></article>
-      <article>Last heartbeat<strong id="beat">—</strong></article>
+      <article>Waiting on locks<strong id="waits">—</strong></article>
+      <article>Mean statement<strong id="mean">—</strong></article>
     </div>
+    <article class="finding" id="finding" data-signal="none">
+      <div>
+        <small>WHAT THE RULES SEE</small>
+        <h2 id="signal">Waiting for samples</h2>
+        <p id="reason"></p>
+      </div>
+      <div id="calendar" hidden>
+        <small>GENERATOR CALENDAR</small>
+        <h2 id="phase"></h2>
+        <p id="next"></p>
+      </div>
+    </article>
     <article class="plot">
       <section>
-        <h2>Session history</h2>
+        <h2>Transactions per second</h2>
         <span>Last 10 minutes</span>
       </section>
-      <p><i></i> Active <i></i> Waiting</p>
       <div class="chart">
         <svg
+          id="rate"
+          role="img"
+          aria-label="Transactions per second by 15-second interval"
+          viewBox="0 0 800 200"
+          preserveAspectRatio="none"
+        ></svg>
+        <span class="peak" id="rate-peak"></span
+        ><span class="empty" id="rate-empty">Waiting for a sample</span>
+      </div>
+      <svg
+        id="strip"
+        role="img"
+        aria-label="Rule result by 15-second interval"
+        viewBox="0 0 800 12"
+        preserveAspectRatio="none"
+      ></svg>
+      <section class="axis">
+        <span>−10 min</span><span>−5 min</span><span>Now</span>
+      </section>
+      <p class="legend">
+        <i class="clear"></i> No change <i class="volume"></i> More calls
+        <i class="slower"></i> Slower <i class="lock"></i> Slower with lock
+        waits
+      </p>
+    </article>
+    <article class="plot">
+      <section>
+        <h2>Sessions</h2>
+        <span>Last 10 minutes</span>
+      </section>
+      <p class="legend">
+        <i class="active"></i> Active <i class="waiting"></i> Waiting on locks
+      </p>
+      <div class="chart">
+        <svg
+          id="sessions"
           role="img"
           aria-label="Active and waiting sessions by 15-second interval"
           viewBox="0 0 800 200"
           preserveAspectRatio="none"
         ></svg>
-        <span id="peak"></span><span id="empty">Waiting for a sample</span>
+        <span class="peak" id="sessions-peak"></span
+        ><span class="empty" id="sessions-empty">Waiting for a sample</span>
       </div>
       <section class="axis">
         <span>−10 min</span><span>−5 min</span><span>Now</span>
       </section>
-      <p id="note"></p>
     </article>
+    <article class="agent">
+      <h2>Agent</h2>
+      <dl>
+        <div>
+          <dt>Last heartbeat</dt>
+          <dd id="beat">—</dd>
+        </div>
+        <div>
+          <dt>Collection</dt>
+          <dd id="collection">—</dd>
+        </div>
+        <div>
+          <dt>Waiting to send</dt>
+          <dd id="queued">—</dd>
+        </div>
+        <div>
+          <dt>Samples lost</dt>
+          <dd id="dropped">—</dd>
+        </div>
+      </dl>
+    </article>
+    <p id="note"></p>
     <footer>
-      One synthetic agent · Only newly accepted readings appear here. History
-      resets when the gateway restarts.
+      One agent watches one synthetic PostgreSQL database. Every number comes
+      from a sample that DIP accepted. The calendar is the generator's plan, not
+      a measurement. History resets when the gateway restarts.
     </footer>
   </main>
 </html>

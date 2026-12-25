@@ -30,8 +30,11 @@ const SECURITY = {
   "Strict-Transport-Security": "max-age=86400",
 };
 
+// Tells the hosted agent that this Worker answered, not a Cloudflare error page.
+const MARKER = { "X-DIP-Ingress": "1" };
+
 const reply = (status: number, extra?: Record<string, string>) =>
-  new Response(null, { status, headers: { ...SECURITY, ...extra } });
+  new Response(null, { status, headers: { ...SECURITY, ...MARKER, ...extra } });
 
 let cached: { value: string; key: Promise<Key> } | undefined;
 function currentKey(value: string): Promise<Key> {

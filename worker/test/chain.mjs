@@ -29,12 +29,17 @@ try {
   switch (process.argv[2]) {
     case "deliver":
     case "recover":
-      assert.deepEqual(await view(), { heartbeat: null, points: [] });
+      assert.deepEqual(await view(), {
+        heartbeat: null,
+        agent: null,
+        points: [],
+        schedule: null,
+      });
       assert.equal(await send(body, "a".repeat(43)), 401);
       assert.equal(await send(body), 201);
       assert.equal(await send(body), 200);
       assert.deepEqual(
-        (await view()).points.map((point) => point.slice(1)),
+        (await view()).points.map((point) => point.slice(1, 3)),
         [[8, 3]],
       );
       break;
