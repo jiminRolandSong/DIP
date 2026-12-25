@@ -124,3 +124,20 @@ Rehearse edge TLS through PostgreSQL on three local networks and check duplicate
 ## M23.2 · Gateway peer verification
 
 ADR 0020 requires exclusive socket peers and per-source quotas. CI checks isolated peer rejection and container logs. Provider evidence remains mandatory before launch.
+
+## M23.3 · [Cloudflare ingress](M23_CLOUDFLARE_KO.md)
+
+- `uv run pytest -q tests/test_ingress.py` covers signatures, freshness,
+  replay, spoofed identity, quotas, rotation, configuration, receiver
+  certificates and process lifecycle.
+- `npm test --prefix worker` runs the built Worker in workerd, first against a
+  scripted gateway and then against the Python gateway. Both languages replay
+  worker/test/vectors.json.
+- `npm run test:live --prefix worker` checks the page through the Worker at
+  360 and 1280 px. It needs `npm ci --prefix web` and Chromium.
+- DIP_INGRESS_TEST=1 extends lab/check-managed.sh from the Worker to
+  PostgreSQL. A stand-in replaces cloudflared, and the real binary is checked
+  only for flags, failure handling and log output.
+
+No test reaches Cloudflare or Railway. Workers VPC, the tunnel transport,
+Cloudflare rate limit accuracy and provider logs are unverified.

@@ -288,3 +288,24 @@ for service creation and public ingress. Keep the static walkthrough intact.
 ## M23.2 · Gateway peer verification
 
 ADR 0020 requires exclusive socket peers and per-source quotas. CI checks isolated peer rejection and container logs. Provider evidence remains mandatory before launch.
+
+## M23.3 · Authenticated Cloudflare ingress
+
+ADR 0020 leaves public launch blocked, so add a second ingress profile that
+does not depend on Railway proxy addresses. A Worker signs each request and
+reaches a loopback gateway through Workers VPC and a tunnel. The direct
+profile, the private receiver and the database schema stay unchanged.
+See [ADR 0021](docs/adr/0021-cloudflare-ingress.md) and the
+[Korean guide](docs/M23_CLOUDFLARE_KO.md).
+
+Findings while building:
+
+- An agent treats 403 as revocation and drops its credential. The Worker
+  reports every ingress fault as 502 instead.
+- A bare `wrangler deploy` without a default configuration offers to publish
+  the asset directory. A default configuration that cannot build blocks it.
+- `wrangler dev` calls the real VPC Service. Local tests replace the binding.
+- The store accepts one sample per 15-second slot, so the lab waits for an
+  unused slot after a restart.
+
+Deployment, provider checks, spending and M24 remain on hold.
