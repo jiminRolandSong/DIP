@@ -33,6 +33,7 @@ try {
         heartbeat: null,
         agent: null,
         points: [],
+        queries: [],
         schedule: null,
       });
       assert.equal(await send(body, "a".repeat(43)), 401);
