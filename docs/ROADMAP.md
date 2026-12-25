@@ -70,3 +70,7 @@ identifies a single Docker host. No changes to third-party projects.
 ## M23.2 · [Optional managed store](M23_SUPABASE_KO.md)
 
 A–C cover connection configuration, migration and capacity rehearsal. Provider validation and independent network delivery remain open.
+
+## M23.2 F · [Private receiver](M23_RECEIVER_KO.md)
+
+Local preparation only. Live pooler, restore, private deployment, gateway and independent sites remain outstanding.

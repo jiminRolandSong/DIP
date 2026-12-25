@@ -197,13 +197,46 @@ class Receiver:
             pool_size=4,
             max_overflow=0,
             pool_timeout=1,
-            connect_args={
-                "options": "-c statement_timeout=3000 -c search_path=pg_catalog"
-            },
+            pool_pre_ping=True,
         )
+
+    def verify(self) -> None:
+        """Check the effective pooled identity and ingestion boundary without writes."""
+        with self.engine.begin() as conn:
+            self._prepare(conn)
+            if not conn.exec_driver_sql("""
+                SELECT current_user='receiver' AND session_user=current_user
+                  AND current_database()='postgres'
+                  AND NOT (rolsuper OR rolbypassrls OR rolcreatedb OR rolcreaterole
+                    OR rolreplication OR has_schema_privilege('tenancy','CREATE')
+                    OR EXISTS (SELECT FROM pg_auth_members WHERE member=pg_roles.oid))
+                  AND has_schema_privilege('tenancy','USAGE')
+                  AND has_function_privilege(
+                    'tenancy.remote_push(text,boolean,jsonb)','EXECUTE')
+                  AND to_regprocedure('tenancy.prune(integer)') IS NOT NULL
+                  AND NOT EXISTS (
+                    SELECT FROM pg_proc WHERE pronamespace='tenancy'::regnamespace
+                    AND oid <> 'tenancy.remote_push(text,boolean,jsonb)'::regprocedure
+                    AND has_function_privilege(oid,'EXECUTE'))
+                  AND NOT EXISTS (
+                    SELECT FROM pg_class WHERE relnamespace='tenancy'::regnamespace
+                    AND relkind IN ('r','p','v','m')
+                    AND has_table_privilege(oid,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE'))
+                FROM pg_roles WHERE rolname=current_user
+            """).scalar_one():
+                raise ValueError(
+                    "Unsafe receiver identity or incomplete tenant migration"
+                )
+
+    @staticmethod
+    def _prepare(conn: sa.Connection) -> None:
+        # Session poolers may reject libpq startup options.
+        conn.exec_driver_sql("SET LOCAL statement_timeout='3s'")
+        conn.exec_driver_sql("SET LOCAL search_path=pg_catalog")
 
     def push(self, digest: str, event: Heartbeat | Sample) -> int:
         with self.engine.begin() as conn:
+            self._prepare(conn)
             return conn.scalar(
                 sa.text(
                     "SELECT tenancy.remote_push(:digest,:live,CAST(:body AS jsonb))"

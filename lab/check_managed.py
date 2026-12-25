@@ -10,6 +10,7 @@ from alembic.config import Config
 from sqlalchemy.exc import DBAPIError
 
 from deploy.supabase import migrate
+from dip.adapters.accounts import Receiver
 from dip.adapters.storage import maintain
 
 root = Path(sys.argv[1])
@@ -37,6 +38,16 @@ if sys.argv[3:] == ["reject"]:
             assert "Unexpected staging roles" in str(exc)
         else:
             raise AssertionError("Privileged receiver accepted")
+    if os.getenv("CHECK_RECEIVER"):
+        receiver = Receiver(engine("receiver").url)
+        try:
+            receiver.verify()
+        except ValueError as exc:
+            assert "Unsafe receiver" in str(exc)
+        else:
+            raise AssertionError("Elevated receiver passed startup")
+        finally:
+            receiver.engine.dispose()
     print("Rejected unsafe staging privileges")
     sys.exit(0)
 

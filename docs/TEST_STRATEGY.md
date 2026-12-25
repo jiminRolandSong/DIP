@@ -112,3 +112,7 @@ the existing two-engine remote tests. Run direct ingestion separately.
 ## M23.2 · [Optional managed store](M23_SUPABASE_KO.md)
 
 Run bash lab/check-managed.sh with PG_MAJOR=16 and 18 to check tenant upgrades, app-role denials, public schema preservation, unsafe grants and bounded retention.
+
+## M23.2 F · [Private receiver](M23_RECEIVER_KO.md)
+
+Exercise the image on an internal Docker network with a synthetic TLS store. Verify restore ACLs, disconnected sessions, token revocation and failed-auth limits.

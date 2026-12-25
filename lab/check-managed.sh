@@ -6,11 +6,13 @@ umask 077
 tmp=$(mktemp -d)
 name=dip-managed-$(openssl rand -hex 8)
 cleanup() {
+  docker rm -fv "$name-api" >/dev/null 2>&1 || true
+  docker network rm "$name-net" >/dev/null 2>&1 || true
   docker rm -fv "$name" >/dev/null 2>&1 || true
   rm -rf "$tmp"
 }
 trap cleanup EXIT
-openssl req -new -x509 -nodes -days 1 -subj /CN=localhost -addext subjectAltName=DNS:localhost \
+openssl req -new -x509 -nodes -days 1 -subj /CN=localhost -addext subjectAltName=DNS:localhost,DNS:db.aaaaaaaaaaaaaaaaaaaa.supabase.co \
   -keyout "$tmp/server.key" -out "$tmp/server.crt" 2>/dev/null
 chmod 644 "$tmp/server.crt"
 docker create --name "$name" -p 127.0.0.1::5432 -e POSTGRES_USER=bootstrap -e POSTGRES_PASSWORD="$(openssl rand -hex 32)" \
@@ -36,8 +38,21 @@ done
 port=$(docker port "$name" 5432/tcp)
 .venv/bin/python -m lab.check_managed "$tmp" "${port##*:}"
 [[ $(admin -c "SELECT to_regclass('public.keep_me') IS NOT NULL AND to_regclass('public.alembic_version') IS NULL") == t ]]
+# Restore into a separate database in the disposable cluster. Preserve ACLs.
+admin -c "CREATE DATABASE restored"
+docker exec "$name" pg_dump -U bootstrap -d postgres -Fc -n tenancy |
+  docker exec -i "$name" pg_restore -U bootstrap -d restored --exit-on-error --single-transaction
+[[ $(docker exec "$name" psql -XqAt -U bootstrap -d restored -c "
+  SELECT version_num='t007' AND (SELECT count(*) FROM tenancy.observation)=1
+    AND has_function_privilege('receiver','tenancy.remote_push(text,boolean,jsonb)','EXECUTE')
+    AND NOT has_table_privilege('receiver','tenancy.observation','SELECT')
+  FROM tenancy.alembic_version") == t ]]
+echo "Verified synthetic restore and receiver ACL"
+if [[ ${DIP_RECEIVER_TEST:-0} == 1 ]]; then
+  source lab/receiver.inc.sh
+fi
 admin -c 'GRANT USAGE ON SCHEMA tenancy TO anon'
 .venv/bin/python -m lab.check_managed "$tmp" "${port##*:}" reject
 admin -c 'REVOKE USAGE ON SCHEMA tenancy FROM anon'
 admin -c 'ALTER ROLE receiver CREATEDB'
-.venv/bin/python -m lab.check_managed "$tmp" "${port##*:}" reject
+CHECK_RECEIVER=1 .venv/bin/python -m lab.check_managed "$tmp" "${port##*:}" reject

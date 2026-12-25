@@ -182,3 +182,43 @@ def test_receiver(monkeypatch):
     monkeypatch.setenv("TARGET_HOST", "db.test")
     with pytest.raises(ValueError):
         receiver.create_app()
+
+
+def test_staging_listener(monkeypatch):
+    from dip.staging import validate
+
+    env = {
+        "PORT": "9443",
+        "RAILWAY_ENVIRONMENT_NAME": "staging",
+        "RAILWAY_SERVICE_NAME": "dip-receiver",
+        "RAILWAY_PRIVATE_DOMAIN": "dip-receiver.railway.internal",
+        "DIP_RECEIVER_ORIGIN": "https://dip-receiver.railway.internal:9443",
+        "DIP_STORE_PROFILE": "supabase-session",
+    }
+    for name, value in env.items():
+        monkeypatch.setenv(name, value)
+    assert validate() == 9443
+    for key, bad in (
+        ("RAILWAY_ENVIRONMENT_NAME", "production"),
+        ("RAILWAY_SERVICE_NAME", "DIP"),
+        ("RAILWAY_PUBLIC_DOMAIN", "example.test"),
+        ("RAILWAY_TCP_PROXY_DOMAIN", "example.test"),
+        ("DIP_RECEIVER_ORIGIN", "https://example.test"),
+        ("DIP_STORE_PROFILE", "other"),
+    ):
+        with monkeypatch.context() as patch:
+            patch.setenv(key, bad)
+            with pytest.raises(ValueError):
+                validate()
+
+
+def test_failed_auth_budget(monkeypatch):
+    monkeypatch.setenv("DIP_CLOUD", "1")
+    monkeypatch.setenv("DIP_RECEIVER_ORIGIN", ORIGIN)
+    monkeypatch.setattr(receiver, "monotonic", lambda: 1.0)
+    client = TestClient(receiver.create_app(), base_url=ORIGIN)
+    for _ in range(40):
+        assert client.post(HEARTBEAT).status_code == 401
+    assert client.post(SAMPLES).status_code == 429
+    monkeypatch.setattr(receiver, "monotonic", lambda: 2.1)
+    assert client.post(HEARTBEAT).status_code == 401

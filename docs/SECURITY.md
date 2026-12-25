@@ -214,3 +214,7 @@ routes and database ports off both uplinks. No public ingress is approved.
 ## M23.2 · [Optional managed store](M23_SUPABASE_KO.md)
 
 Keep tenancy outside the Data API. Separate migrator, Workspace, receiver and maintenance credentials. The cross-tenant pruning role must stay offline between approved runs.
+
+## M23.2 F · [Private receiver](M23_RECEIVER_KO.md)
+
+Allow at most 40 requests per rolling second per receiver process before token verification. Preserve tenant quotas and reject forwarded headers. Never configure public networking on the private receiver.
