@@ -44,14 +44,48 @@ ready() {
     if docker exec "$name-target" pg_isready -q -h 127.0.0.1; then return; fi
     sleep 1
   done
-  docker logs --tail 20 "$name-target" >&2
   fail 'Target did not start'
+}
+# Emit only fixed source and category labels. Never print a match or its line.
+check_output() {
+  local source=$1 text=$2 value
+  for value in "$token" "$digest" "$observer" "$workload"; do
+    if [[ $text == *"$value"* ]]; then fail "Unexpected sensitive output ($source, credential)"; fi
+  done
+  for value in "$demo_id" railway.internal pgbench_accounts demo_row; do
+    if [[ $text == *"$value"* ]]; then fail "Unexpected sensitive output ($source, identifier)"; fi
+  done
+  if [[ $text == *PRIVATE* ]]; then fail "Unexpected sensitive output ($source, key marker)"; fi
 }
 # ADR 0022: the statistics grant is absent until an operator asks for it.
 granted() { root "SELECT pg_has_role('observer','pg_read_all_stats','USAGE'), (SELECT count(*) FROM pg_auth_members WHERE member='observer'::regrole)"; }
 start_target -d --name "$name-target" >/dev/null
 ready
 [[ $(granted) == 'f|0' ]]
+
+# Force a shutdown during a row lock wait on the disposable first target.
+# Default PostgreSQL verbosity includes the relation name in FATAL context.
+root 'CREATE TABLE demo_row(id int); INSERT INTO demo_row VALUES (1)'
+wait_for_session() {
+  for _ in {1..40}; do
+    if [[ $(root "SELECT count(*) FROM pg_stat_activity WHERE $1") == 1 ]]; then return; fi
+    sleep 0.25
+  done
+  fail 'Could not reproduce shutdown under contention'
+}
+root 'BEGIN; UPDATE demo_row SET id=2; SELECT pg_sleep(40)' >/dev/null 2>&1 &
+holder_pid=$!
+wait_for_session "wait_event='PgSleep'"
+root 'UPDATE demo_row SET id=3' >/dev/null 2>&1 &
+waiter_pid=$!
+wait_for_session "wait_event_type='Lock'"
+docker stop -t 10 "$name-target" >/dev/null
+wait "$holder_pid" || true
+wait "$waiter_pid" || true
+shutdown_log=$(docker logs "$name-target" 2>&1)
+check_output target "$shutdown_log"
+[[ $shutdown_log == *FATAL:* ]] || fail 'Expected a shutdown diagnostic'
+unset shutdown_log
 docker rm -fv "$name-target" >/dev/null
 stats=1 start_target -d --name "$name-target" --network-alias "$target" >/dev/null
 ready
@@ -149,10 +183,6 @@ until_true() {
     if "$@"; then return; fi
     sleep 2
   done
-  view >&2 || true
-  state >&2
-  docker logs --tail 20 "$name-agent" >&2
-  docker logs --tail 20 "$name-workload" >&2
   fail "Timed out: $*"
 }
 seen() { view | .venv/bin/python -c "import json,sys; v=json.load(sys.stdin); p=v['points']; sys.exit(not ($1))" 2>/dev/null; }
@@ -172,11 +202,15 @@ until_true 60 seen 'v["heartbeat"] is not None and any(q[3] is not None for q in
 echo 'Verified accepted rates in the live view and an unprivileged agent on a root-mounted volume'
 
 hosted_logs() {
-  local text value
-  text=$(for s in target workload agent; do docker logs "$name-$s" 2>&1; done; cat "$tmp/view.json" "$tmp/edge/log")
-  for value in "$token" "$digest" "$observer" "$workload" "$demo_id" railway.internal pgbench_accounts demo_row PRIVATE; do
-    if [[ $text == *"$value"* ]]; then fail 'Unexpected sensitive output'; fi
+  local service text
+  for service in target workload agent; do
+    text=$(docker logs "$name-$service" 2>&1) || fail "Cannot read $service logs"
+    check_output "$service" "$text"
   done
+  text=$(cat "$tmp/view.json") || fail "Cannot read view"
+  check_output view "$text"
+  text=$(cat "$tmp/edge/log") || fail "Cannot read edge log"
+  check_output edge "$text"
 }
 if [[ $trial == 1 ]]; then
   source lab/hosted-trial.inc.sh

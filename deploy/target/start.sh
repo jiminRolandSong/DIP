@@ -26,4 +26,5 @@ exec docker-entrypoint.sh postgres \
   -c temp_file_limit=64MB -c max_parallel_workers_per_gather=0 -c jit=off \
   -c wal_level=minimal -c max_wal_senders=0 -c min_wal_size=32MB -c max_wal_size=128MB \
   -c autovacuum_naptime=60s -c log_statement=none -c log_min_error_statement=panic \
+  -c log_error_verbosity=terse \
   -c log_min_messages=fatal -c log_connections=off -c log_checkpoints=off

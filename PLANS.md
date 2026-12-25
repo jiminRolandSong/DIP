@@ -363,3 +363,11 @@ Develop and validate seven-day retention for the new synthetic installation only
 
 Address the P1 privilege and enrollment findings on PR 40. Only isolated
 synthetic regression tests are authorized. Hosted execution remains blocked.
+
+### M23.5 hosted target log regression
+
+During a fast shutdown, PostgreSQL can append a relation name to a fatal
+diagnostic for a blocked update. Use terse server logs on the disposable
+demo target. Force that overlap on the first target in both hosted CI jobs.
+Keep the sensitive output checks and report only source and category.
+The old failure message cannot identify the original match.
