@@ -348,3 +348,9 @@ Deployment, provider checks, spending, hosted workloads and M24 remain on hold.
 Post-merge review of #36 found that dip.hosted accepted alternate PostgreSQL
 destinations. Enforce the documented demo host, port and database before
 connecting. The general remote agent retains configurable targets.
+
+## M23.5 · Public staging verification
+
+Use the [handoff](docs/M23_LIVE_KO.md) to verify the approved staging Worker.
+Local tests use simulated responses. Record the real host only after external
+checks. No production change, credentials or provider configuration in Git.
