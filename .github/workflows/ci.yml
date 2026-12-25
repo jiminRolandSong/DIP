@@ -36,6 +36,7 @@ jobs:
           bash lab/build-receiver.sh
           bash lab/build-receiver.sh gateway
           bash lab/build-receiver.sh ingress
+          npm ci --prefix web
           npm ci --prefix worker
           npm run build --prefix worker
       - run: bash lab/check-managed.sh
@@ -79,6 +80,7 @@ jobs:
             bash lab/build-receiver.sh "$image"
           done
           PG_MAJOR=${{ matrix.target }} bash lab/build-receiver.sh target
+          npm ci --prefix web
           npm ci --prefix worker
           npm run build --prefix worker
       - run: bash lab/check-managed.sh
