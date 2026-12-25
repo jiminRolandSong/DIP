@@ -277,3 +277,10 @@ Build a dedicated staging image and rehearse restore, receiver authentication,
 revocation and pooled reconnect locally. Keep hosted restore, CLI submission,
 costs and external ingress behind independent approvals. See the
 [receiver guide](docs/M23_RECEIVER_KO.md).
+
+### M23.2 · Synthetic live demo preparation
+
+Rehearse edge termination, verified receiver forwarding and a bounded
+public view on disposable networks. [Release gates](docs/M23_GATEWAY_KO.md)
+include an independent restore, cost review, source controls and approval
+for service creation and public ingress. Keep the static walkthrough intact.

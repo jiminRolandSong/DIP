@@ -218,3 +218,7 @@ Keep tenancy outside the Data API. Separate migrator, Workspace, receiver and ma
 ## M23.2 F · [Private receiver](M23_RECEIVER_KO.md)
 
 Allow at most 40 requests per rolling second per receiver process before token verification. Preserve tenant quotas and reject forwarded headers. Never configure public networking on the private receiver.
+
+## M23.2 · [Synthetic live gateway](M23_GATEWAY_KO.md)
+
+One approved synthetic token fingerprint only. Verify edge isolation, source limits, scheme handling and log redaction before release. No hosted access is approved.

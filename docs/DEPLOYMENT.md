@@ -132,3 +132,7 @@ Only the disposable rehearsal is approved. Provider access, costs, backup and re
 ## M23.2 F · [Private receiver](M23_RECEIVER_KO.md)
 
 Stage only Git-tracked receiver files with python -m deploy.receiver. Require a verified independent restore before any hosted upload.
+
+## M23.2 · [Synthetic live gateway](M23_GATEWAY_KO.md)
+
+Preview the gateway separately. No upload or domain creation is included. Never expose the private receiver directly.

@@ -29,6 +29,9 @@ probe 201 || { docker logs "$name-api"; exit 1; }
 admin -c "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE usename='receiver'" >/dev/null
 sleep 1
 probe 201
+if [[ ${DIP_GATEWAY_TEST:-0} == 1 ]]; then
+  source lab/gateway.inc.sh
+fi
 admin -c "UPDATE tenancy.installation SET revoked_at=now()"
 probe 401
 echo 'Verified private HTTPS, heartbeat, pooled reconnect and revocation'

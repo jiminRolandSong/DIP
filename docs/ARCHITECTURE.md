@@ -211,3 +211,7 @@ The receiver and local Workspace can use an isolated postgres database through v
 ## M23.2 F · [Private receiver](M23_RECEIVER_KO.md)
 
 Use a single private dual-stack TLS worker behind a separately approved gateway. See [ADR 0018](adr/0018-private-receiver.md).
+
+## M23.2 · [Synthetic live gateway](M23_GATEWAY_KO.md)
+
+Use a separate stateless gateway and a memory-only synthetic activity view. See [ADR 0019](adr/0019-live-gateway.md).

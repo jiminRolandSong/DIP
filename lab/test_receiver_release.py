@@ -74,3 +74,15 @@ def test_preview(monkeypatch, capsys):
     with pytest.raises(SystemExit):
         receiver.main()
     publish.assert_not_called()
+
+
+def test_gateway_artifact(monkeypatch, tmp_path):
+    monkeypatch.setattr(receiver, "git", lambda *args: b"100644 synthetic")
+    receiver.stage(tmp_path, "test", gateway=True)
+    assert (tmp_path / "Dockerfile").is_file()
+    assert (tmp_path / "dip/live/index.html").is_file()
+    assert not (tmp_path / "dip/adapters").exists()
+    assert not (tmp_path / "dip/receiver.py").exists()
+    monkeypatch.setattr("sys.argv", ["receiver", "--apply", "--preview-gateway"])
+    with pytest.raises(SystemExit):
+        receiver.main()

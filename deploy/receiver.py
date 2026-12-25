@@ -28,11 +28,25 @@ FILES = (
 )
 
 
-def stage(root: Path, revision: str) -> None:
-    for name in FILES:
+GATEWAY_FILES = (
+    "Dockerfile.gateway",
+    "pyproject.toml",
+    "uv.lock",
+    "dip/__init__.py",
+    "dip/gateway.py",
+    "dip/origin.py",
+    "dip/telemetry.py",
+    "dip/live/index.html",
+    "dip/live/live.js",
+    "dip/live/live.css",
+)
+
+
+def stage(root: Path, revision: str, *, gateway: bool = False) -> None:
+    for name in GATEWAY_FILES if gateway else FILES:
         if not git("ls-tree", revision, "--", name).startswith(b"100"):
             raise ValueError(f"Missing ordinary file {name}")
-        target = root / ("Dockerfile" if name == "Dockerfile.receiver" else name)
+        target = root / ("Dockerfile" if name.startswith("Dockerfile.") else name)
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(git("show", f"{revision}:{name}"))
 
@@ -103,6 +117,11 @@ def publish(root: Path, revision: str, project: UUID, environment: UUID) -> None
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     action = parser.add_mutually_exclusive_group()
+    action.add_argument(
+        "--preview-gateway",
+        action="store_true",
+        help="Preview the separate gateway image context offline",
+    )
     action.add_argument("--apply", action="store_true")
     action.add_argument(
         "--check-store",
@@ -127,6 +146,10 @@ def main() -> None:
     revision = git("rev-parse", "HEAD").decode().strip()
     with TemporaryDirectory() as tmp:
         root = Path(tmp)
+        if args.preview_gateway:
+            stage(root, revision, gateway=True)
+            print(f"Staged gateway preview {revision}")
+            return
         stage(root, revision)
         print(f"Staged private receiver {revision}")
         if args.apply:

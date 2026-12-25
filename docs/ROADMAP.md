@@ -74,3 +74,7 @@ A–C cover connection configuration, migration and capacity rehearsal. Provider
 ## M23.2 F · [Private receiver](M23_RECEIVER_KO.md)
 
 Local preparation only. Live pooler, restore, private deployment, gateway and independent sites remain outstanding.
+
+## M23.2 · [Synthetic live gateway](M23_GATEWAY_KO.md)
+
+Local live gateway rehearsal precedes provider checks, external access approval and independent site tests.
