@@ -4,7 +4,7 @@
 
 ## Components
 
-The code on main covers milestones through M23.3. The operator app and the workspace are independent applications with separate storage schemas, logins and migration branches.
+The code on main covers milestones through M23.4 and the M23.5 staging work. The operator app and the workspace are independent applications with separate storage schemas, logins and migration branches.
 
 | Component | Entry point | Role | Where it has run |
 |---|---|---|---|
@@ -13,8 +13,8 @@ The code on main covers milestones through M23.3. The operator app and the works
 | Agent | dip.agent, dip.remote | Reads PostgreSQL or MySQL and sends typed counters outbound from a SQLite queue | Local labs |
 | Receiver | dip.receiver, dip.staging | Accepts authenticated v2 agent traffic and writes to the tenancy store | Local rehearsal |
 | Direct gateway | dip.gateway | Forwards one synthetic installation and serves a bounded live view | Local rehearsal, launch blocked by ADR 0020 |
-| Cloudflare ingress | worker/, dip.ingress | Signs requests at a Worker and verifies them at a loopback gateway | Local rehearsal, not deployed |
-| Public site | web/demo.tsx, worker/index.html | Live view and labelled examples in one static bundle ([ADR 0024](adr/0024-one-public-site.md)) | Local rehearsal, not deployed |
+| Cloudflare ingress | worker/, dip.ingress | Signs requests at a Worker and verifies them at a loopback gateway | Staging trial |
+| Public site | web/demo.tsx, worker/index.html | Live view and labelled examples in one static bundle ([ADR 0024](adr/0024-one-public-site.md)) | Staging trial |
 | Offline walkthrough | web/demo.tsx, web/demo/index.html | The same bundle without a feed or a connection | GitHub Pages |
 
 ```mermaid

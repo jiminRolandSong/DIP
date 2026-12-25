@@ -6,9 +6,20 @@ DIP compares the last complete minute with the previous five. It ranks query
 groups by execution load and links each finding to the samples behind it.
 You can investigate a spike without collecting SQL text.
 
-[**Open the interactive demo**](https://jiminrolandsong.github.io/DIP/) · [Review M1–M5 evidence](#evidence-from-m1-to-m5) · [Run locally](#run-locally-or-in-codex-cloud)
+[**Watch the live demo**](https://dip-ingress.dip-staging-741e6515.workers.dev/) · [Offline walkthrough](https://jiminrolandsong.github.io/DIP/) · [Review M1–M5 evidence](#evidence-from-m1-to-m5) · [Run locally](#run-locally-or-in-codex-cloud)
 
-## Try the demo
+## Watch it live
+
+The [live view](https://dip-ingress.dip-staging-741e6515.workers.dev/) follows one private PostgreSQL 18
+database. pgbench runs real transactions on synthetic data. A DIP agent sends
+a sample every 15 seconds while the workload runs. The 40-minute schedule
+includes a surge, slower calls and lock contention.
+
+This is a staging trial. When the workload is paused, the page reports
+old or missing samples. The other pages on the site use fixed examples or
+simulations.
+
+## Try the walkthrough
 
 Two incidents show **32 ms per call**. Only one has sampled lock waits.
 Open [PostgreSQL](https://jiminrolandsong.github.io/DIP/#incidents), switch
@@ -28,7 +39,7 @@ a blocker. Select a metric and use the arrow keys to inspect each interval.
 The [MySQL experiment](https://jiminrolandsong.github.io/DIP/#index),
 [forecast](https://jiminrolandsong.github.io/DIP/#forecast) and
 [access simulation](https://jiminrolandsong.github.io/DIP/#access) also
-run in the browser. The public demo uses fixed examples, requires no
+run in the browser. The walkthrough uses fixed examples, requires no
 account and connects to no live database or hosted model.
 
 The demo also includes two more investigations.
@@ -77,9 +88,9 @@ The one-shot migrator runs before API startup. Keep .secrets private and togethe
 - [Single-site preflight](docs/M23_STAGING_KO.md#m232-현장별-사전-점검) checks one disposable target with `bash lab/check-site.sh postgresql` or `bash lab/check-site.sh mysql`. No receiver required.
 - [Optional Supabase storage rehearsal](docs/M23_SUPABASE_KO.md) uses disposable local PostgreSQL with `uv sync --locked` and `bash lab/check-managed.sh`.
 - [Private staging receiver](docs/M23_RECEIVER_KO.md) previews the upload with `python -m deploy.receiver`. No Railway credentials required.
-- [Live synthetic gateway rehearsal](docs/M23_GATEWAY_KO.md) checks the separate demo with `python -m deploy.receiver --preview-gateway`. No hosted URL is configured.
-- [Cloudflare ingress rehearsal](docs/M23_CLOUDFLARE_KO.md) tests a signed Worker-to-gateway path with `npm ci --prefix web && npm ci --prefix worker && npm test --prefix worker`. Requires Node 22.19 or later. Nothing is deployed.
-- [Hosted agent and real workload](docs/M23_HOSTED_AGENT_KO.md) previews three private services with `python -m deploy.hosted`. The [workload guide](docs/M23_WORKLOAD_KO.md) and [cost model](docs/M23_COST_MODEL.md) cover limits and spending. Off by default, not deployed.
+- [Live synthetic gateway rehearsal](docs/M23_GATEWAY_KO.md) checks the separate demo with `python -m deploy.receiver --preview-gateway`.
+- [Cloudflare ingress rehearsal](docs/M23_CLOUDFLARE_KO.md) tests a signed Worker-to-gateway path with `npm ci --prefix web && npm ci --prefix worker && npm test --prefix worker`. Requires Node 22.19 or later. The live view uses this path.
+- [Hosted agent and real workload](docs/M23_HOSTED_AGENT_KO.md) previews three private services with `python -m deploy.hosted`. The [workload guide](docs/M23_WORKLOAD_KO.md) and [cost model](docs/M23_COST_MODEL.md) cover limits and spending. Off by default. A bounded staging trial uses them.
 - [Architecture](docs/ARCHITECTURE.md) · [Security](docs/SECURITY.md) · [Tests](docs/TEST_STRATEGY.md) · [Roadmap](docs/ROADMAP.md) · [Execution record](PLANS.md)
 
 ## Standard workloads

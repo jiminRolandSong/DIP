@@ -385,4 +385,12 @@ installation, deletion and scheduling remain unapproved.
 Join the live view and the walkthrough in one navigation and redesign both.
 Add a query group ranking to the live feed and a simulated workspace page.
 [ADR 0024](docs/adr/0024-one-public-site.md) records the changed boundary.
-Local tests only. The Worker and gateway deployments need approval.
+The owner approved the merge and both deployments on 2026-12-25. The page,
+the live feed and the rejected routes were checked on the public address.
+
+### M23.5 bounded trial
+
+The owner approved three private services, one agent volume and at most 24 hours
+of pgbench on synthetic data. The live rules reported the planned surge, slower
+calls and lock contention. Cost, memory and storage are measured at the end.
+Always-on operation, retention and failure recovery remain open.
