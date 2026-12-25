@@ -371,3 +371,11 @@ diagnostic for a blocked update. Use terse server logs on the disposable
 demo target. Force that overlap on the first target in both hosted CI jobs.
 Keep the sensitive output checks and report only source and category.
 The old failure message cannot identify the original match.
+
+### M23.5 retention guard on managed PostgreSQL
+
+The guard from PR 40 rejected every membership of the cleanup role. A role
+created by a non-superuser administrator always has one ADMIN-only grant, so
+installation on Supabase would fail. The lab used a superuser and missed it.
+Accept that exact row only and create the lab role the same way. Hosted
+installation, deletion and scheduling remain unapproved.

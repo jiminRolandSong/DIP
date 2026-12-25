@@ -31,7 +31,12 @@ mismatch, another installation (even revoked), prior data or uncertainty.
 An unused row alone does not establish synthetic provenance.
 
 Create the dedicated role NOLOGIN NOINHERIT with no memberships in either
-direction. Check migrator defaults, ownership and role grants. Install with
+direction. One exception exists. PostgreSQL 16 and later record an ADMIN-only
+grant, made by the bootstrap superuser, for a non-superuser creator such as
+the Supabase postgres login. That login cannot revoke it. The guard accepts
+this single row without SET or INHERIT and rejects every other membership.
+ADMIN still lets postgres grant itself the role later, which it can already
+do for migrator, the owner of the data. The guard then fails. Check migrator defaults, ownership and role grants. Install with
 psql -X -f from a clean session, using the approved triple. On any error
 disconnect and inspect the rollback. Re-run deploy/demo_retention_guard.sql
 as owner before enabling any separately approved login. Keep login disabled
