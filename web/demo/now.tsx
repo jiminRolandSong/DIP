@@ -319,6 +319,12 @@ export function LiveForecast({ reading }: { reading: Reading }) {
                     />
                   </g>
                 ))}
+                {now.fit && (
+                  <path
+                    className="expected ahead"
+                    d={`M${x(SLOTS - 1)} ${y(now.fit.expected)}L${x(SLOTS)} ${y(now.fit.next)}`}
+                  />
+                )}
                 {runs((p) => p.value !== null).map((run) => (
                   <path
                     key={run[0]}
@@ -363,6 +369,9 @@ export function LiveForecast({ reading }: { reading: Reading }) {
               </span>
               <span data-tone="slower">
                 <i /> Unusual value
+              </span>
+              <span className="ahead">
+                <i /> Next estimate
               </span>
             </p>
           </div>

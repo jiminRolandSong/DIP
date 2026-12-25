@@ -983,8 +983,10 @@ main.demo {
   stroke-dasharray: 5 5;
   vector-effect: non-scaling-stroke;
 }
-.dot.next {
-  border-color: var(--volume);
+.dot.next,
+.key .ahead i {
+  border: 2px solid var(--volume);
+  border-radius: 50%;
   background: var(--card);
 }
 .facts {

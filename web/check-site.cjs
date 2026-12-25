@@ -77,6 +77,7 @@ async function livePages(page, width) {
   await open("Forecast");
   await title("Within the trend"); // Nine slots after the step.
   assert.ok((await page.locator(".forecast .dot").count()) > 1);
+  assert.equal(await page.locator(".forecast path.ahead").count(), 1);
   await shot("forecast");
   await open("Agent outage");
   await title("The agent is reporting");
