@@ -91,13 +91,13 @@ work() {
     -e TARGET_HOST="$target" -e WORKLOAD_PASSWORD -e DIP_TARGET_CA_PEM -e DIP_SCHEDULE="$schedule" "$@" dip-workload:m23
 }
 untouched() { [[ $(root "SELECT count(*) FROM pg_class WHERE relnamespace='synthetic'::regnamespace") == 0 ]] || fail 'Unexpected write'; }
-work "$name-try" "$demo_id" "$tmp/target.crt" --rm | grep -q '"disabled"'
+work "$name-try" "$demo_id" "$tmp/target.crt" --rm | grep '"disabled"' >/dev/null
 if work "$name-try" dipdemo-0000000000000000 "$tmp/target.crt" --rm -e DIP_WORKLOAD_ENABLED=1 >"$tmp/refused"; then fail 'Wrong identity accepted'; fi
 grep -q 'Unexpected database identity' "$tmp/refused"
 if work "$name-try" "$demo_id" "$tmp/target.crt" --rm -e DIP_WORKLOAD_ENABLED=1 -e DATABASE_URL=x >"$tmp/refused"; then fail 'Shared settings accepted'; fi
 work "$name-try" "$demo_id" "$tmp/other.crt" -d -e DIP_WORKLOAD_ENABLED=1 >/dev/null
 sleep 4
-docker logs "$name-try" | grep -q 'target unavailable'
+docker logs "$name-try" | grep 'target unavailable' >/dev/null
 docker stop -t 10 "$name-try" >/dev/null
 [[ $(docker inspect -f '{{.State.ExitCode}}' "$name-try") == 0 ]]
 docker rm "$name-try" >/dev/null
@@ -198,7 +198,7 @@ root 'UPDATE demo.control SET enabled=false'
 until_true 6 calm
 sleep 5
 calm
-docker logs "$name-workload" | grep -q 'kill switch'
+docker logs "$name-workload" | grep 'kill switch' >/dev/null
 root 'UPDATE demo.control SET enabled=true'
 until_true 120 busy
 
