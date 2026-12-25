@@ -53,6 +53,12 @@ echo "Verified synthetic restore and receiver ACL"
 if [[ ${DIP_RECEIVER_TEST:-0} == 1 ]]; then
   source lab/receiver.inc.sh
 fi
+if [[ ${DIP_RETENTION_TEST:-0} == 1 ]]; then
+  docker exec "$name" mkdir /tmp/dip-retention
+  tar -cf - deploy/demo_retention*.sql lab/demo_*.sql lab/check-demo-retention.sh |
+    docker exec -i "$name" tar -xf - -C /tmp/dip-retention
+  docker exec "$name" bash /tmp/dip-retention/lab/check-demo-retention.sh
+fi
 admin -c 'GRANT USAGE ON SCHEMA tenancy TO anon'
 .venv/bin/python -m lab.check_managed "$tmp" "${port##*:}" reject
 admin -c 'REVOKE USAGE ON SCHEMA tenancy FROM anon'

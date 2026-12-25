@@ -89,3 +89,7 @@ against disposable targets. The lab produces an offline HTML report and
 aggregate JSON. These short runs verify the agent counters under load.
 
 [Two-site agent recovery rehearsal and independent network checklist](docs/M22_NETWORK_KO.md) · Synthetic lab only.
+
+Run the optional synthetic retention regression on a Docker host with
+the managed lab prerequisites using `PG_MAJOR=16 DIP_RETENTION_TEST=1 bash lab/check-managed.sh`
+and repeat with `PG_MAJOR=18`. See [the release gate](docs/adr/0023-demo-retention.md).

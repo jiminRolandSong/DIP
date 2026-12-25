@@ -259,3 +259,7 @@ Conditions and residual risk are in [ADR 0022](adr/0022-hosted-agent-workload.md
 
 The hosted agent starts as root only to claim a Railway volume and drops to UID
 10001 before it connects. No hosted access or workload is approved.
+
+The [demo retention release gate](adr/0023-demo-retention.md) requires
+independent enrollment evidence, a dedicated role and post-restore ACL
+checks. No global cleanup fallback or automatic rebinding is permitted.
