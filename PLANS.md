@@ -388,6 +388,12 @@ Add a query group ranking to the live feed and a simulated workspace page.
 The owner approved the merge and both deployments on 2026-12-25. The page,
 the live feed and the rejected routes were checked on the public address.
 
+### M23.5 live logs and wide screens
+
+Show recorded incidents, a forecast and agent contact from the live feed, and
+fill wide windows. No new route, service or credential. Local tests only.
+Merge and deployment need approval.
+
 ### M23.5 bounded trial
 
 The owner approved three private services, one agent volume and at most 24 hours

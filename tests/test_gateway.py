@@ -9,7 +9,7 @@ import pytest
 from starlette.testclient import TestClient
 
 from dip import gateway
-from dip.telemetry import HEARTBEAT, SAMPLES, Sample
+from dip.telemetry import HEARTBEAT, SAMPLES, Heartbeat, Sample
 
 HOST = "demo.up.railway.app"
 
@@ -92,6 +92,9 @@ def test_feed(edge, monkeypatch):
         "agent": None,
         "points": [],
         "queries": [],
+        "since": None,
+        "incidents": [],
+        "outages": [],
         "schedule": None,
     }
     for code in (200, 401, 429, 502):
@@ -115,10 +118,13 @@ def test_feed(edge, monkeypatch):
             [5, None, None, None, None, None, None],
         ],
         "queries": [],
+        "since": 10,
+        "incidents": [],
+        "outages": [],
         "schedule": None,
     }
     monkeypatch.setattr(gateway, "time", lambda: 1605)
-    assert client.get("/live.json").json() == empty
+    assert client.get("/live.json").json() == empty | {"since": 605}
 
 
 def test_separate_limits(edge, monkeypatch):
@@ -349,3 +355,83 @@ def test_history_is_bounded_and_calendar_is_opt_in(edge, monkeypatch):
     )
     monkeypatch.setattr(gateway, "time", lambda: 600 * 9 + 500)
     assert client.get("/live.json").json()["schedule"] == ["idle", 100]
+
+
+def slowed(i, start, stop, cost=400_000, locks=3):
+    """Work at a steady rate that costs more between two steps."""
+    slow = max(0, min(i, stop) - start)
+    base = counters(START + 15 * i, i).queries.model_dump()
+    group = base["groups"][0]
+    waits = locks if start < i <= stop else 0
+    group = group | {
+        "execution_us": group["execution_us"] + slow * 30 * (cost - 5000),
+        "locks": waits,
+    }
+    queries = base | {"groups": (group,)}
+    return counters(START + 15 * i, i, locks=waits, queries=queries)
+
+
+def test_incident_log_joins_one_disturbance_and_outlives_the_samples():
+    samples = [slowed(i, 24, 32) for i in range(120)]
+    feed = feed_of(samples)
+    now = START + 15 * 119 + 5
+    assert feed.snapshot(now)["points"][0][0] < 600  # The disturbance is older.
+    [entry] = feed.snapshot(now)["incidents"]
+    start, end, code, query, *facts = entry
+    assert start > end > 1200 and (code, query) == ("lock", 1)
+    assert facts[:2] == [2.0, 2.0] and facts[2] < 100 and facts[3] == 400.0
+    assert facts[4] == 4
+    # Delivery order does not change the log, and no group hash leaves it.
+    mixed = feed_of([s for j in range(0, 120, 8) for s in reversed(samples[j : j + 8])])
+    assert mixed.incidents == feed.incidents
+    assert str(EPOCH) not in json.dumps(feed.snapshot(now))
+    assert feed.snapshot(now + gateway.DAY)["incidents"] == []
+
+
+def test_logs_are_bounded_and_fit_the_worker_limit():
+    feed = feed_of(counters(START + 15 * i, i) for i in range(64))
+    last = max(feed.rows)
+    facts = ("lock", 100, 1234.56, 1234.56, 12345.67, 12345.67, 4)
+    feed.found = {last - 300 * i: facts for i in range(280)}
+    feed.found[last - gateway.DAY - 15] = facts
+    for i in range(30):
+        feed.record(beat(last - 90 * (30 - i)))
+    feed.record(counters(last + 15, 64))
+    assert last - gateway.DAY - 15 not in feed.found
+    view = feed.snapshot(last + 20)
+    assert len(view["incidents"]) == gateway.LOG
+    assert len(view["outages"]) == gateway.OUTAGES
+    assert len(json.dumps(view)) < 8192
+
+
+def beat(observed):
+    return Heartbeat(
+        version=2,
+        engine="postgresql",
+        event_id=uuid4(),
+        epoch=EPOCH,
+        sequence=observed,
+        observed=observed,
+        poll=2,
+        status="available",
+        queued=0,
+        oldest_seconds=0,
+        dropped=0,
+        storage_error=False,
+    )
+
+
+def test_outage_counts_samples_that_arrive_late():
+    feed = gateway.Feed()
+    for i in range(3):
+        feed.record(beat(START + 15 * i))
+        feed.record(counters(START + 15 * i, i))
+    assert feed.snapshot(START + 40)["outages"] == []
+    # The newest sample can arrive before the first heartbeat.
+    feed.record(counters(START + 105, 7))
+    feed.record(beat(START + 120))
+    assert feed.snapshot(START + 125)["outages"] == [[95, 5, 1, 5]]
+    for i in (6, 5, 4, 5):
+        feed.record(counters(START + 15 * i, i))
+    assert feed.snapshot(START + 125)["outages"] == [[95, 5, 4, 5]]
+    assert feed.snapshot(START + 125)["since"] == 125

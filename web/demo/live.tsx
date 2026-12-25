@@ -1,17 +1,18 @@
 import {
   useEffect,
+  useRef,
   useState,
   type KeyboardEvent,
   type PointerEvent,
 } from "react";
 import { Icon } from "../chrome";
 
-const EVERY = 15000; // The agent samples every 15 seconds. Faster reads add nothing.
+export const EVERY = 15000; // The agent samples every 15 seconds. Faster reads add nothing.
 const SPAN = 600;
 
-type Tone = "clear" | "volume" | "slower" | "lock" | "unknown";
+export type Tone = "clear" | "volume" | "slower" | "lock" | "unknown";
 // Age, active, waits, commits/s, rollbacks/s, mean ms, rule codes.
-type Point = [
+export type Point = [
   number,
   number | null,
   number | null,
@@ -22,12 +23,36 @@ type Point = [
 ];
 // Local number, calls/s, execution ms/s, mean ms, sampled lock waits.
 type Query = [number, number, number, number, number];
-type View = {
+// Seconds since the first and last detection, code, local query number,
+// calls/s and mean ms before and during, sampled lock waits.
+export type Incident = [
+  number,
+  number,
+  "lock" | "slower" | "volume",
+  number,
+  number,
+  number,
+  number,
+  number,
+  number | null,
+];
+// Seconds since the heartbeats around a silence, samples recovered, expected.
+export type Outage = [number, number, number, number];
+export type View = {
   heartbeat: number | null;
   agent: [string, number, number, boolean] | null;
   points: Point[];
   schedule: [string, number] | null;
-  queries?: Query[]; // An older gateway does not send a ranking.
+  queries?: Query[]; // An older gateway does not send a ranking or the logs.
+  since?: number | null;
+  incidents?: Incident[];
+  outages?: Outage[];
+};
+export type Reading = {
+  view: View;
+  offline: boolean;
+  reads: number;
+  at: number; // When the reading arrived. Ages count back from here.
 };
 const EMPTY: View = {
   heartbeat: null,
@@ -36,7 +61,7 @@ const EMPTY: View = {
   schedule: null,
 };
 
-const FINDINGS: Record<
+export const FINDINGS: Record<
   Tone,
   { title: string; label: string; why: string; next?: string }
 > = {
@@ -94,14 +119,14 @@ const PHASE_TONE: Record<string, Tone> = {
   contention: "lock",
 };
 
-const toneOf = (codes: string[] | null | undefined): Tone =>
+export const toneOf = (codes: string[] | null | undefined): Tone =>
   !codes
     ? "unknown"
     : ((["lock", "slower", "volume"] as const).find((c) => codes.includes(c)) ??
       "clear");
-const show = (value: number | null | undefined, digits = 0) =>
+export const show = (value: number | null | undefined, digits = 0) =>
   value === null || value === undefined ? "—" : value.toFixed(digits);
-const ago = (seconds: number) =>
+export const ago = (seconds: number) =>
   seconds < 60
     ? seconds + " s ago"
     : Math.floor(seconds / 60) +
@@ -122,21 +147,24 @@ const METRICS = [
 ] as const;
 type Metric = (typeof METRICS)[number];
 
-function useFeed(url: string) {
-  const [state, set] = useState<{
-    view: View;
-    offline: boolean;
-    reads: number;
-  }>({ view: EMPTY, offline: false, reads: 0 });
+/** Reads only while a live page is open in a visible tab. */
+export function useFeed(url: string, on: boolean): Reading {
+  const [state, set] = useState<Reading>({
+    view: EMPTY,
+    offline: false,
+    reads: 0,
+    at: 0,
+  });
+  const previous = useRef(-Infinity);
   useEffect(() => {
+    if (!on) return;
     let timer = 0;
-    let last = -Infinity;
     let failures = 0;
     let stopped = false;
     async function poll() {
       clearTimeout(timer);
       if (document.hidden || stopped) return; // visibilitychange resumes.
-      last = performance.now();
+      previous.current = performance.now();
       let view = EMPTY;
       try {
         const response = await fetch(url, {
@@ -151,7 +179,12 @@ function useFeed(url: string) {
       }
       if (stopped) return;
       const offline = failures > 0;
-      set(({ reads }) => ({ view, offline, reads: reads + 1 }));
+      set(({ reads }) => ({
+        view,
+        offline,
+        reads: reads + 1,
+        at: Date.now(),
+      }));
       // Back off to a minute during an outage or an exhausted daily quota.
       clearTimeout(timer);
       timer = window.setTimeout(
@@ -164,25 +197,25 @@ function useFeed(url: string) {
       if (!document.hidden)
         timer = window.setTimeout(
           poll,
-          Math.max(0, last + EVERY - performance.now()),
+          Math.max(0, previous.current + EVERY - performance.now()),
         );
     };
     document.addEventListener("visibilitychange", visible);
-    poll();
+    visible(); // Changing pages does not add a read.
     return () => {
       stopped = true;
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", visible);
     };
-  }, [url]);
+  }, [url, on]);
   return state;
 }
 
-function statusOf(
-  { heartbeat, points }: View,
-  offline: boolean,
-  reads: number,
-) {
+export function statusOf({
+  view: { heartbeat, points },
+  offline,
+  reads,
+}: Reading) {
   const latest = points.at(-1);
   if (offline) return "Connection lost";
   if (!reads) return "Connecting";
@@ -523,12 +556,12 @@ function Path({ view, recent }: { view: View; recent?: Point }) {
   );
 }
 
-export function Live({ feed }: { feed: string }) {
-  const { view, offline, reads } = useFeed(feed);
+export function Live({ reading }: { reading: Reading }) {
+  const { view, offline } = reading;
   const [metric, pick] = useState<Metric>(METRICS[0]);
   const [chosen, choose] = useState<number | null>(null);
   const { points, schedule, queries } = view;
-  const status = statusOf(view, offline, reads);
+  const status = statusOf(reading);
   const latest = points.at(-1);
   const recent = latest && latest[0] < 45 ? latest : undefined;
   const past = chosen === null ? undefined : points[chosen];
@@ -568,7 +601,7 @@ export function Live({ feed }: { feed: string }) {
               <Icon name="spark" /> What to check
             </h2>
             <p>{finding.next}</p>
-            <a href="#incidents">Study a worked example →</a>
+            <a href="#incidents">Open the incident log →</a>
           </div>
         )}
       </div>

@@ -51,6 +51,9 @@ assert json.loads(request("/live.json", 200)) == {
     "agent": None,
     "points": [],
     "queries": [],
+    "since": None,
+    "incidents": [],
+    "outages": [],
     "schedule": None,
 }
 time.sleep(1)
