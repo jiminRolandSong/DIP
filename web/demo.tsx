@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { Icon } from "./chrome";
+import { Connect } from "./demo/connect";
 import { Incidents } from "./demo/incidents";
 import { AgentReplay, Benchmarks } from "./demo/investigations";
 import { AccessDemo, Forecast, IndexLab } from "./demo/labs";
@@ -22,7 +23,7 @@ type Page = {
 };
 const groups: [string, Page[]][] = [
   [
-    "Investigate",
+    "Monitor",
     [
       {
         id: "incidents",
@@ -31,13 +32,6 @@ const groups: [string, Page[]][] = [
         kind: "Fixed example",
         view: <Incidents />,
         live: (reading) => <LiveIncidents reading={reading} />,
-      },
-      {
-        id: "index",
-        title: "Index lab",
-        icon: "db",
-        kind: "Recorded lab run",
-        view: <IndexLab />,
       },
       {
         id: "forecast",
@@ -50,35 +44,35 @@ const groups: [string, Page[]][] = [
     ],
   ],
   [
-    "Operate",
+    "My databases",
     [
       {
         id: "workspace",
-        title: "Workspace",
-        icon: "bars",
+        title: "Databases",
+        icon: "db",
         kind: "Simulation",
         view: <Workspace />,
+        live: (reading) => <LiveAgent reading={reading} />,
       },
       {
         id: "access",
-        title: "Access",
+        title: "Team access",
         icon: "lock",
         kind: "Simulation",
         view: <AccessDemo />,
       },
-      {
-        id: "agents",
-        title: "Agent outage",
-        icon: "clock",
-        kind: "Simulation",
-        view: <AgentReplay />,
-        live: (reading) => <LiveAgent reading={reading} />,
-      },
     ],
   ],
   [
-    "Measure",
+    "Learn",
     [
+      {
+        id: "index",
+        title: "Index lab",
+        icon: "search",
+        kind: "Recorded lab run",
+        view: <IndexLab />,
+      },
       {
         id: "benchmarks",
         title: "Benchmarks",
@@ -86,24 +80,34 @@ const groups: [string, Page[]][] = [
         kind: "Recorded lab run",
         view: <Benchmarks />,
       },
+      {
+        id: "agents",
+        title: "Outage replay",
+        icon: "clock",
+        kind: "Simulation",
+        view: <AgentReplay />,
+      },
     ],
   ],
 ];
 if (feed)
-  groups.unshift([
-    "Now",
-    [
-      {
-        id: "live",
-        title: "Live",
-        icon: "pulse",
-        kind: "",
-        view: null,
-        live: (reading) => <Live reading={reading} />,
-      },
-    ],
-  ]);
-const pages = groups.flatMap(([, items]) => items);
+  groups[0][1].unshift({
+    id: "live",
+    title: "Overview",
+    icon: "pulse",
+    kind: "",
+    view: null,
+    live: (reading) => <Live reading={reading} />,
+  });
+const home = groups[0][1][0].id;
+const connect: Page = {
+  id: "connect",
+  title: "Connect your database",
+  icon: "plus",
+  kind: "Preview",
+  view: <Connect home={home} />,
+};
+const pages = [...groups.flatMap(([, items]) => items), connect];
 const EXAMPLE = "/example";
 function selected() {
   const [id, rest] = location.hash.slice(1).split("/");
@@ -126,13 +130,21 @@ function Site() {
   return (
     <div className="site">
       <div className="rail">
-        <a className="mark" href={"#" + pages[0].id} aria-label="DIP home">
+        <a className="mark" href={"#" + home} aria-label="DIP home">
           <svg width="30" height="32" viewBox="0 0 34 36" aria-hidden="true">
             <path className="low" d="m1 21 16 8 16-8v6l-16 8-16-8z" />
             <path className="mid" d="m1 12 16 8 16-8v6l-16 8-16-8z" />
             <path className="top" d="M1 8 17 0l16 8-16 9z" />
           </svg>
           <strong>DIP</strong>
+        </a>
+        <a
+          className="join"
+          href="#connect"
+          aria-current={page === connect ? "page" : undefined}
+        >
+          <Icon name="plus" />
+          {connect.title}
         </a>
         <nav aria-label="Pages">
           {groups.map(([name, items]) => (

@@ -13,21 +13,27 @@ That rule protected the gateway from carrying more than one bounded view.
 ## Decision
 
 Serve one site from the Worker's static assets. The live view is the first page.
-The incident, index, forecast, workspace, access, outage and benchmark pages
-follow in the same navigation.
+The other pages follow in the same navigation. Monitor holds Overview, Incidents
+and Forecast. My databases holds Databases and Team access. Learn holds Index
+lab, Benchmarks and Outage replay.
 
 - **One bundle.** `web/demo.tsx` builds both the public site and the offline
   walkthrough. `worker/index.html` names the feed. `web/demo/index.html` does
   not, so the offline build has no live page and keeps `connect-src 'none'`.
 - **Labels.** Every page states whether it shows live data, a fixed example, a
-  recorded lab run or a simulation. Incidents, Forecast and Agent outage offer
+  recorded lab run or a simulation. Incidents, Forecast and Databases offer
   both a live version and their example.
 - **No new route.** The Worker still accepts `/live.json` and the two agent
   routes. Assets are static, free of the request quota and never reach the
   gateway. The response headers and their policy are unchanged.
 - **No real workspace.** Accounts, registration, tokens and the model-backed
-  Copilot stay private. The workspace page is a simulation in browser memory.
-  It accepts a label, sends nothing and shows no credential.
+  Copilot stay private. The Databases simulation runs in browser
+  memory. It accepts a label, sends nothing and shows no credential.
+- **Connection preview.** Connect your database shows the planned setup in five
+  steps. It has no input fields, sends nothing and says that sign-up is not open.
+  The account SQL repeats the reviewed restricted grants and never suggests
+  `pg_read_all_stats`. The install command is marked as planned and carries a
+  sample token. Real sign-up and the installer need their own decisions.
 
 This replaces one sentence of ADR 0019, which kept the walkthrough off the public
 route. Its other limits stand, including no tenant dashboards.
@@ -59,8 +65,8 @@ All stay in gateway memory and are lost on restart.
   number of samples that arrived late from the agent's queue.
 
 The view stays under the Worker's 8192-byte limit. The forecast needs no new
-field. It runs in the browser on the published points. Workspace and Access stay
-simulations, because real ones need public accounts. Index lab and Benchmarks
+field. It runs in the browser on the published points. The Databases walkthrough and
+Team access stay simulations, because real ones need public accounts. Index lab and Benchmarks
 stay recorded, because they report finished experiments.
 
 Same limit as the ranking: do not reuse these projections for a real database.

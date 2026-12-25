@@ -16,7 +16,7 @@ a sample every 15 seconds while the workload runs. The 40-minute schedule
 includes a surge, slower calls and lock contention.
 
 This is a staging trial. When the workload is paused, the page reports
-old or missing samples. Incidents, Forecast and Agent outage also
+old or missing samples. Incidents, Forecast and Databases also
 read this feed. The other pages use recorded runs or simulations.
 
 ## Try the walkthrough

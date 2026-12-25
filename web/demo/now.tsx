@@ -507,7 +507,7 @@ export function LiveAgent({ reading }: { reading: Reading }) {
       <p id="note">
         The agent keeps up to an hour of samples on disk and sends them after a
         network failure. The log starts over when the gateway restarts.{" "}
-        <a href="#agents/example">Replay a simulated outage →</a>
+        <a href="#agents">Replay a simulated outage →</a>
       </p>
     </div>
   );
