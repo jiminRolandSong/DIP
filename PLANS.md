@@ -394,6 +394,13 @@ Show recorded incidents, a forecast and agent contact from the live feed, and
 fill wide windows. No new route, service or credential. Local tests only.
 Merge and deployment need approval.
 
+### M23.5 menu and connection preview
+
+- [x] Group the pages by task: Monitor, My databases and Learn. Existing links keep working.
+- [x] Add a five-step preview of connecting a database. It has no input fields and sends nothing.
+- [ ] One-command agent installer, after the bounded trial. Local tests only.
+- [ ] Public sign-up. Needs a security review, storage limits and a cost decision.
+
 ### M23.5 bounded trial
 
 The owner approved three private services, one agent volume and at most 24 hours

@@ -9,6 +9,8 @@ const icons = {
   scan: "M3 8V3h5m8 0h5v5m0 8v5h-5m-8 0H3v-5m4-4h3l2-4 2 8 2-4h2",
   spark: "M10 3Q10 12 2 13Q10 13 10 22Q11 13 19 13Q11 12 10 3ZM19 2v6m-3-3h6",
   check: "M3 12l6 6L21 6",
+  plus: "M12 5v14M5 12h14",
+  search: "M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 1 1 13 0M15.5 15.5 21 21",
   db: "M4 6a8 3 0 1 1 16 0 8 3 0 1 1-16 0v12a8 3 0 0 0 16 0V6m-16 6a8 3 0 0 0 16 0",
 };
 export function Icon({ name }: { name: keyof typeof icons }) {

@@ -77,8 +77,9 @@ async function livePages(page, width) {
   await open("Forecast");
   await title("Within the trend"); // Nine slots after the step.
   assert.ok((await page.locator(".forecast .dot").count()) > 1);
+  assert.equal(await page.locator(".forecast path.ahead").count(), 1);
   await shot("forecast");
-  await open("Agent outage");
+  await open("Databases");
   await title("The agent is reporting");
   await page.getByText("17 of 19 samples recovered").waitFor();
   assert.equal(
@@ -86,7 +87,17 @@ async function livePages(page, width) {
     0,
   );
   await shot("agent");
-  await open("Live");
+  await open("Connect your database");
+  for (const step of ["account", "engine", "sql", "agent"]) {
+    await shot("connect-" + step);
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
+  }
+  await page.clock.fastForward(3000);
+  await title("Connect your database");
+  await page.getByRole("heading", { name: "Connected", exact: true }).waitFor();
+  await shot("connect-done");
+  await page.getByRole("link", { name: "Open the demo database" }).click();
+  await page.locator("#status").waitFor();
 }
 
 async function screen(browser, width) {

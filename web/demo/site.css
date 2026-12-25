@@ -745,6 +745,7 @@ main.demo {
     display: block;
   }
   .rail {
+    top: -56px; /* The logo row scrolls away. */
     height: auto;
     flex-direction: row;
     flex-wrap: wrap;
@@ -983,8 +984,10 @@ main.demo {
   stroke-dasharray: 5 5;
   vector-effect: non-scaling-stroke;
 }
-.dot.next {
-  border-color: var(--volume);
+.dot.next,
+.key .ahead i {
+  border: 2px solid var(--volume);
+  border-radius: 50%;
   background: var(--card);
 }
 .facts {
@@ -1090,5 +1093,168 @@ main.demo {
     grid-template-columns: 44px minmax(0, 1fr) auto;
     gap: 10px;
     padding-inline: 4px;
+  }
+}
+
+/* The connect button and the setup preview */
+.join,
+.setup .go {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--mint);
+  color: var(--bg);
+  font-size: 14px;
+  font-weight: 650;
+  text-decoration: none;
+}
+.join {
+  margin-top: 26px;
+  white-space: nowrap;
+}
+.join:hover,
+.setup .go:hover {
+  background: color-mix(in srgb, var(--mint) 86%, var(--text));
+}
+.join .icon {
+  width: 16px;
+}
+.rail .join + nav {
+  margin-top: 28px;
+}
+.setup section {
+  padding: clamp(18px, 2.2vw, 30px);
+  border-radius: 20px;
+}
+.setup ol {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.setup li {
+  padding-top: 12px;
+  border-top: 3px solid var(--inner);
+  color: var(--sub);
+  font-size: 13px;
+}
+.setup li[data-done="true"],
+.setup li[aria-current] {
+  border-color: var(--mint);
+}
+.setup li[aria-current] {
+  color: var(--text);
+  font-weight: 600;
+}
+.stage {
+  min-height: 330px;
+  padding: 34px 0 20px;
+}
+.stage h2 {
+  margin: 0 0 8px;
+  font-size: 26px;
+  letter-spacing: -0.02em;
+}
+.stage p {
+  max-width: 66ch;
+  font-size: 15px;
+}
+.stage pre {
+  margin: 18px 0;
+  padding: 18px 20px;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--text);
+  font:
+    13.5px/1.65 ui-monospace,
+    SFMono-Regular,
+    Consolas,
+    monospace;
+}
+.stage dl {
+  display: grid;
+  grid-template-columns: 90px 1fr;
+  gap: 12px;
+  margin: 24px 0 0;
+}
+.stage dt {
+  color: var(--sub);
+}
+.stage dd {
+  margin: 0;
+  color: var(--text);
+}
+.engines {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  max-width: 560px;
+  margin-top: 22px;
+}
+.engines button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: none;
+  color: var(--text);
+  font-size: 16px;
+}
+.engines button[aria-pressed="true"] {
+  border-color: var(--mint);
+  background: var(--inner);
+}
+.stage a.go {
+  width: fit-content;
+  margin-top: 22px;
+}
+.waiting:before {
+  content: "";
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 10px;
+  border-radius: 50%;
+  background: var(--slower);
+}
+.setup .controls {
+  margin: 0;
+}
+.setup .controls button {
+  min-width: 110px;
+}
+.promise p {
+  margin: 6px 0 26px;
+}
+@media (max-width: 860px) {
+  .join,
+  .rail .join + nav {
+    margin-top: 0;
+  }
+  .join {
+    order: 1;
+    width: 100%;
+    margin-top: 12px;
+  }
+  .rail nav {
+    order: 2;
+  }
+  .rail .join + nav {
+    margin-top: 8px;
+  }
+}
+@media (max-width: 640px) {
+  .setup li {
+    font-size: 0;
   }
 }

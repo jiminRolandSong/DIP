@@ -72,9 +72,10 @@ try {
         fullPage: true,
       });
     // The same document holds the examples. They need no further request.
-    await page.getByRole("link", { name: "Workspace", exact: true }).click();
+    await page.getByRole("link", { name: "Databases", exact: true }).click();
+    await page.getByRole("link", { name: "Simulation", exact: true }).click();
     await page.getByRole("heading", { name: "Alert inbox" }).waitFor();
-    await page.getByRole("link", { name: "Live", exact: true }).click();
+    await page.getByRole("link", { name: "Overview", exact: true }).click();
     await status
       .and(page.getByText("Live", { exact: true }))
       .waitFor({ timeout: 5000 });
