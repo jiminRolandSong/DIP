@@ -221,7 +221,9 @@ before=$(stored)
 docker kill -s KILL "$name-agent" >/dev/null
 docker start "$name-agent" >/dev/null
 edge_up
-until_true 90 queue 's["queued"]==0 and s["dropped"]==0 and (s["delivered_seconds"] or 99) < 30'
+# The store keeps one sample per 15-second slot. A crash and restart inside one
+# slot can produce a second, which the store refuses and the agent counts.
+until_true 90 queue 's["queued"]==0 and s["dropped"]<=1 and (s["delivered_seconds"] or 99) < 30'
 (( $(stored) >= before + 2 )) || fail 'Queued samples were lost'
 [[ $(admin -c "SELECT count(*)=count(DISTINCT slot) AND count(*)=count(DISTINCT event_id) FROM tenancy.observation") == t ]]
 echo "Verified queue recovery after an outage and a crash. Before: $kept"

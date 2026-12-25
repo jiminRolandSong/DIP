@@ -104,7 +104,8 @@ const path = require("node:path");
         snapshot = data && { agent: null, schedule: null, ...data };
         await page.clock.fastForward(15100);
         await page
-          .getByText(status, { exact: true })
+          .locator("#status")
+          .and(page.getByText(status, { exact: true }))
           .waitFor({ timeout: 5000 });
         assert.equal(await page.locator("#active").textContent(), "—");
       }
