@@ -2,18 +2,46 @@
 
 [ADR 0001](adr/0001-initial-architecture.md) defines the modular monolith. [ADR 0002](adr/0002-cloud.md) selects continuous private Railway hosting independent of the developer laptop. Codex Cloud and GitHub support development and review. Docker Compose isolates local tests. See the [deployment plan](DEPLOYMENT.md).
 
-M2 implements synchronous probes, a lifespan worker, atomic history, bounded retention and metrics reads. The diagram includes future milestones. The lab runs separately because it needs write access.
+## Components
+
+The code on main covers milestones through M23.3. The operator app and the workspace are independent applications with separate storage schemas, logins and migration branches.
+
+| Component | Entry point | Role | Where it has run |
+|---|---|---|---|
+| Operator app | dip.main | Collector, analysis, API and dashboard for one PostgreSQL target. DIP_V2 adds a local MySQL application at /mysql/. | Local labs. Hosted use follows the [deployment gates](DEPLOYMENT.md). |
+| Workspace | dip.tenants | Organization accounts, installations, alerts and query analysis | Local lab only |
+| Agent | dip.agent, dip.remote | Reads PostgreSQL or MySQL and sends typed counters outbound from a SQLite queue | Local labs |
+| Receiver | dip.receiver, dip.staging | Accepts authenticated v2 agent traffic and writes to the tenancy store | Local rehearsal |
+| Direct gateway | dip.gateway | Forwards one synthetic installation and serves a bounded live view | Local rehearsal, launch blocked by ADR 0020 |
+| Cloudflare ingress | worker/, dip.ingress | Signs requests at a Worker and verifies them at a loopback gateway | Local rehearsal, not deployed |
+| Public walkthrough | web/demo.tsx | Static page with fixed examples and no backend | GitHub Pages |
 
 ```mermaid
 flowchart LR
-  B[Browser] -->|same origin GET| A
+  T[(Synthetic target)] -->|read only| G[Agent]
+  G --> X[Direct gateway or Cloudflare ingress]
+  G -->|local lab| W[Workspace]
+  G -->|direct TLS| V[Receiver]
+  X --> V
+  V --> S[(Tenancy store)]
+  W --> S
+```
+
+The sections up to M13 describe the operator app. Later sections cover the workspace and the agent path.
+
+## Operator app
+
+The lab runs separately because it needs write access.
+
+```mermaid
+flowchart LR
+  B[Browser and optional on-device explainer] -->|same origin GET| A
   subgraph DIP[Single Python process]
     A[FastAPI and static UI] --> R[Read models]
     C[Periodic collector] --> P[PostgreSQL adapter]
     C --> Q[Query analyzer]
     Q --> D[Diagnostic rules]
     D --> W[Repository writer]
-    R -. optional later .-> I[Evidence explainer]
   end
   P -->|read only| T[(Synthetic PostgreSQL)]
   L[Lab runner] -->|bounded writes| T
@@ -30,8 +58,8 @@ flowchart LR
 | Python, FastAPI, Pytest | Adopt for typed HTTP contracts, OpenAPI and fixture-driven analysis. Use synchronous database calls in a dedicated collector thread and synchronous request handlers with a bounded pool. Avoid blocking the HTTP event loop. |
 | SQLAlchemy Core, psycopg 3, Alembic | Core and migrations for repository constraints and explicit analytical SQL. Use psycopg for fixed PostgreSQL probes. Two access paths keep vendor statistics separate from persistence. |
 | PostgreSQL repository | Separate instance for isolation, joins and transactional writes. Costs memory compared with SQLite. Measure growth before adding extensions or partitions. |
-| React and TypeScript | Add at M5 for linked selections and charts. Build static assets once, serve through FastAPI. A second toolchain is justified only once the API stabilizes. |
-| Compose, GitHub Actions | Compose for pinned local services and disposable tests. Add CI for synthetic tests once local commands exist. Keep timing benchmarks off shared runners. |
+| React and TypeScript | Added at M5 for linked selections and charts. Build static assets once, serve through FastAPI. A second toolchain is justified only once the API stabilizes. |
+| Compose, GitHub Actions | Compose for pinned local services and disposable tests. GitHub Actions runs the synthetic tests. Keep timing benchmarks off shared runners. |
 | Prometheus, Grafana, OpenTelemetry | M7 adds [local collector monitoring](adr/0006-monitoring.md) with Prometheus and Grafana. Defer tracing until timing attribution needs it. Keep query storage in the repository. |
 
 ## Collection and failure boundaries
@@ -53,7 +81,7 @@ sequenceDiagram
 
 - Run one server worker with one lifespan-managed scheduler. Hold a session advisory lock in the repository on a dedicated connection. A second instance stays passive. On connection loss stop scheduling until ownership is reacquired. Unique slot keys handle ambiguous commits.
 - Schedule on a monotonic clock every 15 s. Skip missed slots, never queue catch-up polls. Bound connection and statement times to 2 s each, cancel a cycle at 10 s. Retry target errors on subsequent ticks with capped exponential backoff up to 60 s. Reprobe on reconnect or capability error.
-- If storage fails, expose degraded readiness and a process-local failure count. Discard uncommitted samples, infer gaps on recovery and retry pending analysis in slot order. No durable queue. See [storage](DATA_MODEL.md).
+- If storage fails, expose degraded readiness and a process-local failure count. Discard uncommitted samples, infer gaps on recovery and retry pending analysis in slot order. The operator app has no durable queue. See [storage](DATA_MODEL.md).
 - Collect database transaction counters from pg_stat_database for the configured database. From pg_stat_activity count visible active sessions and active Lock waits, excluding the observer backend. Group by visible query identity when possible. Never infer a blocker from a wait alone.
 - Optionally read pg_stat_statements counters for completed top-level statements in the configured workload role and database. Use pg_stat_statements(false) to omit text. Read reset and eviction markers before and after. Use separate short read-only transactions for optional probes so failure preserves core metrics. Order by cumulative execution time, take 101 rows to detect truncation, retain 100. This favors historic heavy queries. Label rankings as tracked coverage and suppress global conclusions on truncation. The limit bounds output, not source scan cost.
 - Statistics are approximate across probes. Capture collection span, target clock and restart time. Flag clock differences over 5 s and suppress time correlation while skewed. Use collector UTC for display and monotonic elapsed time within one process epoch for rates.
@@ -62,7 +90,7 @@ PostgreSQL references for [statistics visibility and snapshots](https://www.post
 
 ## Adapter boundary
 
-The application factory injects a typed adapter, defaulting to PostgreSQL. M2 implements probe, collect and close.
+The application factory injects a typed adapter, defaulting to PostgreSQL. The PostgreSQL and MySQL adapters both implement probe, collect and close.
 
 | Operation | Output |
 |---|---|
@@ -70,7 +98,7 @@ The application factory injects a typed adapter, defaulting to PostgreSQL. M2 im
 | collect(deadline, capabilities) | Immutable snapshot envelope with typed counters, gauges, opaque group IDs, reset markers, timestamps and per-family quality |
 | close() | Release connections even after cancellation |
 
-Translate driver failures into timeout, denied, unsupported or unavailable. Never return driver objects or SQL to the core. Capabilities include transactions, activity, statement totals and wait attribution independently. An engine lacking query IDs may supply database gauges alone. Only compare metrics with matching semantics and units. A fake adapter must exercise that path before adding another driver.
+Translate driver failures into timeout, denied, unsupported or unavailable. Never return driver objects or SQL to the core. Capabilities include transactions, activity, statement totals and wait attribution independently. An engine lacking query IDs may supply database gauges alone. Only compare metrics with matching semantics and units. A fake adapter exercises that path in tests.
 
 ## Diagnostic method
 
@@ -85,11 +113,12 @@ Example with equal call rates of 2/s and means of 8 and 32 ms gives +48 executio
 
 ## HTTP contract
 
-Same-origin JSON under /api/v1. One configured target. All routes GET only. Return UTC RFC 3339 times, unit-bearing field names, opaque IDs and explicit null reasons. Publish OpenAPI at /api/v1/openapi.json and eventually test the TypeScript client against it.
+Same-origin JSON under /api/v1. One configured target. All routes GET only. Return UTC RFC 3339 times, unit-bearing field names, opaque IDs and explicit null reasons. Publish OpenAPI at /api/v1/openapi.json and check the TypeScript client against it in CI.
 
 | Path | Contract |
 |---|---|
 | /live | Process liveness without database access |
+| /ready | Readiness flag only, for the hosting health check |
 | /connectivity | Same live checks as M1 health, including repository schema access |
 | /health | M1 readiness, sanitized target and repository status, request ID and capabilities. 503 on unavailable core transaction statistics, repository or capacity. Restricted optional families preserve readiness. M2 reports per-family freshness and lag, and rejects stale core data. |
 | /metrics?from=…&to=… | Ordered database rates, activity and wait gauges with quality and gaps |

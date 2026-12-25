@@ -1,6 +1,14 @@
 # Execution plan
 
-**State** — M16.1–M19.5 approved for synthetic validation. Public hosting, external delivery, live launch and production changes require separate approval.
+**State on 2026-12-25** — Milestones through M23.3 are merged to main (PR #33) and checked with synthetic data only. Public hosting, external delivery, live launch and production changes require separate approval. M24 has no approved scope.
+
+Still open:
+
+- **M22.** The trial ran on one Docker host. Independent sites are untested.
+- **M23.2.** The managed store, private receiver and live gateway ran locally only. Hosted Supabase and Railway staging are untested. ADR 0020 blocks public launch of the direct gateway until the provider proves exclusive edge peers.
+- **M23.3.** The Cloudflare ingress is implemented and rehearsed, not deployed. The [guide](docs/M23_CLOUDFLARE_KO.md) lists the approvals and provider checks that come first.
+
+The sections below are dated records. Each describes the state when its milestone was reviewed.
 
 ## M1 evidence and decision
 
