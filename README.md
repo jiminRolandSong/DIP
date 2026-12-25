@@ -31,12 +31,13 @@ The [MySQL experiment](https://jiminrolandsong.github.io/DIP/#index),
 run in the browser. The public demo uses fixed examples, requires no
 account and connects to no live database or hosted model.
 
-The local walkthrough also includes two investigations pending Pages publication.
-Run `npm ci --prefix web && npm run demo --prefix web` with Node 24 and
-serve `web/dist` using `python -m http.server 8080 --bind 127.0.0.1 --directory web/dist`.
+The demo also includes two more investigations.
 
-- **Agents** simulates an outage. Step through reconnection to see why backfilled samples cannot resolve a signal alert.
-- **Benchmarks** compares recorded pgbench and Sysbench totals with observer counters. [Read the experiment](docs/M21_BENCHMARKS.md) to see why 6,932 completed transactions can produce a zero delta.
+- [**Agents**](https://jiminrolandsong.github.io/DIP/#agents) simulates an outage. Step through reconnection to see why backfilled samples cannot resolve a signal alert.
+- [**Benchmarks**](https://jiminrolandsong.github.io/DIP/#benchmarks) compares recorded pgbench and Sysbench totals with observer counters. [Read the experiment](docs/M21_BENCHMARKS.md) to see why 6,932 completed transactions can produce a zero delta.
+
+To run the walkthrough locally, use `npm ci --prefix web && npm run demo --prefix web` with Node 24 and
+serve `web/dist` using `python -m http.server 8080 --bind 127.0.0.1 --directory web/dist`.
 
 ## Evidence from M1 to M5
 
