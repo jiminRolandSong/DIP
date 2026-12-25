@@ -7,6 +7,9 @@ import re
 import time
 from http.client import HTTPException, HTTPSConnection
 
+# Newest entries the gateway serves for each log. See dip/gateway.py.
+LOGS = {"queries": 6, "incidents": 20, "details": 8, "outages": 10}
+
 
 def require(ok: bool, reason: str) -> None:
     if not ok:
@@ -43,9 +46,15 @@ def latest(data: bytes) -> tuple[int, int]:
     view = json.loads(data)
     require(
         isinstance(view, dict)
-        and set(view) == {"heartbeat", "agent", "points", "schedule"},
+        and set(view) == {"heartbeat", "agent", "points", "schedule", "since", *LOGS},
         "Unexpected feed fields",
     )
+    require(
+        all(isinstance(view[k], list) and len(view[k]) <= n for k, n in LOGS.items()),
+        "Unexpected log size",
+    )
+    since = view["since"]
+    require(type(since) is int and since >= 0, "Missing log start")
     beat, agent, points = view["heartbeat"], view["agent"], view["points"]
     require(type(beat) is int and 0 <= beat < 45, "Missing or stale heartbeat")
     require(

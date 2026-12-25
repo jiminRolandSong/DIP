@@ -58,6 +58,7 @@ class Config:
     max_rate: int
     max_mb: int
     max_hours: int
+    deadline: float | None  # Unix time. A restart cannot move it.
 
 
 class Halt(Exception):
@@ -69,6 +70,17 @@ def number(env, key: str, default: int, low: int, high: int) -> int:
     if not re.fullmatch("[0-9]{1,9}", value) or not low <= int(value) <= high:
         raise ValueError(f"{key} is out of range")
     return int(value)
+
+
+def deadline(env) -> float | None:
+    value = env.get("DIP_WORKLOAD_UNTIL")
+    if value is None:
+        return None
+    try:
+        end = datetime.strptime(value, "%Y-%m-%dT%H:%M:%SZ")
+    except ValueError:
+        raise ValueError("DIP_WORKLOAD_UNTIL is not a UTC time") from None
+    return end.replace(tzinfo=UTC).timestamp()
 
 
 def configure(env) -> Config:
@@ -107,6 +119,7 @@ def configure(env) -> Config:
         max_rate=number(env, "DIP_WORKLOAD_MAX_TPS", 10, 1, 20),
         max_mb=number(env, "DIP_WORKLOAD_MAX_MB", 256, 32, 1024),
         max_hours=number(env, "DIP_WORKLOAD_MAX_HOURS", 0, 0, 720),
+        deadline=deadline(env),
     )
 
 
@@ -305,8 +318,11 @@ class Runner:
                 self.phase(conn, replace(phase, left=left))
 
     def run(self) -> int:
-        hours = self.config.max_hours
+        hours, deadline = self.config.max_hours, self.config.deadline
         until = time.monotonic() + hours * 3600 if hours else float("inf")
+        if deadline is not None:
+            # The hours count from this process. The deadline survives restarts.
+            until = min(until, time.monotonic() + deadline - time.time())
         delay = 1
         while not self.stop.is_set() and time.monotonic() < until:
             started = time.monotonic()

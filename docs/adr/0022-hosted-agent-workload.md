@@ -73,7 +73,8 @@ schedule. Seeds are deterministic. Timing is not.
 | Disturbance | 5 minutes at most per phase |
 | Statement and lock timeout | 8 s and 5 s |
 | Database size | Stops at 256 MB, hard cap 1 GB |
-| Total run time | Optional limit in hours |
+| Total run time | Optional limit in hours, counted from each process start |
+| Deadline | Optional UTC time. A restart cannot extend it |
 
 It is off until DIP_WORKLOAD_ENABLED is exactly 1. The host name is a constant.
 Before each phase it proves the cluster name, database, role, absence of
