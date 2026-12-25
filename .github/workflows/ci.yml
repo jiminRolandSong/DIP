@@ -40,6 +40,7 @@ jobs:
           npm run build --prefix worker
       - run: bash lab/check-managed.sh
         env:
+          DIP_RETENTION_TEST: '1'
           DIP_GATEWAY_TEST: ${{ matrix.postgres == 18 && '1' || '0' }}
           DIP_INGRESS_TEST: ${{ matrix.postgres == 18 && '1' || '0' }}
           DIP_RECEIVER_TEST: ${{ matrix.postgres == 18 && '1' || '0' }}

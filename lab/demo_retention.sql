@@ -1,15 +1,15 @@
--- Disposable t007 cluster only, as bootstrap superuser.
 \set ON_ERROR_STOP on
-CREATE ROLE dip_demo_cleanup NOLOGIN NOINHERIT;
-SET ROLE migrator;
-INSERT INTO tenancy.organization(name) VALUES ('synthetic') RETURNING id AS org \gset
-INSERT INTO tenancy.installation(organization_id,label,token_hash)
-VALUES (:'org','demo',repeat('a',64)) RETURNING id AS agent,revision \gset
-INSERT INTO tenancy.installation(organization_id,label,token_hash)
-VALUES (:'org','other',repeat('b',64)) RETURNING id AS other \gset
+\i lab/demo_enroll.sql
 \i deploy/demo_retention.sql
 RESET ROLE;
 BEGIN;
+INSERT INTO tenancy.organization(name) VALUES ('unrelated') RETURNING id AS org2 \gset
+INSERT INTO tenancy.installation(organization_id,label,token_hash)
+VALUES (:'org2','foreign',repeat('d',64)) RETURNING id AS foreign_id \gset
+INSERT INTO tenancy.observation VALUES
+(:'foreign_id',gen_random_uuid(),gen_random_uuid(),1,now()-interval '8 days','{}');
+INSERT INTO tenancy.installation(organization_id,label,token_hash)
+VALUES (:'org','other',repeat('b',64)) RETURNING id AS other \gset
 UPDATE tenancy.installation SET engine='postgresql';
 UPDATE tenancy.demo_scope SET enrolled_at=now()-interval '10 days';
 INSERT INTO tenancy.observation
@@ -38,9 +38,15 @@ END $$;
 RESET ROLE;
 DO $$
 BEGIN
-  ASSERT (SELECT count(*) FROM tenancy.observation)=4;
+  ASSERT (SELECT count(*) FROM tenancy.observation)=5;
   UPDATE tenancy.observation SET received=statement_timestamp()-interval '168 hours' WHERE slot=1004;
   ASSERT tenancy.prune_demo()=0;
+  BEGIN
+    UPDATE tenancy.installation SET revision=gen_random_uuid() WHERE label='demo';
+    PERFORM tenancy.prune_demo();
+    RAISE EXCEPTION 'rotated scope accepted';
+  EXCEPTION WHEN no_data_found THEN NULL;
+  END;
   UPDATE tenancy.installation SET revoked_at=now() WHERE label='demo';
   BEGIN
     PERFORM tenancy.prune_demo();

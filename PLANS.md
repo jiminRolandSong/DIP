@@ -358,3 +358,8 @@ checks. No production change, credentials or provider configuration in Git.
 ### M23.5 synthetic retention review
 
 Develop and validate seven-day retention for the new synthetic installation only. Preserve existing data and volumes. No hosted installation, deletion or scheduled execution is approved by this change.
+
+### M23.5 retention re-review
+
+Address the P1 privilege and enrollment findings on PR 40. Only isolated
+synthetic regression tests are authorized. Hosted execution remains blocked.

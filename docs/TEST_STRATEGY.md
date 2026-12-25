@@ -160,6 +160,7 @@ Cloudflare rate limit accuracy and provider logs are unverified.
 All services share one Docker host. Railway volumes, private DNS, real memory
 billing and Cloudflare limits are unverified.
 
-Run lab/demo_retention.sql only on a disposable t007 cluster with psql
-from the repository root as lab superuser. Verify batch size, cutoff,
-registration and revision isolation, revocation and restricted ACLs.
+Use DIP_RETENTION_TEST=1 with bash lab/check-managed.sh for PG_MAJOR 16
+and 18. Only the disposable bootstrap harness may run the retention scripts.
+Check independent ACL and membership failures, rollback, overlapping jobs,
+scope, exact cutoff, rotation, revocation, batches and restored privileges.

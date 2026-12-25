@@ -5,6 +5,20 @@ BEGIN;
 SET LOCAL search_path = pg_catalog;
 SET LOCAL lock_timeout = '3s';
 SET LOCAL statement_timeout = '15s';
+DO $defaults$
+BEGIN
+    -- Reject contaminated defaults even if a later REVOKE would hide them.
+    IF EXISTS (
+        SELECT FROM pg_default_acl d, LATERAL aclexplode(d.defaclacl) a
+        WHERE d.defaclrole='migrator'::regrole
+          AND d.defaclnamespace IN (0,'tenancy'::regnamespace)
+          AND d.defaclobjtype IN ('r','f') AND a.grantee<>d.defaclrole
+    ) THEN
+        RAISE EXCEPTION 'Unsafe migrator defaults';
+    END IF;
+END $defaults$;
+-- Serialize enrollment and check for siblings after acquiring the lock.
+LOCK TABLE tenancy.installation IN SHARE ROW EXCLUSIVE MODE;
 CREATE TABLE tenancy.demo_scope (
     singleton boolean PRIMARY KEY CHECK (singleton),
     organization_id uuid NOT NULL,
@@ -12,7 +26,7 @@ CREATE TABLE tenancy.demo_scope (
     revision uuid NOT NULL,
     enrolled_at timestamptz NOT NULL
 );
-REVOKE ALL ON tenancy.demo_scope FROM PUBLIC, workspace, receiver, dip_maintenance;
+REVOKE ALL ON tenancy.demo_scope FROM PUBLIC, workspace, receiver, dip_maintenance, dip_demo_cleanup;
 INSERT INTO tenancy.demo_scope VALUES
     (true, :'org'::uuid, :'agent'::uuid, :'revision'::uuid, clock_timestamp());
 DO $$
@@ -24,6 +38,8 @@ BEGIN
              ON (i.organization_id,i.id,i.revision) =
                 (s.organization_id,s.installation_id,s.revision)
            WHERE i.revoked_at IS NULL AND i.engine IS NULL AND i.last_slot IS NULL
+             AND NOT EXISTS (SELECT FROM tenancy.installation sibling
+                             WHERE sibling.organization_id=i.organization_id AND sibling.id<>i.id)
              AND NOT EXISTS (SELECT FROM tenancy.observation WHERE source=i.id)
              AND NOT EXISTS (SELECT FROM tenancy.counter_sample WHERE installation_id=i.id)
              AND NOT EXISTS (SELECT FROM tenancy.stream WHERE source=i.id)
@@ -39,6 +55,9 @@ DECLARE
     scope tenancy.demo_scope%ROWTYPE;
     removed integer;
 BEGIN
+    IF NOT pg_try_advisory_xact_lock(235007) THEN
+        RAISE EXCEPTION 'Demo cleanup already running' USING ERRCODE='55P03';
+    END IF;
     SELECT s.* INTO STRICT scope FROM tenancy.demo_scope s
     JOIN tenancy.installation i ON (i.organization_id,i.id,i.revision) =
         (s.organization_id,s.installation_id,s.revision)
@@ -55,7 +74,8 @@ BEGIN
     GET DIAGNOSTICS removed = ROW_COUNT;
     RETURN removed;
 END $$;
-REVOKE ALL ON FUNCTION tenancy.prune_demo() FROM PUBLIC, workspace, receiver, dip_maintenance;
+REVOKE ALL ON FUNCTION tenancy.prune_demo() FROM PUBLIC, workspace, receiver, dip_maintenance, dip_demo_cleanup;
 GRANT USAGE ON SCHEMA tenancy TO dip_demo_cleanup;
 GRANT EXECUTE ON FUNCTION tenancy.prune_demo() TO dip_demo_cleanup;
+\ir demo_retention_guard.sql
 COMMIT;
