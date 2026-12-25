@@ -10,13 +10,21 @@ sizes() {
     "$(admin -c "SELECT count(*)||','||coalesce(sum(pg_column_size(payload)),0)||','||pg_total_relation_size('tenancy.observation') FROM tenancy.observation" | tail -1)"
 }
 echo 'at,target_bytes,wal_bytes,store_rows,store_payload_bytes,store_table_bytes' >"$out/sizes.csv"
-echo 'at,service,cpu_percent,memory' >"$out/stats.csv"
+# Counters from the container's own cgroup, version 1 or 2. Memory includes cache.
+usage='cd /sys/fs/cgroup
+  if [ -r cpu.stat ]; then
+    cpu=$(($(sed -n "s/^usage_usec //p" cpu.stat) * 1000)) memory=$(cat memory.current) own=$(sed -n "s/^anon //p" memory.stat)
+  else
+    cpu=$(cat cpuacct/cpuacct.usage) memory=$(cat memory/memory.usage_in_bytes) own=$(sed -n "s/^total_rss //p" memory/memory.stat)
+  fi
+  echo "$cpu,$memory,$own"'
+echo 'at,service,cpu_ns,memory,own' >"$out/stats.csv"
 started=$(date +%s)
 while (($(date +%s) - started < minutes * 60)); do
   sizes >>"$out/sizes.csv"
-  docker stats --no-stream --format '{{.Name}},{{.CPUPerc}},{{.MemUsage}}' \
-    "$name-target" "$name-workload" "$name-agent" "$name-ingress" "$name-api" |
-    sed "s/^$name-/$(date +%s),/; s/%//; s: / .*::" >>"$out/stats.csv"
+  for service in target workload agent ingress api; do
+    printf '%s,%s,%s\n' "$(date +%s.%N)" "$service" "$(docker exec "$name-$service" sh -c "$usage")"
+  done >>"$out/stats.csv"
   sleep 25
 done
 sizes >>"$out/sizes.csv"

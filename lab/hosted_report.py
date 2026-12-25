@@ -90,12 +90,17 @@ def main() -> None:
             print("sizes first", table[0], "last", table[-1])
             continue
         for service in sorted({r["service"] for r in table}):
-            cpu = [float(r["cpu_percent"]) for r in table if r["service"] == service]
-            memory = [r["memory"] for r in table if r["service"] == service]
-            print(
-                f"{service} cpu mean {statistics.fmean(cpu):.2f}% max {max(cpu):.2f}% "
-                f"memory first {memory[0]} last {memory[-1]}"
-            )
+            use = [r for r in table if r["service"] == service]
+            elapsed = float(use[-1]["at"]) - float(use[0]["at"])
+            cpu = (int(use[-1]["cpu_ns"]) - int(use[0]["cpu_ns"])) / 1e9 / elapsed
+            line = f"{service} mean vCPU {cpu:.4f}"
+            for key in ("memory", "own"):
+                size = [int(r[key]) / 1e6 for r in use]
+                line += (
+                    f" | {key} MB first {size[0]:.1f} mean {statistics.fmean(size):.1f}"
+                    f" max {max(size):.1f} last {size[-1]:.1f}"
+                )
+            print(line)
     for line in (out / "workload.jsonl").read_text().splitlines():
         if "result" in (event := json.loads(line)):
             print(event)
