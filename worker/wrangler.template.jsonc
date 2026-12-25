@@ -1,5 +1,5 @@
 {
-  // Template only. Wrangler ignores this name, so a bare "wrangler deploy" fails.
+  // Template only. A bare "wrangler deploy" reads wrangler.jsonc and fails.
   // Copy to wrangler.staging.jsonc (untracked) after deployment approval.
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "dip-ingress",

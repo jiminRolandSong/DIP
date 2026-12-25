@@ -164,13 +164,13 @@ describe("edge", () => {
       "https://other.example.workers.dev",
       "https://" + HOST + ":8443",
     ])
-      assert.equal(await status("/live.json", { origin }), 403, origin);
+      assert.equal(await status("/live.json", { origin }), 502, origin);
     assert.equal(seen.length, 0);
   });
 
   test("a missing or malformed client address fails closed", async () => {
     for (const client of ["unknown", "192.0.2.1, 192.0.2.2"])
-      assert.equal(await status("/live.json", { client }), 403);
+      assert.equal(await status("/live.json", { client }), 502);
     assert.equal(seen.length, 0);
   });
 

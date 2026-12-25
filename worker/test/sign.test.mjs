@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { importKey, nonce, sign } from "../src/sign.ts";
@@ -29,4 +30,14 @@ test("malformed keys fail without echoing the value", async () => {
       assert.ok(!value || !error.message.includes(value));
       return true;
     });
+});
+
+test("a deployment needs an explicit configuration", () => {
+  // Dry run: even a regression here uploads nothing.
+  const result = spawnSync("npx", ["wrangler", "deploy", "--dry-run"], {
+    cwd: new URL("..", import.meta.url),
+    encoding: "utf8",
+  });
+  assert.notEqual(result.status, 0);
+  assert.match(result.stdout + result.stderr, /use-an-explicit-config/);
 });

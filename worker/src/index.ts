@@ -82,7 +82,7 @@ async function handle(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
   const h = request.headers;
   if (url.protocol !== "https:" || url.host !== env.PUBLIC_HOST)
-    return reply(403);
+    return reply(502); // A setup fault. An agent treats 403 as revocation.
   const route = Object.hasOwn(ROUTES, url.pathname)
     ? ROUTES[url.pathname]
     : undefined;
@@ -92,7 +92,7 @@ async function handle(request: Request, env: Env): Promise<Response> {
 
   // Cloudflare sets this header. X-Forwarded-For and friends are never read.
   const client = h.get("cf-connecting-ip") ?? "";
-  if (!/^[0-9a-fA-F:.]{2,45}$/.test(client)) return reply(403);
+  if (!/^[0-9a-fA-F:.]{2,45}$/.test(client)) return reply(502);
 
   const post = route.method === "POST";
   const authorization = post ? (h.get("authorization") ?? "") : "";
