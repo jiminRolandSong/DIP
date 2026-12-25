@@ -1,6 +1,7 @@
 # 0019 · One synthetic installation at the staging gateway
 
-Accepted for isolated rehearsal only. Keep the hosted operator API, Workspace,
+Accepted for isolated rehearsal only. [ADR 0022](0022-hosted-agent-workload.md) extends the
+view with derived rates and rule signals. Keep the hosted operator API, Workspace,
 receiver and static walkthrough off the public route. A prospective Railway
 edge terminates HTTPS. Its HTTP hop to the gateway is a new trust boundary.
 Before release verify HTTP handling, private network isolation, exact Host,

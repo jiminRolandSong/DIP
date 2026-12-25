@@ -144,3 +144,11 @@ context and `npm run build --prefix worker` bundles the Worker without upload.
 There is no apply path. The guide lists the approval gates, variables, key
 rotation and rollback for a later deployment. Never add a Railway domain or
 TCP proxy to dip-ingress.
+
+## M23.4 · [Hosted agent and workload](M23_HOSTED_AGENT_KO.md)
+
+Preview only. `python -m deploy.hosted` lists the files and variable names of the
+three images. There is no apply path. Deploy the target first, then the agent,
+then the workload in its disabled state. Give none of them a public domain or a
+TCP proxy. Schedule retention before continuous operation. The
+[Korean guide](M23_HOSTED_AGENT_KO.md) covers order, rotation and rollback.

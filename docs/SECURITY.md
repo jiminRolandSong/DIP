@@ -27,7 +27,7 @@ Use distinct unprivileged logins. Provision separately. Review inherited and PUB
 
 Observer needs LOGIN, CONNECT on lab, existing PUBLIC statistics view reads and public schema USAGE for extension reads. Keep the standard pg_stat_statements(boolean) execution and info view read for optional probes. No workload schema rights, TEMP, database or schema CREATE, reset function access or predefined monitoring role is needed for restricted operation. Role defaults and adapter transactions both request read-only access. ACL tests explicitly switch to read-write to test independent enforcement. This assumes the reviewed disposable schema and grants. Re-audit all memberships and executable functions after any change.
 
-The disposable test project alone grants pg_read_all_stats temporarily and revokes it before removal. Never grant it to the default development or hosted observer. The migrator owns the target table. Runtime gets only SELECT, INSERT, UPDATE and DELETE on that table. The API receives neither workload nor migration credentials.
+The disposable test project alone grants pg_read_all_stats temporarily and revokes it before removal. Never grant it to the default development or hosted observer. [ADR 0022](adr/0022-hosted-agent-workload.md) defines the only exception, for one isolated synthetic cluster. The migrator owns the target table. Runtime gets only SELECT, INSERT, UPDATE and DELETE on that table. The API receives neither workload nor migration credentials.
 
 ## M2 runtime access
 
@@ -241,3 +241,21 @@ change the tunnel route, read live tunnel logs or replace the Worker.
 Keep Workers Logs, traces and Logpush off, and use one synthetic installation.
 See the threat model in [ADR 0021](adr/0021-cloudflare-ingress.md).
 No hosted access is approved.
+
+## M23.4 · [Hosted agent and workload](M23_HOSTED_AGENT_KO.md)
+
+The target, the generator and the agent are separate services and none holds
+another's secret. The target stores SCRAM verifiers only. Both clients verify its
+certificate and name. The observer is read-only and cannot read application
+tables. The workload login has no attributes or memberships and cannot change
+its own kill switch.
+
+One exception to the statistics rule above is approved. The observer of the
+isolated synthetic M23.4 cluster may receive pg_read_all_stats when an operator
+sets DIP_OBSERVER_STATS=1. It is off by default. It must never be applied to
+production, Supabase, a customer database or a personal project database. Raw SQL
+stays out of telemetry. A test rejects any new grant elsewhere in the code.
+Conditions and residual risk are in [ADR 0022](adr/0022-hosted-agent-workload.md).
+
+The hosted agent starts as root only to claim a Railway volume and drops to UID
+10001 before it connects. No hosted access or workload is approved.

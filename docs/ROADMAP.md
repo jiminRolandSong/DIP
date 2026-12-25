@@ -83,3 +83,9 @@ Local live gateway rehearsal precedes provider checks, external access approval 
 
 Implementation and local rehearsal only. Independent review, outbound UDP
 from Railway, provider log checks, cost approval and deployment remain open.
+
+## M23.4 · [Hosted agent and workload](M23_HOSTED_AGENT_KO.md)
+
+Implementation and local rehearsal only. Independent review, hosted resources,
+retention scheduling, provider checks, spending and every hosted workload start
+remain open. The [cost model](M23_COST_MODEL.md) targets USD 15 a month in total.

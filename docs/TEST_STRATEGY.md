@@ -141,3 +141,21 @@ ADR 0020 requires exclusive socket peers and per-source quotas. CI checks isolat
 
 No test reaches Cloudflare or Railway. Workers VPC, the tunnel transport,
 Cloudflare rate limit accuracy and provider logs are unverified.
+
+## M23.4 · [Hosted agent and workload](M23_HOSTED_AGENT_KO.md)
+
+- `uv run pytest -q tests/test_hosted.py tests/test_schedule.py workload lab/test_hosted_release.py`
+  covers configuration refusal, privilege drop, foreign error pages, limits,
+  identity checks, the kill switch, image contents and grant locations.
+- DIP_HOSTED_TEST=1 extends the ingress lab with a real target, pgbench and the
+  agent. It checks login separation, TLS and identity refusal, lock waits and
+  recovery, the kill switch, a database restart, an outage with an agent crash,
+  duplicate-free delivery, statistics revocation, token revocation and output
+  without secrets. TARGET_TAG=pg16 runs the same lab on a
+  PostgreSQL 16 target built with `PG_MAJOR=16 bash lab/build-receiver.sh target`.
+- DIP_HOSTED_TRIAL=1 adds one full default schedule with resource measurements.
+  It takes about an hour and does not run in CI.
+- `node web/check-live.cjs` checks the page at 360 and 1280 px.
+
+All services share one Docker host. Railway volumes, private DNS, real memory
+billing and Cloudflare limits are unverified.

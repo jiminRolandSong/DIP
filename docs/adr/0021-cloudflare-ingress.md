@@ -41,7 +41,8 @@ Agent or browser → HTTPS → Worker → VPC Service → tunnel (QUIC)
   configuration sets host and port. Client input cannot change them.
 - **403 never reaches an agent.** An agent drops its credential on 401 or 403.
   The Worker maps ingress faults to 502, which the agent retries. Responses that
-  Cloudflare makes without running the Worker are outside this rule.
+  Cloudflare makes without running the Worker are outside this rule. The hosted
+  agent from [ADR 0022](0022-hosted-agent-workload.md) detects and retries them.
 
 ## Trust boundaries
 
@@ -80,7 +81,7 @@ Agent or browser → HTTPS → Worker → VPC Service → tunnel (QUIC)
 - Worker rate limits are approximate and apply per Cloudflare location. The
   gateway quotas are exact because there is one process.
 - The Free plan allows 100,000 Worker requests a day. One agent uses about
-  11,520 and one visible page 17,280. The page itself is free static content.
+  11,520 and one visible page 5,760 since M23.4. The page itself is free static content.
 - Keep one replica and zero deployment overlap. Nonces and the live view are in
   memory. A restart clears both.
 - A loopback listener rules out a Railway health check. Process exit is the
