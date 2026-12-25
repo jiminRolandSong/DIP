@@ -2,15 +2,18 @@
 
 import asyncio
 import os
+from collections import deque
 from contextlib import asynccontextmanager
+from time import monotonic
 
 import sqlalchemy as sa
+from anyio import to_thread
 from fastapi import FastAPI, Request, Response
 
 from dip.adapters.accounts import Receiver
 from dip.config import database
 from dip.ingest import receive
-from dip.remote import destination
+from dip.origin import destination
 from dip.telemetry import HEARTBEAT, SAMPLES
 
 
@@ -38,11 +41,14 @@ def create_app() -> FastAPI:
         receiver = Receiver(database("receiver"))
         app.state.accounts = receiver
         try:
+            if "DIP_STORE_PROFILE" in os.environ:
+                await to_thread.run_sync(receiver.verify)
             yield
         finally:
             receiver.engine.dispose()
 
     app = FastAPI(openapi_url=None, lifespan=lifespan, redirect_slashes=False)
+    arrivals: deque[float] = deque()
     slots = asyncio.Semaphore(16)
 
     @app.post(HEARTBEAT)
@@ -55,6 +61,13 @@ def create_app() -> FastAPI:
             or any(k == "forwarded" or k.startswith("x-forwarded-") for k in headers)
         ):
             return Response(status_code=403)
+        # One process per staging replica. Bound even malformed tokens before SQL.
+        now = monotonic()
+        while arrivals and arrivals[0] <= now - 1:
+            arrivals.popleft()
+        if len(arrivals) >= 40:
+            return Response(status_code=429)
+        arrivals.append(now)
         if slots.locked():
             return Response(status_code=503)
         try:

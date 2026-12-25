@@ -207,3 +207,7 @@ The original direct path and the hosted operator service stay separate.
 ## M23.2 · [Optional managed store](M23_SUPABASE_KO.md)
 
 The receiver and local Workspace can use an isolated postgres database through verified TLS. [ADR 0017](adr/0017-managed-store.md) keeps agent and operator paths separate.
+
+## M23.2 F · [Private receiver](M23_RECEIVER_KO.md)
+
+Use a single private dual-stack TLS worker behind a separately approved gateway. See [ADR 0018](adr/0018-private-receiver.md).

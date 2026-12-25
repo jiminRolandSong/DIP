@@ -18,25 +18,10 @@ from dip.adapters.base import Adapter
 from dip.adapters.mysql import MySQL
 from dip.adapters.postgres import Postgres
 from dip.agent import run_v2
+from dip.origin import destination, hostname
 
 ROOT = Path("/run/dip")
 DATA = Path("/var/lib/dip")
-
-
-def hostname(value: str) -> str:
-    if len(value) > 253 or not all(
-        re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", part)
-        for part in value.split(".")
-    ):
-        raise ValueError("invalid DNS name")
-    return value
-
-
-def destination(url: str) -> tuple[str, int]:
-    match = re.fullmatch(r"https://([a-z0-9.-]+)(?::([1-9][0-9]{0,4}))?/?", url)
-    if not match or int(match[2] or 443) > 65535:
-        raise ValueError("expected an HTTPS origin")
-    return hostname(match[1]), int(match[2] or 443)
 
 
 class Settings(BaseModel):

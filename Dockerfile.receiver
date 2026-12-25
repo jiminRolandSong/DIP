@@ -1,0 +1,10 @@
+FROM python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64 AS base
+WORKDIR /app
+ENV PATH="/app/.venv/bin:$PATH" PYTHONDONTWRITEBYTECODE=1
+RUN pip install --no-cache-dir uv==0.13.9
+COPY pyproject.toml uv.lock ./
+RUN uv sync --frozen --no-dev --no-cache
+COPY --chmod=0555 dip/__init__.py dip/config.py dip/counters.py dip/ingest.py dip/origin.py dip/portal.py dip/receiver.py dip/staging.py dip/telemetry.py dip/
+COPY --chmod=0555 dip/adapters/__init__.py dip/adapters/accounts.py dip/adapters/
+USER 10001:10001
+CMD ["python", "-m", "dip.staging"]

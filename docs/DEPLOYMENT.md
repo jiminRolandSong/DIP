@@ -128,3 +128,7 @@ site tests and an isolated Railway staging project require separate approval.
 ## M23.2 · [Optional managed store](M23_SUPABASE_KO.md)
 
 Only the disposable rehearsal is approved. Provider access, costs, backup and restore, privilege review and independent site tests remain gated.
+
+## M23.2 F · [Private receiver](M23_RECEIVER_KO.md)
+
+Stage only Git-tracked receiver files with python -m deploy.receiver. Require a verified independent restore before any hosted upload.

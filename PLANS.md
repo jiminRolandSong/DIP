@@ -270,3 +270,10 @@ trial remains on hold pending an approved receiver and independent sites.
 Rehearse explicit direct and session configuration, tenant-only migration
 and bounded retention locally. No hosted project, public ingress or live
 trial approved. See [verification and deployment gates](docs/M23_SUPABASE_KO.md).
+
+### M23.2 F · Private receiver preparation
+
+Build a dedicated staging image and rehearse restore, receiver authentication,
+revocation and pooled reconnect locally. Keep hosted restore, CLI submission,
+costs and external ingress behind independent approvals. See the
+[receiver guide](docs/M23_RECEIVER_KO.md).
