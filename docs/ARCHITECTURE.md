@@ -215,3 +215,7 @@ Use a single private dual-stack TLS worker behind a separately approved gateway.
 ## M23.2 · [Synthetic live gateway](M23_GATEWAY_KO.md)
 
 Use a separate stateless gateway and a memory-only synthetic activity view. See [ADR 0019](adr/0019-live-gateway.md).
+
+## M23.2 · Gateway peer verification
+
+ADR 0020 requires exclusive socket peers and per-source quotas. CI checks isolated peer rejection and container logs. Provider evidence remains mandatory before launch.

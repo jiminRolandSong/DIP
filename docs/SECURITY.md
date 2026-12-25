@@ -222,3 +222,7 @@ Allow at most 40 requests per rolling second per receiver process before token v
 ## M23.2 · [Synthetic live gateway](M23_GATEWAY_KO.md)
 
 One approved synthetic token fingerprint only. Verify edge isolation, source limits, scheme handling and log redaction before release. No hosted access is approved.
+
+## M23.2 · Gateway peer verification
+
+ADR 0020 requires exclusive socket peers and per-source quotas. CI checks isolated peer rejection and container logs. Provider evidence remains mandatory before launch.
