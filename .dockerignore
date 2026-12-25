@@ -14,3 +14,8 @@ web/demo.tsx
 !web/index.html
 !web/style.css
 dip/static/
+!workload/
+!deploy/target/
+!deploy/preflight.sql
+!deploy/statements.sql
+**/__pycache__

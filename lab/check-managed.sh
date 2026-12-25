@@ -6,8 +6,11 @@ umask 077
 tmp=$(mktemp -d)
 name=dip-managed-$(openssl rand -hex 8)
 cleanup() {
+  if [[ -n ${edge_pid:-} ]]; then kill "$edge_pid" 2>/dev/null || true; fi
+  docker rm -fv "$name-agent" "$name-workload" "$name-target" "$name-try" >/dev/null 2>&1 || true
+  docker volume rm "$name-spool" "$name-scrap" >/dev/null 2>&1 || true
   docker rm -fv "$name-ingress" "$name-stubbed" "$name-edge" "$name-gateway" "$name-api" "$name" >/dev/null 2>&1 || true
-  docker network rm "$name-in" "$name-front" "$name-back" "$name-net" >/dev/null 2>&1 || true
+  docker network rm "$name-site" "$name-in" "$name-front" "$name-back" "$name-net" >/dev/null 2>&1 || true
   rm -rf "$tmp"
 }
 trap cleanup EXIT

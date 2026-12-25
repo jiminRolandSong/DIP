@@ -35,8 +35,18 @@ fi
 if [[ ${DIP_INGRESS_TEST:-0} == 1 ]]; then
   source lab/ingress.inc.sh
 fi
+if [[ ${DIP_HOSTED_TEST:-0} == 1 ]]; then
+  source lab/hosted.inc.sh
+fi
 admin -c "UPDATE tenancy.installation SET revoked_at=now()"
 probe 401
+if [[ ${DIP_HOSTED_TEST:-0} == 1 ]]; then
+  # Revocation ends the hosted agent with a failure exit and no retry loop.
+  [[ $(timeout 40 docker wait "$name-agent") == 1 ]]
+  hosted_logs
+  edge_down
+  echo 'Verified that revocation stops the hosted agent'
+fi
 if [[ ${DIP_INGRESS_TEST:-0} == 1 ]]; then
   chain revoked
   ingress_logs

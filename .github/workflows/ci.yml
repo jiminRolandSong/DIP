@@ -21,7 +21,7 @@ jobs:
       - run: python -m pip install uv==0.13.9
       - run: uv sync --locked
       - run: uv run ruff check && uv run ruff format --check
-      - run: uv run pytest -q tests/test_gateway.py lab/test_ingress.py tests/test_managed.py tests/test_api.py tests/test_history.py tests/test_analysis.py tests/test_monitoring.py lab/m4/test_safety.py tests/test_v2.py tests/test_portal.py tests/test_tenants.py tests/test_agent.py tests/test_alerts.py tests/test_performance.py tests/test_remote.py lab/standard/test_report.py lab/trial lab/test_release.py lab/test_receiver_release.py
+      - run: uv run pytest -q tests/test_gateway.py lab/test_ingress.py tests/test_managed.py tests/test_api.py tests/test_history.py tests/test_analysis.py tests/test_monitoring.py lab/m4/test_safety.py tests/test_v2.py tests/test_portal.py tests/test_tenants.py tests/test_agent.py tests/test_alerts.py tests/test_performance.py tests/test_remote.py lab/standard/test_report.py lab/trial lab/test_release.py lab/test_receiver_release.py tests/test_hosted.py tests/test_schedule.py workload lab/test_hosted_release.py
       - run: bash lab/check.sh
       - run: bash lab/check-resume.sh
       - run: python -m deploy.receiver
@@ -50,6 +50,43 @@ jobs:
           docker build -t dip-m4-local .
           bash lab/m4/run.sh smoke 1
           bash lab/monitoring.sh
+  hosted-demo:
+    # Real pgbench, agent, Worker, gateway, receiver and store on one host.
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [16, 18]
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - run: python -m pip install uv==0.13.9
+      - run: uv sync --locked
+      - run: python -m deploy.hosted
+      - run: |
+          for image in receiver ingress workload hosted; do
+            bash lab/build-receiver.sh "$image"
+          done
+          PG_MAJOR=${{ matrix.target }} bash lab/build-receiver.sh target
+          npm ci --prefix worker
+          npm run build --prefix worker
+      - run: bash lab/check-managed.sh
+        env:
+          PG_MAJOR: "18"
+          TARGET_TAG: ${{ matrix.target == 16 && 'pg16' || 'm23' }}
+          DIP_RECEIVER_TEST: "1"
+          DIP_INGRESS_TEST: "1"
+          DIP_HOSTED_TEST: "1"
   ingress-worker:
     runs-on: ubuntu-latest
     timeout-minutes: 10
