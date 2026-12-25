@@ -1,6 +1,7 @@
 # 0024 · Serve the live view and the examples as one public site
 
-Proposed on 2026-12-25. Implemented and tested locally. Not deployed.
+Proposed on 2026-12-25. The first version is deployed to staging. The live logs
+below are implemented and tested locally.
 
 ## Context
 
@@ -18,8 +19,9 @@ follow in the same navigation.
 - **One bundle.** `web/demo.tsx` builds both the public site and the offline
   walkthrough. `worker/index.html` names the feed. `web/demo/index.html` does
   not, so the offline build has no live page and keeps `connect-src 'none'`.
-- **Labels.** Every page except the live one states that it is a fixed example,
-  a recorded lab run or a simulation.
+- **Labels.** Every page states whether it shows live data, a fixed example, a
+  recorded lab run or a simulation. Incidents, Forecast and Agent outage offer
+  both a live version and their example.
 - **No new route.** The Worker still accepts `/live.json` and the two agent
   routes. Assets are static, free of the request quota and never reach the
   gateway. The response headers and their policy are unchanged.
@@ -43,6 +45,25 @@ deployed first.
 The ranking shows how the time divides among query groups of one synthetic
 database. That is acceptable here only because the schedule and the workload are
 already public. Do not reuse the projection for a real database.
+
+### Live logs
+
+`/live.json` also gains three fields for the live versions of the example pages.
+All stay in gateway memory and are lost on restart.
+
+- `since`: seconds since the gateway accepted its first event.
+- `incidents`: at most 20 joined findings from the last day. Each has the first
+  and last detection, a rule code, the local query number, calls/s and mean ms
+  before and during, and sampled lock waits.
+- `outages`: at most ten heartbeat silences longer than a minute, with the
+  number of samples that arrived late from the agent's queue.
+
+The view stays under the Worker's 8192-byte limit. The forecast needs no new
+field. It runs in the browser on the published points. Workspace and Access stay
+simulations, because real ones need public accounts. Index lab and Benchmarks
+stay recorded, because they report finished experiments.
+
+Same limit as the ranking: do not reuse these projections for a real database.
 
 ## Consequences
 

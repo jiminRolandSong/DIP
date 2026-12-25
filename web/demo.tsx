@@ -4,7 +4,8 @@ import { Icon } from "./chrome";
 import { Incidents } from "./demo/incidents";
 import { AgentReplay, Benchmarks } from "./demo/investigations";
 import { AccessDemo, Forecast, IndexLab } from "./demo/labs";
-import { Live } from "./demo/live";
+import { Live, useFeed, type Reading } from "./demo/live";
+import { LiveAgent, LiveForecast, LiveIncidents } from "./demo/now";
 import { Workspace } from "./demo/workspace";
 
 // Only the hosted page names a feed. The offline build has no connection.
@@ -17,6 +18,7 @@ type Page = {
   icon: Parameters<typeof Icon>[0]["name"];
   kind: string;
   view: ReactNode;
+  live?: (reading: Reading) => ReactNode; // Shown first when a feed exists.
 };
 const groups: [string, Page[]][] = [
   [
@@ -28,6 +30,7 @@ const groups: [string, Page[]][] = [
         icon: "scan",
         kind: "Fixed example",
         view: <Incidents />,
+        live: (reading) => <LiveIncidents reading={reading} />,
       },
       {
         id: "index",
@@ -42,6 +45,7 @@ const groups: [string, Page[]][] = [
         icon: "spark",
         kind: "Fixed example",
         view: <Forecast />,
+        live: (reading) => <LiveForecast reading={reading} />,
       },
     ],
   ],
@@ -68,6 +72,7 @@ const groups: [string, Page[]][] = [
         icon: "clock",
         kind: "Simulation",
         view: <AgentReplay />,
+        live: (reading) => <LiveAgent reading={reading} />,
       },
     ],
   ],
@@ -93,16 +98,22 @@ if (feed)
         title: "Live",
         icon: "pulse",
         kind: "",
-        view: <Live feed={feed} />,
+        view: null,
+        live: (reading) => <Live reading={reading} />,
       },
     ],
   ]);
 const pages = groups.flatMap(([, items]) => items);
-const selected = () =>
-  pages.find(({ id }) => location.hash === "#" + id) ?? pages[0];
+const EXAMPLE = "/example";
+function selected() {
+  const [id, rest] = location.hash.slice(1).split("/");
+  const page = pages.find((p) => p.id === id) ?? pages[0];
+  return { page, live: feed && rest !== "example" ? page.live : undefined };
+}
 
 function Site() {
-  const [page, change] = useState(selected);
+  const [{ page, live }, change] = useState(selected);
+  const reading = useFeed(feed ?? "", Boolean(live));
   const [light, toggle] = useState(false);
   useEffect(() => {
     const route = () => {
@@ -155,11 +166,32 @@ function Site() {
         </div>
       </div>
       <main className="demo">
-        {page.kind && <p className="kind">{page.kind}</p>}
-        {page.view}
+        {page.kind && (
+          <div className="kind">
+            {feed && page.live ? (
+              <nav aria-label="Data source">
+                <a
+                  href={"#" + page.id}
+                  aria-current={live ? "true" : undefined}
+                >
+                  Live data
+                </a>
+                <a
+                  href={"#" + page.id + EXAMPLE}
+                  aria-current={live ? undefined : "true"}
+                >
+                  {page.kind}
+                </a>
+              </nav>
+            ) : (
+              <p>{page.kind}</p>
+            )}
+          </div>
+        )}
+        {live ? live(reading) : page.view}
         <footer>
           <p>
-            {page.id === "live"
+            {live
               ? "One agent watches one synthetic PostgreSQL database. Every number comes from a sample that DIP accepted. History resets when the gateway restarts."
               : "This page makes no database connection. Optional AI runs in your browser."}
           </p>

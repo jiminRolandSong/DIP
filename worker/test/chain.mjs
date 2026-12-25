@@ -34,6 +34,9 @@ try {
         agent: null,
         points: [],
         queries: [],
+        since: null,
+        incidents: [],
+        outages: [],
         schedule: null,
       });
       assert.equal(await send(body, "a".repeat(43)), 401);

@@ -41,8 +41,13 @@ SIGNALS = {
 }
 
 
+RANK = ("volume", "slower", "lock")  # From general to specific.
 TOP = 6  # Query groups in the public ranking.
 MINUTE = 4  # Sampling intervals behind each ranking.
+DAY = 86400  # Findings and outages older than this leave the log.
+LOG = 20  # Newest incidents in the public log.
+OUTAGES = 10
+LOST = 60  # Seconds without a heartbeat before the agent counts as lost.
 
 
 def mean_ms(previous: dict, current: dict) -> float | None:
@@ -101,11 +106,36 @@ def ranked(rows: list[dict], labels: dict[str, int]) -> list[list]:
     return sorted(result, key=lambda r: (-r[2], r[0]))[:TOP]
 
 
+def episodes(found: dict[int, tuple]) -> list[tuple]:
+    """Join findings at most a minute apart. Newest first, no group hash.
+
+    Each entry is first and last detection, code, local query number, calls/s
+    and mean ms before and during, and sampled lock waits. The numbers come from
+    the strongest window of the most specific finding.
+    """
+    runs: list[list[int]] = []
+    for slot in sorted(found):
+        if runs and slot - runs[-1][-1] <= 60:
+            runs[-1].append(slot)
+        else:
+            runs.append([slot])
+    result = []
+    for run in reversed(runs[-LOG:]):
+        # A rate change is what a volume finding is about. Else compare time.
+        peak = max(
+            (found[s] for s in run),
+            key=lambda f: (RANK.index(f[0]), f[3] if f[0] == "volume" else f[5]),
+        )
+        result.append((run[0], run[-1], *peak))
+    return result
+
+
 class Feed:
     """Only already accepted scalar measurements can enter this projection.
 
     Holds 16 minutes so that the oldest visible point still has the six-minute
-    window that the query rules need.
+    window that the query rules need. The incident log keeps only the numbers
+    behind each finding, for one day at most.
     """
 
     def __init__(self):
@@ -115,13 +145,27 @@ class Feed:
         self.points: list[tuple] = []
         self.labels: dict[str, int] = {}
         self.queries: list[list] = []
+        self.since: int | None = None
+        self.found: dict[int, tuple] = {}
+        self.incidents: list[tuple] = []
+        # First and last heartbeat around a silence, and the recovered slots.
+        self.outages: deque[tuple[int, int, set[int]]] = deque(maxlen=OUTAGES)
 
     def record(self, event: Heartbeat | Sample):
+        if self.since is None:
+            self.since = event.observed
         if isinstance(event, Heartbeat):
             if not self.beat or event.observed >= self.beat.observed:
+                if self.beat and event.observed - self.beat.observed > LOST:
+                    start, end = self.beat.observed, event.observed
+                    inside = {s for s in self.rows if start // 15 < s // 15 < end // 15}
+                    self.outages.append((start, end, inside))
                 self.beat = event
             return
         slot = event.observed // 15 * 15
+        for start, end, recovered in self.outages:
+            if start // 15 < slot // 15 < end // 15:
+                recovered.add(slot)
         self.rows[slot] = {"slot": slot, "payload": event.model_dump(mode="json")}
         for old in sorted(self.rows)[:-64]:
             del self.rows[old]
@@ -131,8 +175,12 @@ class Feed:
             if slot <= end <= slot + WINDOW:
                 self.signals[end] = self.detect(end)
         self.points = self.project()
+        for old in [s for s in self.found if s < max(self.rows) - DAY]:
+            del self.found[old]
+        self.incidents = episodes(self.found)
 
     def detect(self, end: int) -> list[str] | None:
+        self.found.pop(end, None)
         window = [
             self.rows[s]
             for s in range(end - WINDOW, end + 1, 15)
@@ -143,7 +191,29 @@ class Feed:
         report = analyze(window, end)
         if report["assessment"]["status"] == "insufficient":
             return None
+        if report["findings"]:
+            main = max(
+                report["findings"],
+                key=lambda f: (
+                    RANK.index(SIGNALS[f["code"]]),
+                    f["change_ms_per_s"],
+                    f["group"],
+                ),
+            )
+            before, during = main["baseline"], main["current"]
+            self.found[end] = (
+                SIGNALS[main["code"]],
+                self.label(main["group"]),
+                round(before["calls_per_s"], 2),
+                round(during["calls_per_s"], 2),
+                round(before["mean_ms"], 2),
+                round(during["mean_ms"], 2),
+                during["lock_samples"],
+            )
         return sorted({SIGNALS[f["code"]] for f in report["findings"]})
+
+    def label(self, group: str) -> int:
+        return self.labels.setdefault(group, len(self.labels) + 1)
 
     def project(self) -> list[tuple]:
         points = []
@@ -155,6 +225,7 @@ class Feed:
         )
         if len(self.labels) > 500:  # Statistics hold 100 groups. Bound churn.
             self.labels.clear()
+            self.found.clear()  # Its numbers would point at other groups.
         self.queries = (
             ranked([r["payload"] for r in recent], self.labels) if comparable else []
         )
@@ -190,6 +261,22 @@ class Feed:
             "queries": self.queries
             if self.points and self.points[-1][0] > now - 45
             else [],
+            "since": None if self.since is None else max(0, now - self.since),
+            "incidents": [
+                [max(0, now - start), max(0, now - end), *facts]
+                for start, end, *facts in self.incidents
+                if end > now - DAY
+            ],
+            "outages": [
+                [
+                    max(0, now - start),
+                    max(0, now - end),
+                    len(recovered),
+                    end // 15 - start // 15 - 1,
+                ]
+                for start, end, recovered in reversed(self.outages)
+                if end > now - DAY
+            ],
         }
 
 

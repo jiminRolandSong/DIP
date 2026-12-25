@@ -1,4 +1,4 @@
-// The live page of the public site, with scripted readings on two screens.
+// The live pages of the public site, with scripted readings on three screens.
 const { chromium } = require("@playwright/test");
 const assert = require("node:assert/strict");
 const path = require("node:path");
@@ -27,10 +27,72 @@ const full = () => ({
     [2, 3.3, 1500, 460, 3],
     [1, 3.3, 7, 2.1, 0],
   ],
+  since: 7500,
+  incidents: [
+    [80, 0, "lock", 2, 3.2, 3.3, 9.1, 460.2, 4],
+    [560, 470, "slower", 2, 3.2, 3.2, 8.8, 91.4, 0],
+    [1050, 945, "volume", 1, 3.1, 9.4, 1.9, 1.8, 0],
+  ],
+  outages: [[4000, 3700, 17, 19]],
 });
 
+/** The log, the forecast and the agent page show the same reading. */
+async function livePages(page, width) {
+  const shot = async (name) => {
+    assert.ok(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+      name + " overflows",
+    );
+    if (process.env.DIP_SCREENSHOT_DIR)
+      await page.screenshot({
+        path: path.join(
+          process.env.DIP_SCREENSHOT_DIR,
+          `site-${name}-${width}.png`,
+        ),
+        fullPage: true,
+      });
+  };
+  const open = (name) =>
+    page.getByRole("link", { name, exact: true }).first().click();
+  const title = (name) =>
+    page.getByRole("heading", { level: 1, name, exact: true }).waitFor();
+  await open("Incidents");
+  await title("Possible lock contention");
+  const entries = page.locator(".log li");
+  await entries.nth(2).waitFor();
+  assert.equal(await entries.count(), 3);
+  assert.match(await entries.first().innerText(), /9\.1 → 460 ms[\s\S]*Now/);
+  await entries.nth(2).getByRole("button").click();
+  assert.match(
+    await page.locator(".detail").innerText(),
+    /More calls, same speed[\s\S]*×3\.0[\s\S]*0 of 4/,
+  );
+  await shot("incidents");
+  await open("Fixed example");
+  await title("Why did execution time rise?");
+  await open("Live data");
+  await title("Possible lock contention");
+  await open("Forecast");
+  await title("Within the trend"); // Nine slots after the step.
+  assert.ok((await page.locator(".forecast .dot").count()) > 1);
+  await shot("forecast");
+  await open("Agent outage");
+  await title("The agent is reporting");
+  await page.getByText("17 of 19 samples recovered").waitFor();
+  assert.equal(
+    await page.locator('.delivery [data-state="Missing"]').count(),
+    0,
+  );
+  await shot("agent");
+  await open("Live");
+}
+
 async function screen(browser, width) {
-  const page = await browser.newPage({ viewport: { width, height: 900 } });
+  const page = await browser.newPage({
+    viewport: { width, height: width > 2000 ? 1262 : 900 },
+  });
   const problems = [];
   page.on("pageerror", (error) => problems.push(error.message));
   let snapshot = full();
@@ -101,6 +163,9 @@ async function screen(browser, width) {
   await text("status", "Live");
   await page.waitForFunction(() => true);
   assert.equal(reads, 2);
+  // The content fills a wide window.
+  const box = await page.locator("main").boundingBox();
+  assert.ok(box.x + box.width >= width - 20, "Unused space on the right");
   assert.ok(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,
@@ -111,6 +176,8 @@ async function screen(browser, width) {
       path: path.join(process.env.DIP_SCREENSHOT_DIR, `site-${width}.png`),
       fullPage: true,
     });
+  await livePages(page, width);
+  assert.equal(reads, 2); // Changing pages costs no request.
   for (const [data, status, mean] of [
     [{ heartbeat: 2, points: [[46, 7, 0, 1, 0, 1, []]] }, "Stale sample", "—"],
     [
@@ -143,8 +210,8 @@ async function screen(browser, width) {
     executablePath: process.env.CHROMIUM_PATH,
   });
   try {
-    await Promise.all([360, 1280].map((width) => screen(browser, width)));
-    console.log("Verified the public site at 360 and 1280 px");
+    await Promise.all([360, 1280, 2540].map((width) => screen(browser, width)));
+    console.log("Verified the public site at 360, 1280 and 2540 px");
   } finally {
     await browser.close();
   }
