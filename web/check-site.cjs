@@ -18,6 +18,12 @@ const point = (i) => [
   i > 30 ? 460 : 2.4,
   i < 2 ? null : i > 34 ? ["lock", "slower"] : i > 30 ? ["volume"] : [],
 ];
+// Calls/s, execution ms/s and lock waits for 20 intervals before and 4 during.
+const trace = (before, during) =>
+  Array.from({ length: 24 }, (_, i) => {
+    const [calls, ms, waits] = i < 20 ? before : during;
+    return [calls + (i % 3) / 10, ms + (i % 4), waits && (i % 2) + 1];
+  });
 const full = () => ({
   heartbeat: 2,
   agent: ["available", 0, 0, false],
@@ -32,6 +38,11 @@ const full = () => ({
     [80, 0, "lock", 2, 3.2, 3.3, 9.1, 460.2, 4],
     [560, 470, "slower", 2, 3.2, 3.2, 8.8, 91.4, 0],
     [1050, 945, "volume", 1, 3.1, 9.4, 1.9, 1.8, 0],
+  ],
+  details: [
+    [20, trace([3.2, 29, 0], [3.3, 1518, 2]).with(5, [0, 0, 0])],
+    [500, []],
+    [990, trace([3.1, 6, 0], [9.4, 17, 0])],
   ],
   outages: [[4000, 3700, 17, 19]],
 });
@@ -69,6 +80,22 @@ async function livePages(page, width) {
     await page.locator(".detail").innerText(),
     /More calls, same speed[\s\S]*×3\.0[\s\S]*0 of 4/,
   );
+  // The measured six minutes follow the chosen entry.
+  assert.match(await page.locator(".comparison").innerText(), /3\.1\s+9\.4/);
+  await page.getByRole("button", { name: /Call rate/ }).click();
+  const interval = page.getByRole("slider", { name: "Call rate sample" });
+  await interval.press("Home");
+  assert.equal(await interval.getAttribute("aria-valuenow"), "1");
+  await interval.press("End");
+  await page.locator(".readout", { hasText: "9.6 calls/s" }).waitFor();
+  await page.getByText("Inspect 24 intervals").click();
+  assert.equal(await page.locator(".comparison .scroll tbody tr").count(), 24);
+  await shot("incident-volume");
+  await entries.nth(1).getByRole("button").click();
+  await page.getByText("kept for the newest incidents only").waitFor();
+  assert.equal(await page.locator(".comparison").count(), 0);
+  await entries.first().getByRole("button").click();
+  await page.locator(".comparison").waitFor();
   await shot("incidents");
   await open("Fixed example");
   await title("Why did execution time rise?");

@@ -53,6 +53,7 @@ assert json.loads(request("/live.json", 200)) == {
     "queries": [],
     "since": None,
     "incidents": [],
+    "details": [],
     "outages": [],
     "schedule": None,
 }

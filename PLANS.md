@@ -401,6 +401,12 @@ Merge and deployment need approval.
 - [ ] One-command agent installer, after the bounded trial. Local tests only.
 - [ ] Public sign-up. Needs a security review, storage limits and a cost decision.
 
+### M23.5 measured detail behind live incidents
+
+- [x] Keep the 24 intervals of the strongest window for the newest incidents, within the Worker's view limit.
+- [x] Show charts, a window comparison and the intervals below the incident log.
+- [ ] Merge and deployment need approval. The gateway restart clears the live log.
+
 ### M23.5 bounded trial
 
 The owner approved three private services, one agent volume and at most 24 hours

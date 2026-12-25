@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Icon } from "../chrome";
 import type { S } from "../data";
 import { outlook } from "../outlook";
+import { Trends } from "../trend";
 import {
   FINDINGS,
   ago,
@@ -92,6 +93,139 @@ function Change({
   );
 }
 
+const precise = (at: number) => new Date(at).toLocaleTimeString("en-GB"); // 24 hours, with seconds.
+
+/** The measured six minutes behind one incident, like the worked example. */
+function Evidence({
+  incident,
+  detail: [age, intervals],
+  at,
+}: {
+  incident: Incident;
+  detail: NonNullable<Reading["view"]["details"]>[number];
+  at: number;
+}) {
+  const [, , , query, rate0, rate1, mean0, mean1, waits] = incident;
+  // Ages are whole seconds. Windows end on a 15-second slot.
+  const end = Math.round((at / 1000 - age) / 15) * 15000;
+  const start = end - 360000;
+  const locks = intervals.map((i) => i[2]);
+  const before = locks.slice(0, 20).filter(Boolean).length;
+  const brief = (v: number) =>
+    v < 100 ? Number(v.toPrecision(3)) : Math.round(v);
+  return (
+    <>
+      <div className="story">
+        <Trends
+          start={start}
+          time={precise}
+          zone=""
+          metrics={[
+            {
+              name: "Execution time",
+              unit: "ms/s",
+              icon: "pulse",
+              values: intervals.map((i) => i[1]),
+              base: brief(rate0 * mean0),
+              value: brief(rate1 * mean1),
+            },
+            {
+              name: "Mean latency",
+              unit: "ms",
+              icon: "clock",
+              values: intervals.map(([calls, ms]) =>
+                calls ? ms / calls : null,
+              ),
+              base: brief(mean0),
+              value: brief(mean1),
+            },
+            {
+              name: "Call rate",
+              unit: "calls/s",
+              icon: "bars",
+              values: intervals.map((i) => i[0]),
+              base: brief(rate0),
+              value: brief(rate1),
+            },
+            {
+              name: "Lock samples",
+              unit: "",
+              icon: "lock",
+              values: locks,
+              base: 0,
+              value: waits ?? 0,
+            },
+          ]}
+        />
+        <section className="comparison">
+          <div className="line">
+            <h2>Window comparison</h2>
+            <span>Query {query}</span>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Metric</th>
+                <th>Before</th>
+                <th>During</th>
+              </tr>
+            </thead>
+            <tbody>
+              {(
+                [
+                  ["Calls/s", brief(rate0), brief(rate1)],
+                  ["Mean ms", brief(mean0), brief(mean1)],
+                  [
+                    "Execution ms/s",
+                    brief(rate0 * mean0),
+                    brief(rate1 * mean1),
+                  ],
+                  [
+                    "Readings with waits",
+                    `${before} of 20`,
+                    `${show(waits)} of 4`,
+                  ],
+                ] as const
+              ).map(([name, a, b]) => (
+                <tr key={name}>
+                  <td>{name}</td>
+                  <td>{a}</td>
+                  <td>{b}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <details>
+            <summary>Inspect {intervals.length} intervals</summary>
+            <div className="scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Time</th>
+                    <th>Calls/s</th>
+                    <th>Exec ms/s</th>
+                    <th>Waits</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {intervals.map(([calls, ms, lock], i) => (
+                    <tr key={i}>
+                      <td>{precise(start + (i + 1) * 15000)}</td>
+                      <td>{brief(calls)}</td>
+                      <td>{brief(ms)}</td>
+                      <td>{show(lock)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </details>
+        </section>
+      </div>
+    </>
+  );
+}
+
 export function LiveIncidents({ reading }: { reading: Reading }) {
   const { view, offline, at } = reading;
   const [chosen, choose] = useState<number | null>(null);
@@ -102,6 +236,7 @@ export function LiveIncidents({ reading }: { reading: Reading }) {
     (i) => chosen !== null && Math.abs(start(i) - chosen) < 20000,
   );
   const open = found ?? log[0];
+  const detail = open && view.details?.[log.indexOf(open)];
   const active = (i: Incident) => i[1] < 45;
   const title =
     offline || !view.points.length
@@ -188,7 +323,18 @@ export function LiveIncidents({ reading }: { reading: Reading }) {
           </section>
         </div>
       )}
+      {open && detail?.[1].length === 24 && (
+        <Evidence
+          key={Math.round(start(open) / 15000)}
+          incident={open}
+          detail={detail}
+          at={at}
+        />
+      )}
       <p id="note">
+        {open && view.details && detail?.[1].length !== 24
+          ? "The intervals are kept for the newest incidents only. "
+          : ""}
         Before is the previous five minutes. During is the strongest minute. The
         end is the last detection, which can follow the disturbance by a minute.{" "}
         <a href="#incidents/example">Study a worked example →</a>

@@ -94,6 +94,7 @@ def test_feed(edge, monkeypatch):
         "queries": [],
         "since": None,
         "incidents": [],
+        "details": [],
         "outages": [],
         "schedule": None,
     }
@@ -120,6 +121,7 @@ def test_feed(edge, monkeypatch):
         "queries": [],
         "since": 10,
         "incidents": [],
+        "details": [],
         "outages": [],
         "schedule": None,
     }
@@ -381,11 +383,18 @@ def test_incident_log_joins_one_disturbance_and_outlives_the_samples():
     assert start > end > 1200 and (code, query) == ("lock", 1)
     assert facts[:2] == [2.0, 2.0] and facts[2] < 100 and facts[3] == 400.0
     assert facts[4] == 4
+    # The strongest window keeps 20 intervals before and 4 during.
+    [[age, intervals]] = feed.snapshot(now)["details"]
+    assert end <= age <= start and len(intervals) == 24
+    assert intervals[:20] == [[2.0, 10.0, 0]] * 20
+    assert intervals[20:] == [[2.0, 800.0, 3]] * 4
     # Delivery order does not change the log, and no group hash leaves it.
     mixed = feed_of([s for j in range(0, 120, 8) for s in reversed(samples[j : j + 8])])
     assert mixed.incidents == feed.incidents
+    assert mixed.snapshot(now)["details"] == feed.snapshot(now)["details"]
     assert str(EPOCH) not in json.dumps(feed.snapshot(now))
     assert feed.snapshot(now + gateway.DAY)["incidents"] == []
+    assert feed.snapshot(now + gateway.DAY)["details"] == []
 
 
 def test_logs_are_bounded_and_fit_the_worker_limit():
@@ -396,11 +405,15 @@ def test_logs_are_bounded_and_fit_the_worker_limit():
     feed.found[last - gateway.DAY - 15] = facts
     for i in range(30):
         feed.record(beat(last - 90 * (30 - i)))
+    interval = [12345.67, 123456.7, 100]
+    feed.traces = {s: [interval] * 24 for s in feed.found}
     feed.record(counters(last + 15, 64))
+    assert len(feed.traces) == gateway.TRACED
     assert last - gateway.DAY - 15 not in feed.found
     view = feed.snapshot(last + 20)
     assert len(view["incidents"]) == gateway.LOG
     assert len(view["outages"]) == gateway.OUTAGES
+    assert 1 < len(view["details"]) < gateway.TRACED
     assert len(json.dumps(view)) < 8192
 
 
