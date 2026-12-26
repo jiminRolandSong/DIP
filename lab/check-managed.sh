@@ -7,7 +7,7 @@ tmp=$(mktemp -d)
 name=dip-managed-$(openssl rand -hex 8)
 cleanup() {
   if [[ -n ${edge_pid:-} ]]; then kill "$edge_pid" 2>/dev/null || true; fi
-  docker rm -fv "$name-agent" "$name-workload" "$name-target" "$name-try" >/dev/null 2>&1 || true
+  docker rm -fv "$name-restore" "$name-agent" "$name-workload" "$name-target" "$name-try" >/dev/null 2>&1 || true
   docker volume rm "$name-spool" "$name-scrap" >/dev/null 2>&1 || true
   docker rm -fv "$name-ingress" "$name-stubbed" "$name-edge" "$name-gateway" "$name-api" "$name" >/dev/null 2>&1 || true
   docker network rm "$name-site" "$name-in" "$name-front" "$name-back" "$name-net" >/dev/null 2>&1 || true
@@ -58,6 +58,40 @@ if [[ ${DIP_RETENTION_TEST:-0} == 1 ]]; then
   tar -cf - deploy/demo_retention*.sql lab/demo_*.sql lab/check-demo-retention.sh |
     docker exec -i "$name" tar -xf - -C /tmp/dip-retention
   docker exec "$name" bash /tmp/dip-retention/lab/check-demo-retention.sh
+  # Restore the synthetic archive with independent cluster roles and no network.
+  docker run -d --network none --name "$name-restore" -e POSTGRES_USER=bootstrap \
+    -e POSTGRES_PASSWORD="$(openssl rand -hex 32)" "postgres:${PG_MAJOR:-18}-bookworm" >/dev/null
+  restored() {
+    docker exec -i "$name-restore" psql -XqAt -v ON_ERROR_STOP=1 -U bootstrap -d postgres "$@"
+  }
+  for i in {1..45}; do
+    if docker exec "$name-restore" pg_isready -h 127.0.0.1 -U bootstrap -d postgres >/dev/null; then break; fi
+    sleep 1
+  done
+  for role in migrator workspace receiver dip_maintenance dip_demo_cleanup; do
+    restored -c "CREATE ROLE $role NOLOGIN NOINHERIT"
+  done
+  docker exec "$name" pg_dump -U bootstrap -d retention -Fc -n tenancy |
+    docker exec -i "$name-restore" pg_restore -U bootstrap -d postgres --exit-on-error --single-transaction
+  restored < deploy/demo_retention_guard.sql
+  check="SELECT * FROM tenancy.demo_scope; SELECT pg_get_functiondef('tenancy.prune_demo()'::regprocedure)"
+  expected=$(docker exec "$name" psql -XqAt -U bootstrap -d retention -c "$check")
+  actual=$(restored -c "$check")
+  [[ -n $expected && $expected == "$actual" ]]
+  restored <<'SQL'
+DO $$ BEGIN
+  ASSERT (SELECT count(*) FROM tenancy.demo_scope)=1;
+  ASSERT (SELECT version_num FROM tenancy.alembic_version)='t007';
+  ASSERT has_function_privilege('receiver','tenancy.remote_push(text,boolean,jsonb)','EXECUTE');
+  ASSERT has_function_privilege('dip_maintenance','tenancy.prune(integer)','EXECUTE');
+  ASSERT NOT has_function_privilege('receiver','tenancy.prune_demo()','EXECUTE');
+  ASSERT NOT has_function_privilege('dip_maintenance','tenancy.prune_demo()','EXECUTE');
+END $$;
+UPDATE tenancy.installation SET engine='postgresql';
+SET ROLE dip_demo_cleanup;
+DO $$ BEGIN ASSERT tenancy.prune_demo()=0; END $$;
+SQL
+  echo "Verified independent synthetic retention restore"
 fi
 admin -c 'GRANT USAGE ON SCHEMA tenancy TO anon'
 .venv/bin/python -m lab.check_managed "$tmp" "${port##*:}" reject

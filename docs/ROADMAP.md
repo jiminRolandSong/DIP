@@ -89,3 +89,13 @@ from Railway, provider log checks, cost approval and deployment remain open.
 Implementation and local rehearsal only. Independent review, hosted resources,
 retention scheduling, provider checks, spending and every hosted workload start
 remain open. The [cost model](M23_COST_MODEL.md) targets USD 15 a month in total.
+
+## M23.5 · Bounded staging verification
+
+See [trial evidence](experiments/M23_5_24H_REPORT.md) and
+[paired retention](adr/0025-demo-counter-pairs.md). Require attribution of
+volume growth, independent recovery evidence and a verified all-service
+budget before unattended operation. The proposed M24–M30 sequence is
+PostgreSQL installation, invitation onboarding, metric history, sessions
+and locks, incident replay and notifications, grounded reports, then a
+14-day reliability gate. Each milestone requires separate scope approval.

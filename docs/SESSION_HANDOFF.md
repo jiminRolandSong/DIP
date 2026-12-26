@@ -1,10 +1,10 @@
 # Session handoff
 
-**Reviewed source** — main at 1d8a3b7 after PR #49.
-The owner reports the bounded workload stopped. See the [trial follow-up](experiments/M23_5_24H_REPORT.md)
-for the synthetic alert regression, storage experiment and outstanding checks.
-Next, reconcile the 5,794 reported samples and distinguish agent file growth
-from filesystem usage. Provider state still requires independent verification.
+**Reviewed source** — main at 0c53001 after PR #50. Railway recorded one
+finished event and workload VM shutdown at 11:28 UTC on Dec 26. Collection
+continued. See PR #52 for 5,760 distinct aligned slots and PR #51 for
+capacity. Obtain volume metadata and the protected trial receipt next.
+Do not enable retention on this existing installation. See ADR 0025.
 
 Read [AGENTS.md](../AGENTS.md), [project context](PROJECT_CONTEXT.md) and
 [open issues](KNOWN_ISSUES.md). Check the current branch, uncommitted work,
@@ -49,3 +49,17 @@ Keep merges and infrastructure decisions with the owner. The bounded trial
 does not authorize continuous operation, scheduled deletion, production
 changes or M24. Update this handoff with the reviewed SHA, evidence and next
 decision when work changes hands. Do not copy chat transcripts or secrets.
+
+## Release and capacity checks after #50
+
+Production volume metrics around 13:45 UTC on Dec 26 show about 274 MB
+for telemetry and 164 MB for target. No DIP log series was returned for
+12:00–13:45. Verify health at the private endpoint before inferring activity.
+Check both source triggers before merging, especially dip-setup on main.
+
+At a constant 18.22 MB/day and about 32 MB currently allocated, the
+400 MB warning is around 20 days away without cleanup. Check database
+size and the agent volume daily during any approved operation. Escalate
+unexpected growth immediately. The forecast is not a safety guarantee.
+Do not use global cleanup or backdate enrollment. For a new stream use
+ADR 0025 and recheck disk attribution, recovery and the cost ceiling.
