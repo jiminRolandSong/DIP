@@ -74,6 +74,7 @@ VARIABLES = {
         "DIP_WORKLOAD_MAX_TPS",
         "DIP_WORKLOAD_MAX_MB",
         "DIP_WORKLOAD_MAX_HOURS",
+        "DIP_WORKLOAD_UNTIL",
         "DIP_WORKLOAD_SEED",
     ),
     "agent": (

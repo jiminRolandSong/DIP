@@ -3,6 +3,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from dip import gateway
 from lab import check_live as live
 
 HOST = "dip.example.workers.dev"
@@ -16,6 +17,11 @@ def feed(age=3, **changes):
             "agent": ["available", 0, 0, False],
             "points": [[age + 15, *point[1:]], point],
             "schedule": None,
+            "queries": [],
+            "since": 60,
+            "incidents": [],
+            "details": [],
+            "outages": [],
         }
         | changes
     ).encode()
@@ -44,11 +50,27 @@ def test_rejects_unexpected_destination(host, monkeypatch):
         {"points": []},
         {"unexpected": 1},
         {"heartbeat": 45},
+        {"since": None},
+        {"queries": None},
+        {"outages": [[]] * 11},
     ],
 )
 def test_missing_or_unexpected_data(changes):
     with pytest.raises(ValueError):
         live.latest(feed(**changes))
+
+
+def test_fields_match_the_gateway():
+    served = {*gateway.Feed().snapshot(0), "schedule"}
+    assert set(json.loads(feed())) == served
+    live.latest(feed())
+    assert live.LOGS == {
+        "queries": gateway.TOP,
+        "incidents": gateway.LOG,
+        "details": gateway.TRACED,
+        "outages": gateway.OUTAGES,
+    }
+    live.latest(feed(**{key: [[]] * size for key, size in live.LOGS.items()}))
 
 
 @pytest.mark.parametrize("age", [10, 3, 25])

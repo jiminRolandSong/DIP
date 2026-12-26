@@ -191,3 +191,32 @@ def test_time_budget_ends_cleanly(monkeypatch):
     r.session = MagicMock()
     assert r.run() == 0
     r.session.assert_called_once_with(now + 3600)
+
+
+@pytest.mark.parametrize(("left", "expected"), [(600, 600), (7200, 3600)])
+def test_the_earlier_limit_wins(monkeypatch, left, expected):
+    r = runner(DIP_WORKLOAD_MAX_HOURS="1", DIP_WORKLOAD_UNTIL="2027-01-01T00:00:00Z")
+    monkeypatch.setattr(run.time, "time", lambda: r.config.deadline - left)
+    monkeypatch.setattr(run.time, "monotonic", lambda: 1000.0)
+    r.session = MagicMock(side_effect=lambda _: r.stop.set())
+    assert r.run() == 0
+    r.session.assert_called_once_with(1000 + expected)
+
+
+def test_a_restart_after_the_deadline_never_connects(monkeypatch, capsys):
+    env = {"DIP_WORKLOAD_MAX_HOURS": "24", "DIP_WORKLOAD_UNTIL": "2026-12-26T11:28:00Z"}
+    r = runner(**env)
+    assert r.config.deadline == 1798284480
+    monkeypatch.setattr(run.time, "time", lambda: r.config.deadline + 1)
+    r.session = MagicMock()
+    assert r.run() == 0
+    r.session.assert_not_called()
+    assert '"finished"' in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    "value", ["", "tomorrow", "2026-12-26", "2026-12-26T20:28:00+09:00"]
+)
+def test_unclear_deadline_is_refused(value):
+    with pytest.raises(ValueError, match="UNTIL"):
+        run.configure(ENV | {"DIP_WORKLOAD_UNTIL": value})
