@@ -56,3 +56,18 @@ Service status alone cannot establish freshness, schema or backup health.
 Upgrade only after checking consumers, storage ownership and a tested
 restore on a copy. Retire only after confirming no dependencies and
 obtaining explicit approval. No bootstrap or production changes.
+
+## Delivery cross-check
+
+The workload emitted one finished event at shutdown. Within the aligned
+window the agent emitted 29 delivery errors (five 502, twenty-four 503).
+The agent also maps transport exceptions to 503. Logs do not distinguish
+heartbeats from samples. These are failed attempts, not missing slots.
+At 13:58 UTC on Dec 26 the stream heartbeat matched the epoch of all
+5,760 samples. It reported available, zero queued, zero dropped and no
+storage error. This corroborates recovery without establishing peak backlog.
+
+The t007 store also had 5,760 counter rows in the window. No demo_scope
+or prune_demo was installed. Keep existing data intact and do not enroll
+the existing stream retroactively. The original production volume readings
+were approximately 274 MB for telemetry and 164 MB for target.
