@@ -64,14 +64,14 @@ BEGIN
     WHERE i.revoked_at IS NULL AND i.engine='postgresql'
     FOR UPDATE OF i;
     WITH expired AS (
-    DELETE FROM tenancy.observation o
-    WHERE (o.source,o.event_id) IN (
-        SELECT source,event_id FROM tenancy.observation
-        WHERE source=scope.installation_id AND revision=scope.revision
-          AND received >= scope.enrolled_at
-          AND received < statement_timestamp() - interval '168 hours'
-        ORDER BY received,event_id LIMIT 1000 FOR UPDATE
-    ) RETURNING o.source,o.slot,o.payload
+        DELETE FROM tenancy.observation o
+        WHERE (o.source,o.event_id) IN (
+            SELECT source,event_id FROM tenancy.observation
+            WHERE source=scope.installation_id AND revision=scope.revision
+              AND received >= scope.enrolled_at
+              AND received < statement_timestamp() - interval '168 hours'
+            ORDER BY received,event_id LIMIT 1000 FOR UPDATE
+        ) RETURNING o.source,o.slot,o.payload
     ), paired AS (
         DELETE FROM tenancy.counter_sample c USING expired e
         WHERE (c.installation_id,c.slot)=(e.source,e.slot)

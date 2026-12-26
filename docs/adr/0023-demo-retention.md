@@ -74,5 +74,5 @@ and enrolled_at against the protected record. Verify the function body
 against reviewed source and run deploy/demo_retention_guard.sql. Confirm
 receiver and maintenance retain only their own functions and test cleanup
 as the dedicated role on disposable fixtures only. On any mismatch keep
-the restore offline. CI uses a second database with shared cluster roles,
-not a substitute for the independent restore.
+the restore offline. The synthetic lab checks a second database and an independent cluster.
+Repeat with the approved protected archive before hosted use.

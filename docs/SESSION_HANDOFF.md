@@ -49,3 +49,17 @@ Keep merges and infrastructure decisions with the owner. The bounded trial
 does not authorize continuous operation, scheduled deletion, production
 changes or M24. Update this handoff with the reviewed SHA, evidence and next
 decision when work changes hands. Do not copy chat transcripts or secrets.
+
+## Release and capacity checks after #50
+
+Production volume metrics around 13:45 UTC on Dec 26 show about 274 MB
+for telemetry and 164 MB for target. No DIP log series was returned for
+12:00–13:45. Verify health at the private endpoint before inferring activity.
+Check both source triggers before merging, especially dip-setup on main.
+
+At a constant 18.22 MB/day and about 32 MB currently allocated, the
+400 MB warning is around 20 days away without cleanup. Check database
+size and the agent volume daily during any approved operation. Escalate
+unexpected growth immediately. The forecast is not a safety guarantee.
+Do not use global cleanup or backdate enrollment. For a new stream use
+ADR 0025 and recheck disk attribution, recovery and the cost ceiling.
