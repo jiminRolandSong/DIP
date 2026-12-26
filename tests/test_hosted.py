@@ -187,24 +187,3 @@ def test_system_roots_by_default():
     context = ssl.create_default_context(cadata=None)
     assert context.verify_mode == ssl.CERT_REQUIRED and context.check_hostname
     assert json.dumps(ENV)
-
-
-def test_volume_snapshot_is_metadata_only(tmp_path):
-    from lab.agent_disk import snapshot
-
-    queue = tmp_path / "queue.sqlite"
-    queue.write_bytes(b"not a database")
-    (tmp_path / "private-name").write_bytes(b"private-value")
-    (tmp_path / "queue.sqlite-wal").symlink_to(queue)
-    (tmp_path / "health.part").write_bytes(b"x")
-    (tmp_path / "health.json").write_bytes(b"xx")
-    before = queue.stat()
-    report = snapshot(tmp_path)
-    files = report["top_level_files"]
-    assert files["queue"]["logical_bytes"] == before.st_size
-    assert files["queue"]["allocated_bytes"] == before.st_blocks * 512
-    assert files["health"]["logical_bytes"] == 3
-    assert files["other"]["logical_bytes"] == 13
-    assert report["skipped_non_regular"] == 1 and "wal" not in files
-    assert "private" not in json.dumps(report)
-    assert queue.stat().st_mtime_ns == before.st_mtime_ns

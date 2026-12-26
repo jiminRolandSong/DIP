@@ -1,5 +1,6 @@
 import base64
 import hmac
+import json
 import re
 import subprocess
 from pathlib import Path
@@ -7,6 +8,7 @@ from pathlib import Path
 import pytest
 
 from deploy import hosted
+from lab.agent_disk import snapshot
 
 
 def test_scram_keys_match_rfc_7677():
@@ -91,3 +93,22 @@ def test_statistics_grant_exists_only_for_the_synthetic_target():
     assert re.search(r"\\if :stats\nGRANT pg_read_all_stats .*SET FALSE;\n\\endif", sql)
     start = Path("deploy/target/start.sh").read_text()
     assert "RAILWAY_ENVIRONMENT_NAME:-} != staging" in start
+
+
+def test_volume_snapshot_is_metadata_only(tmp_path):
+    queue = tmp_path / "queue.sqlite"
+    queue.write_bytes(b"not a database")
+    (tmp_path / "private-name").write_bytes(b"private-value")
+    (tmp_path / "queue.sqlite-wal").symlink_to(queue)
+    (tmp_path / "health.part").write_bytes(b"x")
+    (tmp_path / "health.json").write_bytes(b"xx")
+    before = queue.stat()
+    report = snapshot(tmp_path)
+    files = report["top_level_files"]
+    assert files["queue"]["logical_bytes"] == before.st_size
+    assert files["queue"]["allocated_bytes"] == before.st_blocks * 512
+    assert files["health"]["logical_bytes"] == 3
+    assert files["other"]["logical_bytes"] == 13
+    assert report["skipped_non_regular"] == 1 and "wal" not in files
+    assert "private" not in json.dumps(report)
+    assert queue.stat().st_mtime_ns == before.st_mtime_ns
