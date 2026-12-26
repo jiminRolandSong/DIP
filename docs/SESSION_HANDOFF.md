@@ -1,8 +1,10 @@
 # Session handoff
 
-**Baseline** — [main at 5088ed2](https://github.com/jiminRolandSong/DIP/commit/5088ed2)
-after PR #48, [CI passed](https://github.com/jiminRolandSong/DIP/actions/runs/51868536074).
-This is a source snapshot. Provider state requires a separate check.
+**Reviewed source** — main at 1d8a3b7 after PR #49.
+The owner reports the bounded workload stopped. See the [trial follow-up](experiments/M23_5_24H_REPORT.md)
+for the synthetic alert regression, storage experiment and outstanding checks.
+Next, reconcile the 5,794 reported samples and distinguish agent file growth
+from filesystem usage. Provider state still requires independent verification.
 
 Read [AGENTS.md](../AGENTS.md), [project context](PROJECT_CONTEXT.md) and
 [open issues](KNOWN_ISSUES.md). Check the current branch, uncommitted work,

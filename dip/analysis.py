@@ -2,13 +2,14 @@
 
 from dataclasses import asdict, dataclass
 from datetime import datetime, timedelta
+from itertools import pairwise
 from math import isfinite
 from uuid import UUID
 
 STEP = timedelta(seconds=15)
 BASE = timedelta(minutes=5)
 CURRENT = timedelta(minutes=1)
-VERSION = "1"
+VERSION = "2"
 THRESHOLDS = {
     "min_calls": 20,
     "mean_ratio": 2,
@@ -143,6 +144,22 @@ ADVICE = {
 }
 
 
+def volume_growth(
+    baseline: list[Frame], gid: UUID, base: Summary, current: Summary
+) -> bool:
+    """Exclude leading flat intervals only. Caller validated positive calls."""
+    start = baseline[0].groups[gid].calls
+    for left, right in pairwise(baseline):
+        if right.groups[gid].calls > start:
+            # A single partial interval after inactivity can exaggerate growth.
+            # Require at least one comparison window of post-idle history.
+            if baseline[-1].time - left.time < CURRENT:
+                return False
+            rate = base.calls / (baseline[-1].tick - left.tick)
+            return current.calls_per_s >= THRESHOLDS["rate_ratio"] * rate
+    raise ValueError("Expected calls in the baseline")
+
+
 def assess(rows: list[Frame], end: datetime) -> tuple[dict, dict]:
     split = end - CURRENT
     reason = problem(rows, split - BASE, end)
@@ -153,8 +170,9 @@ def assess(rows: list[Frame], end: datetime) -> tuple[dict, dict]:
     eligible = 0
     t = THRESHOLDS
     intervals = CURRENT // STEP
+    baseline = rows[:-intervals]
     for gid in sorted(set().union(*(r.groups for r in rows))):
-        base = summarize(rows[:-intervals], gid)
+        base = summarize(baseline, gid)
         cur = summarize(rows[-intervals - 1 :], gid)
         if not base or not cur:
             excluded[str(gid)] = "missing_or_reset"
@@ -174,6 +192,7 @@ def assess(rows: list[Frame], end: datetime) -> tuple[dict, dict]:
                 rules.append("possible_lock_contention")
         elif (
             values["rate_ratio"] >= t["rate_ratio"]
+            and volume_growth(baseline, gid, base, cur)
             and 1 - t["stable_fraction"]
             <= values["mean_ratio"]
             <= 1 + t["stable_fraction"]

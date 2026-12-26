@@ -117,3 +117,38 @@ def test_unknown_waits_and_negative_contribution():
     current = summarize(rows[-5:], G)
     assert current.lock_samples is None
     assert compare(summarize(rows[:-4], G), current)["change_ms_per_s"] < 0
+
+
+def resumed(idle, current=30, mean=10):
+    rows = series()
+    calls = elapsed = 0
+    for i, row in enumerate(rows):
+        delta = 0 if i <= idle else 30 if i <= 20 else current
+        calls += delta
+        elapsed += delta * (10 if i <= 20 else mean)
+        row.groups[G] = Point(calls, elapsed, int(i > 20))
+    return rows
+
+
+@pytest.mark.parametrize("idle", range(1, 20))
+def test_return_to_normal_is_not_a_surge(idle):
+    status, hits = assess(resumed(idle), END)
+    assert status["eligible"] == 1
+    assert not hits
+
+
+def test_surge_and_lock_after_idle():
+    assert (G, "volume") in assess(resumed(16, current=60), END)[1]
+    assert (G, "possible_lock_contention") in assess(resumed(16, mean=25), END)[1]
+
+
+def test_volume_waits_for_a_minute_of_history_after_idle():
+    assert not assess(resumed(17, current=60), END)[1]
+    assert (G, "volume") in assess(resumed(16, current=60), END)[1]
+    assert not assess(resumed(16, current=59), END)[1]
+
+
+def test_recovery_uses_measured_elapsed_seconds():
+    rows = resumed(16, current=60)
+    rows[16] = replace(rows[16], tick=rows[16].tick + 1)
+    assert not assess(rows, END)[1]
