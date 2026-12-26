@@ -22,7 +22,7 @@ and on gaps and counter boundaries. Explicit null placeholders retain order.
 Decode from a checkpoint in one trusted stream. This prototype assumes intact
 input and must never be used on independent, reordered or untrusted batches.
 
-Run pytest -qs tests/test_performance.py -k sparse. A 25-frame fixture
+Run pytest -qs lab/trial/test_sparse.py. A 25-frame fixture
 with six changing and 24 idle groups fell from 77,423 to 34,655 compact
 JSON bytes. All fields, ranking and findings survive reconstruction.
 This is a serialization result. PostgreSQL already compresses JSONB.
