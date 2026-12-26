@@ -190,8 +190,9 @@ def test_system_roots_by_default():
 
 
 def test_disk_reports_are_local_bounded_and_optional(tmp_path, monkeypatch, capsys):
-    from dip import disk
     import sys
+
+    from dip import disk
 
     monkeypatch.setattr(hosted, "DATA", tmp_path)
     monkeypatch.setattr(sys, "argv", ["hosted", "--disk"])

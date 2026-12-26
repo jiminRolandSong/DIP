@@ -164,3 +164,10 @@ Use DIP_RETENTION_TEST=1 with bash lab/check-managed.sh for PG_MAJOR 16
 and 18. Only the disposable bootstrap harness may run the retention scripts.
 Check independent ACL and membership failures, rollback, overlapping jobs,
 scope, exact cutoff, rotation, revocation, batches and restored privileges.
+
+## M24 local preview
+
+Run lab/check-preflight.sh with PG_MAJOR 16 and 18 in the isolated Linux
+lab. Use the host suite in lab/trial for setup, queue and privacy checks.
+The local TLS fixture checks the expected bearer and typed v2 payloads
+without contacting a deployed receiver. Keep hosted verification separate.

@@ -6,10 +6,10 @@ import time
 from pathlib import Path
 from uuid import uuid4
 
+from dip.disk import snapshot
 from dip.hosted import Reporter
 from dip.spool import Spool
 from dip.telemetry import Sample
-from dip.disk import snapshot
 from lab.physical_trial import frames
 from tests.test_performance import incident
 

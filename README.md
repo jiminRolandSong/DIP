@@ -114,3 +114,9 @@ Before any future release verify Railway source triggers including dip-setup,
 require environment approval, pin the approved SHA and rollback image,
 and check readiness and a read-only feed after each service. Stop on drift.
 See [retention constraints](docs/adr/0025-demo-counter-pairs.md).
+
+### Local PostgreSQL agent preview
+
+[Install a private profile and check the target](docs/M24_LOCAL_PREFLIGHT.md)
+with `./dip-agent install`, `doctor`, `status` and explicit `run`.
+Synthetic use only. See [ADR 0026](docs/adr/0026-local-agent-cli.md).

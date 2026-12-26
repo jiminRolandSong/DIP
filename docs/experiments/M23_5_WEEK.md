@@ -48,3 +48,14 @@ vary. This does not reproduce hosted volume growth. Keep SQLite durability.
 Compare two synchronized provider and agent_disk snapshots on the actual
 mount when shell access is available. Check deleted open files and skipped
 directories separately. Never clear a queue to diagnose storage.
+
+## Read-only attribution
+
+Use the standalone [probe](../../dip/disk.py) with Python via stdin on
+an authorized running container, or python -m dip.hosted --disk on a
+future image containing this change. No volume writes are needed.
+Repeat after 30–60 minutes and compare UTC-aligned allocated bytes,
+filesystem used bytes and Railway volume usage on the same mount.
+Neither cumulative writes nor a single snapshot proves a leak. If the
+file totals stay flat, inspect skipped entries and unlinked open files
+with a separately authorized operator before attributing provider growth.

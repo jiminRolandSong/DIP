@@ -268,3 +268,11 @@ The public site carries one live feed and static examples
 ([ADR 0024](adr/0024-one-public-site.md)). The feed may rank query groups of the
 synthetic database by a local number. Never send a group hash, SQL text or the
 data of another installation. Accounts, tokens and registration stay private.
+
+## M24 local preview
+
+[ADR 0026](adr/0026-local-agent-cli.md) covers local PostgreSQL setup.
+Protect the profile, queue and local health metadata with a dedicated OS
+account and private storage. No customer deployment or public enrollment.
+Do not place keys, credentials or SSH output in Git. Database password
+and receiver token stay on separate authentication paths.
