@@ -1,9 +1,9 @@
 # Execution plan
 
-**M23.5 · Source baseline after PR #48.** The owner approved the public site
+**M23.5 · Trial follow-up after PR #49.** The owner approved the public site
 and one bounded staging trial. See the [current handoff](docs/SESSION_HANDOFF.md)
 and [open issues](docs/KNOWN_ISSUES.md) for outstanding verification.
-The original operator deployment remains separate. Continuous operation,
+The owner reports the workload stopped. Review the [trial report](docs/experiments/M23_5_24H_REPORT.md), test the idle recovery rule and isolate disk growth using read-only metadata. The original operator deployment remains separate. Continuous operation,
 scheduled cleanup and M24 remain outside this scope.
 
 The sections below are dated records. Each describes the state when its milestone was reviewed.
