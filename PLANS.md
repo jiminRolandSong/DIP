@@ -412,3 +412,10 @@ Always-on operation, retention and failure recovery remain open.
 A review found that a restart renewed the 24-hour limit and that the live check
 rejected the newer feed fields. DIP_WORKLOAD_UNTIL now sets a fixed end, and the
 check follows the gateway's fields. The running trial keeps its old image.
+
+## M23.5 follow-up
+
+Reconcile slot coverage (#52), measure physical capacity and offline
+compression (#51), rehearse scoped counter cleanup and restore with new
+roles on PostgreSQL 16 and 18. Keep release packaging preview-only.
+No authorization to run a workload, deploy, schedule or delete hosted data.

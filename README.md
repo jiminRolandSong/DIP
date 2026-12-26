@@ -104,3 +104,13 @@ aggregate JSON. These short runs verify the agent counters under load.
 Run the optional synthetic retention regression on a Docker host with
 the managed lab prerequisites using `PG_MAJOR=16 DIP_RETENTION_TEST=1 bash lab/check-managed.sh`
 and repeat with `PG_MAJOR=18`. See [the release gate](docs/adr/0023-demo-retention.md).
+
+### Staging release preview
+
+The manual Staging release preview workflow requires current main and a
+successful push CI run for that SHA. It stages the receiver, gateway and
+ingress offline. No provider secrets, workload, publish or migration step.
+Before any future release verify Railway source triggers including dip-setup,
+require environment approval, pin the approved SHA and rollback image,
+and check readiness and a read-only feed after each service. Stop on drift.
+See [retention constraints](docs/adr/0025-demo-counter-pairs.md).

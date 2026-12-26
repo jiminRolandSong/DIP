@@ -1,10 +1,10 @@
 # Session handoff
 
-**Reviewed source** — main at 1d8a3b7 after PR #49.
-The owner reports the bounded workload stopped. See the [trial follow-up](experiments/M23_5_24H_REPORT.md)
-for the synthetic alert regression, storage experiment and outstanding checks.
-Next, reconcile the 5,794 reported samples and distinguish agent file growth
-from filesystem usage. Provider state still requires independent verification.
+**Reviewed source** — main at 0c53001 after PR #50. Railway recorded one
+finished event and workload VM shutdown at 11:28 UTC on Dec 26. Collection
+continued. See PR #52 for 5,760 distinct aligned slots and PR #51 for
+capacity. Obtain volume metadata and the protected trial receipt next.
+Do not enable retention on this existing installation. See ADR 0025.
 
 Read [AGENTS.md](../AGENTS.md), [project context](PROJECT_CONTEXT.md) and
 [open issues](KNOWN_ISSUES.md). Check the current branch, uncommitted work,
