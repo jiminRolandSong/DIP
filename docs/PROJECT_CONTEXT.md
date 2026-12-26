@@ -1,0 +1,40 @@
+# DIP project context
+
+Start with [the handoff](SESSION_HANDOFF.md) for the current trial and
+[open issues](KNOWN_ISSUES.md) for unresolved questions. The [roadmap](ROADMAP.md)
+defines milestone acceptance. [PLANS.md](../PLANS.md) records the experiments.
+
+## The question behind the product
+
+When database load rises, did calls become more frequent or more expensive?
+DIP compares a complete minute against the previous five, ranks query groups
+and links findings to samples. Missing observations and insufficient privileges
+can make a diagnosis inconclusive. Preserve that uncertainty in the UI.
+
+## Why the system evolved
+
+| Milestones | Design choice and reason |
+|---|---|
+| M1–M5 | Separate read-only PostgreSQL observation from telemetry writes. Persist history, test counter resets and replay, and make each finding traceable to a reproducible experiment. See [analysis](adr/0004-analysis.md). |
+| M6–M13 | Add optional explanations, monitoring, MySQL experiments, forecasts and the local Copilot. Keep the [hosted operator dashboard](adr/0008-private-dashboard.md) private because it exposes operational data. |
+| M14–M18 | Introduce organizations, scoped installation credentials, reliable outbound delivery, alerts and [query analysis](adr/0014-query-analysis.md). The target credentials stay with the agent. |
+| M19–M22 | Package the [remote agent](adr/0015-remote.md) for installation outside the cloud service. Separate database and cloud trust, buffer interruptions in SQLite, and test performance and recovery on synthetic workloads. |
+| M23 | Demonstrate measured activity without depending on a personal computer. A dedicated synthetic workload and a restricted public view let visitors inspect signals without access to the operator service. See [the public site decision](adr/0024-one-public-site.md). |
+
+## Three surfaces with separate releases
+
+| Surface | Data path | Release evidence |
+|---|---|---|
+| Original Railway production | Private DIP collector reads dip-target as observer and writes dip-telemetry as runtime. The setup job has a separate purpose and credentials. | Inspect the active DIP deployment, source revision and operator schema. See [deployment](DEPLOYMENT.md). |
+| [Public staging](https://dip-ingress.dip-staging-741e6515.workers.dev/) | pgbench exercises a dedicated PostgreSQL target. The agent posts through a Cloudflare Worker and private tunnel to Railway ingress and receiver. Supabase stores accepted observations. | Verify each service image and Worker version separately. The gateway builds its public view in memory from accepted events. |
+| [Offline walkthrough](https://jiminrolandsong.github.io/DIP/) | Static worked examples and installation previews. | GitHub Pages deployment. It cannot establish live collector health. |
+
+The operator telemetry schema at M3 uses revision `0004`. Staging uses the
+separate `tenancy` migration chain at `t007`. These are independent stores.
+Never point the staging installer at operator telemetry. The public demo has
+no dependency on upgrading the original production collector.
+
+Keep the [security requirements](SECURITY.md) in force. The optional statistics
+grant in [ADR 0022](adr/0022-hosted-agent-workload.md) applies only to the
+isolated synthetic target. Keep real credentials, identifiers, logs and private
+operator evidence outside Git.
