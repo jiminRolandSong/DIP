@@ -1,15 +1,10 @@
 # Execution plan
 
-**State on 2026-12-25** — Milestones through M23.3 are merged to main (PR #33) and checked with synthetic data only. Public hosting, external delivery, live launch and production changes require separate approval. M24 has no approved scope.
-
-M23.4 is implemented on its feature branch and awaits independent review.
-
-Still open:
-
-- **M22.** The trial ran on one Docker host. Independent sites are untested.
-- **M23.2.** The owner reports the private receiver on Railway staging and the Supabase store as deployed, with an independent encrypted backup, a restore and real ingestion verified. This repository holds no evidence record of that run. The live gateway ran locally only. ADR 0020 blocks public launch of the direct gateway until the provider proves exclusive edge peers.
-- **M23.3.** The Cloudflare ingress is implemented and rehearsed, not deployed. The [guide](docs/M23_CLOUDFLARE_KO.md) lists the approvals and provider checks that come first.
-- **M23.4.** The hosted agent, target and workload ran on one Docker host only. Hosted resources, a retention schedule and any hosted workload need approval.
+**M23.5 · Source baseline after PR #48.** The owner approved the public site
+and one bounded staging trial. See the [current handoff](docs/SESSION_HANDOFF.md)
+and [open issues](docs/KNOWN_ISSUES.md) for outstanding verification.
+The original operator deployment remains separate. Continuous operation,
+scheduled cleanup and M24 remain outside this scope.
 
 The sections below are dated records. Each describes the state when its milestone was reviewed.
 

@@ -1,5 +1,8 @@
 # Working on DIP
 
+Read the [session handoff](docs/SESSION_HANDOFF.md) and
+[project context](docs/PROJECT_CONTEXT.md) before resuming work.
+
 ## Current boundary
 
 Milestones through M23.4 are merged to main. The owner approved one bounded M23.5 staging trial and the public site. Other hosted deployment remains on hold. All were built and validated with synthetic data only. M24 has no approved scope. Production rollout remains separate. Keep work within the owner-approved scope in [PLANS.md](PLANS.md). Obtain approval before further milestones or provisioning infrastructure.
