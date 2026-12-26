@@ -7,7 +7,7 @@ RUN pip install --no-cache-dir uv==0.13.9
 COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev --no-cache
 RUN install -d -o 10001 -g 10001 -m 0700 /var/lib/dip
-COPY --chmod=0555 dip/__init__.py dip/agent.py dip/config.py dip/counters.py dip/hosted.py dip/origin.py dip/remote.py dip/spool.py dip/telemetry.py dip/
+COPY --chmod=0555 dip/__init__.py dip/agent.py dip/config.py dip/counters.py dip/hosted.py dip/disk.py dip/origin.py dip/remote.py dip/spool.py dip/telemetry.py dip/
 COPY --chmod=0555 dip/adapters/__init__.py dip/adapters/base.py dip/adapters/mysql.py dip/adapters/postgres.py dip/adapters/
 USER 10001:10001
 CMD ["python", "-m", "dip.hosted"]

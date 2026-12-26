@@ -419,3 +419,9 @@ Reconcile slot coverage (#52), measure physical capacity and offline
 compression (#51), rehearse scoped counter cleanup and restore with new
 roles on PostgreSQL 16 and 18. Keep release packaging preview-only.
 No authorization to run a workload, deploy, schedule or delete hosted data.
+
+## M24.1–M24.4 · Local synthetic preview
+
+The owner approved local PostgreSQL 16/18 validation, a minimal role
+script, profile setup and diagnostics alongside M23.5 stabilization.
+See ADR 0026. Live customer connections and signed releases remain separate.

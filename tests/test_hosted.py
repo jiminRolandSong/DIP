@@ -187,3 +187,27 @@ def test_system_roots_by_default():
     context = ssl.create_default_context(cadata=None)
     assert context.verify_mode == ssl.CERT_REQUIRED and context.check_hostname
     assert json.dumps(ENV)
+
+
+def test_disk_reports_are_local_bounded_and_optional(tmp_path, monkeypatch, capsys):
+    import sys
+
+    from dip import disk
+
+    monkeypatch.setattr(hosted, "DATA", tmp_path)
+    monkeypatch.setattr(sys, "argv", ["hosted", "--disk"])
+    assert hosted.main() == 0
+    assert json.loads(capsys.readouterr().out)["accounted_bytes"] == 0
+    assert not list(tmp_path.iterdir())
+    now = [1]
+    monkeypatch.setattr(disk.time, "monotonic", lambda: now[0])
+    reporter = hosted.Reporter(tmp_path, True)
+    for n in (1, 2, 900, 901):
+        now[0] = n
+        reporter({"accepted": True})
+    assert len(capsys.readouterr().out.splitlines()) == 2
+    now[0] = 1801
+    monkeypatch.setattr(disk, "snapshot", MagicMock(side_effect=OSError("private")))
+    reporter({"accepted": True})
+    assert hosted.health(tmp_path, time.time())["alive"]
+    assert capsys.readouterr().out == ""
