@@ -120,6 +120,8 @@ def check(root):
     assert "<h3>shop<" not in other.get("/").text
     assert other.get(f"/history/{source}").status_code == 404
     assert other.get(f"/health/{source}").status_code == 404
+    assert other.get(f"/sessions/{source}").status_code == 404
+    assert other.get(f"/api/v2/installations/{source}/sessions").status_code == 404
     assert other.get(f"/api/v2/installations/{source}/health").status_code == 404
     post(other, "team", 409, action="disable", value="viewer")
     subprocess.run(["./dip-workspace", "order"], check=True)

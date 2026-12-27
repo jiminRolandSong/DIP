@@ -93,3 +93,7 @@ An owner can connect a synthetic shop without installing the workspace on the PC
 ## M26 · Database health
 
 The [M26 readings](M26_HEALTH.md) distinguish missing, stale, failed and idle samples. Database connections and the server connection setting have different scopes.
+
+## M27 · Session evidence
+
+Report visible client states, statements and transactions lasting at least 60 seconds, sampled lock wait times and direct blockers. Preserve restricted, incomplete, missing and stale states. See [M27](M27_SESSIONS.md).

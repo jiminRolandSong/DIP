@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING, Literal, Protocol
 from pydantic import BaseModel, ConfigDict
 
 if TYPE_CHECKING:
-    from dip.telemetry import DatabaseHealth
+    from dip.telemetry import DatabaseHealth, Sessions
 
 Status = Literal[
     "available",
@@ -61,6 +61,7 @@ class Snapshot:
     truncated: bool = False
     wait_events: tuple[int, int, int] | None = None  # IO, LWLock, other non-lock
     health: "DatabaseHealth | None" = None
+    sessions: "Sessions | str | None" = None
 
 
 class Adapter(Protocol):

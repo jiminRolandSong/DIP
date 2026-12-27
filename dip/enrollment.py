@@ -50,7 +50,7 @@ def card(
        <p>{details}</p>
        """
     if not stream or stream["beat"]["engine"] == "postgresql":
-        header += f'<p><a href="/health/{item.id}">Database health →</a></p>'
+        header += f'<p><a href="/health/{item.id}">Database health →</a> · <a href="/sessions/{item.id}">Sessions &amp; locks →</a></p>'
     if readonly:
         return (
             header

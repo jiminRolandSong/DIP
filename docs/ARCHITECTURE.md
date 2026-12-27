@@ -279,3 +279,7 @@ See [ADR 0022](adr/0022-hosted-agent-workload.md).
 ## M26 · Database health
 
 [ADR 0030](adr/0030-database-health.md) adds optional counters to existing observations. The adapter reads aggregates. Workspace analysis computes rates and the HTML view renders hourly charts.
+
+## M27 · Session evidence
+
+[ADR 0031](adr/0031-session-evidence.md) keeps lock lookups inside the PostgreSQL adapter. The Agent passes bounded numeric evidence through v2. The workspace ranks direct blocking relationships within a single sample.

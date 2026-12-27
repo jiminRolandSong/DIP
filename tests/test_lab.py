@@ -390,3 +390,24 @@ def test_analysis_replay_and_evidence():
         assert client.get(f"findings/{expected[0]}").status_code == 404
         conn.rollback()
     engine.dispose()
+
+
+def test_session_visibility():
+    from time import monotonic
+
+    observer = Postgres(database("observer"))
+    caps = observer.probe()
+    full = os.getenv("DIP_SESSION_FULL") == "1"
+    assert (caps.scope == "database") == full
+    observer.sessions_enabled = True
+    with Postgres(database("workload")).connect() as other, observer.connect() as own:
+        other.execute("SELECT 'private-workload-marker'")
+        own.execute("SELECT 'private-client-marker'")
+        point = observer.collect(monotonic() + 10, caps)
+        summary = point.sessions
+        assert summary.visibility == ("database" if full else "visible")
+        if full:
+            assert summary.idle_tx >= 2
+        else:
+            assert summary.idle_tx == 1
+        assert "marker" not in summary.model_dump_json()

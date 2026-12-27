@@ -109,3 +109,7 @@ Tenant t007 adds tenancy.prune(integer) for 3–7 days of raw retention by obser
 ## M26 · Database health
 
 The optional v2 health object contains connections, max_connections, hits, reads, deadlocks, temp_files and temp_bytes. Sparse size_bytes and size_error are mutually exclusive. See [M26](M26_HEALTH.md) for units and timing.
+
+## M27 · Session evidence
+
+An optional v2 sessions value carries a closed failure status or client counts, ages and at most 16 directed links. Read [M27](M27_SESSIONS.md) before interpreting ordinals, milliseconds and sample counts.

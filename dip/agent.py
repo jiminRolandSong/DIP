@@ -122,6 +122,7 @@ def observe(
             status="available",
             queries=project(row, token, caps.source_id),
             health=row.health,
+            sessions=row.sessions,
             commits=row.commits,
             rollbacks=row.rollbacks,
             scope=caps.scope,

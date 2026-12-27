@@ -188,3 +188,7 @@ Run [the local TLS rehearsal](M25_5_CLOUD.md) for alias registration, real agent
 ## M26 · Database health
 
 Run `uv run pytest -q tests/test_database_health.py tests/test_gateway.py`, `uv run python -m lab.check_personal` and `bash lab/check-managed.sh workspace`. Check PostgreSQL 16 and 18 with the existing Compose matrix. See [M26](M26_HEALTH.md) for measurement scope.
+
+## M27 · Session evidence
+
+Use the [M27 checks](M27_SESSIONS.md) for real advisory lock contention, restricted and full visibility, wire limits, access isolation, timing and storage measurements.

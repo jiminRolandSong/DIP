@@ -100,6 +100,11 @@ def parse_args(argv=None):
                 action="store_true",
                 help="Include database health counters for an upgraded private workspace",
             )
+            action.add_argument(
+                "--sessions",
+                action="store_true",
+                help="Include bounded PostgreSQL session aggregates for private workspaces",
+            )
             action.add_argument("--disk-log", action="store_true")
     action = sub.add_parser("install")
     action.add_argument("directory", type=Path)
@@ -188,6 +193,7 @@ def main(argv=None):
                 print(json.dumps(report))
                 return 0
             adapter.health_enabled = args.health
+            adapter.sessions_enabled = args.sessions
             with installation(data, config):
                 adapter.probe()
                 return run_v2(
