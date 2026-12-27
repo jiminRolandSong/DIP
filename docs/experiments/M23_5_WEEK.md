@@ -59,3 +59,27 @@ filesystem used bytes and Railway volume usage on the same mount.
 Neither cumulative writes nor a single snapshot proves a leak. If the
 file totals stay flat, inspect skipped entries and unlinked open files
 with a separately authorized operator before attributing provider growth.
+
+## Operator measurements and interim results
+
+On Dec 26 UTC the operator measured the same Agent mount at 14:34:26
+and 15:04:44. Both snapshots showed 294,912 bytes of filesystem usage
+and 950,382,592 available. Files allocated 28,672 bytes total, including
+20,480 for SQLite and 4,096 each for health and binding. Neither snapshot
+showed journal, WAL, SHM or other files. The store recorded all 121
+expected slots in one Agent epoch between snapshots.
+
+Railway one-minute maxima for the same volume instance were 129,810,432
+and 128,212,992 bytes in the corresponding minutes. The metric peaked at
+131,571,712 at 14:53 and fell to 127,369,216 at 14:56. The zero change
+inside the mount and the provider metric differ. These snapshots do not
+capture transient files or identify the provider accounting mechanism.
+Continue tracking both measurements. Do not extrapolate a fixed leak rate.
+
+The Dec 27 01:35 UTC cutoff covers 2,729 aligned slots from Dec 26
+14:12:45 inclusive through Dec 27 01:34:45 inclusive. One observation
+per slot, 2,729 distinct events, zero off-grid rows and zero reported
+drops. Receipt minus agent observation p95 was 3.245 seconds, maximum
+4.564 seconds. Database size was 40.56 MB and Railway Agent usage in the
+last minute was 167.38 MB. This is interim evidence. The actual stop
+time, final costs and seven-day coverage still need verification.
