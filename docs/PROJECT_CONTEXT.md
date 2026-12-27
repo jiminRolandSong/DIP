@@ -1,5 +1,7 @@
 # DIP project context
 
+[M29.5](M29_5_SHOWCASE.md) reuses the M29 public feed. Browser simulations are independent of private Workspace data.
+
 [M29](M29_BRIEFING.md) adds private evidence guides and an on-demand weekly summary. The public overview continues to consume the same synthetic feed.
 
 [M28](M28_REPLAY.md) correlates incident state with retained M26 and M27 observations. Private labs only.

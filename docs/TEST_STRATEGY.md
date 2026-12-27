@@ -200,3 +200,7 @@ Run the [M28 checks](M28_REPLAY.md) for window bounds, resets, missing rates, re
 ## M29 · Weekly reports and evidence review
 
 Run the [M29 checks](M29_BRIEFING.md) for one-time consent, role and prompt changes, mocked provider faults, full synthetic retention, browser navigation and responsive charts.
+
+## M29.5 · Public feature tour
+
+Exercise the [feature tour](M29_5_SHOWCASE.md) on mobile and desktop. Verify range changes, visibility restrictions, filters, keyboard replay, simulated consent, no unexpected requests and the unchanged polling budget.

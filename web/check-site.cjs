@@ -69,6 +69,29 @@ async function livePages(page, width) {
     page.getByRole("link", { name, exact: true }).first().click();
   const title = (name) =>
     page.getByRole("heading", { level: 1, name, exact: true }).waitFor();
+  await open("Query performance");
+  await title("Query performance");
+  await page.getByRole("button", { name: "Mean time" }).click();
+  assert.match(await page.locator(".readings").innerText(), /460 ms/);
+  await shot("queries");
+  await open("Incident replay");
+  await title("Incident replay");
+  await page.getByRole("link", { name: "Recorded windows" }).waitFor();
+  await page.getByRole("button", { name: /Query 1 ·/ }).click();
+  assert.match(await page.locator(".comparison").innerText(), /9\.4/);
+  await shot("recorded");
+  await open("Sample history");
+  await title("Sample history");
+  await page.getByRole("button", { name: "Lock waits", exact: true }).click();
+  assert.equal(await page.locator("tbody tr").count(), 9);
+  await shot("history");
+  await open("Agents");
+  await title("Agents");
+  await page.getByRole("button", { name: "Local queue" }).click();
+  await page
+    .getByText("No pending samples or storage error reported.")
+    .waitFor();
+  await shot("delivery");
   await open("Incidents");
   await title("Possible lock contention");
   const entries = page.locator(".log li");

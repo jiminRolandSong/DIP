@@ -1,3 +1,14 @@
+import {
+  Advisor,
+  Checkout,
+  Delivery,
+  Diagnostics,
+  History,
+  Notices,
+  Queries,
+  Recorded,
+  Weekly,
+} from "./demo/showcase";
 import { useEffect, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { Icon } from "./chrome";
@@ -18,12 +29,47 @@ type Page = {
   title: string;
   icon: Parameters<typeof Icon>[0]["name"];
   kind: string;
+  replay?: boolean;
   view: ReactNode;
   live?: (reading: Reading) => ReactNode; // Shown first when a feed exists.
 };
 const groups: [string, Page[]][] = [
   [
-    "Monitor",
+    "Monitoring",
+    [
+      {
+        id: "health",
+        title: "Database health",
+        icon: "pulse",
+        kind: "Simulation",
+        view: <Checkout mode="health" />,
+      },
+      {
+        id: "queries",
+        title: "Query performance",
+        icon: "bars",
+        kind: "Simulation",
+        view: <Queries />,
+        live: (reading) => <Queries reading={reading} />,
+      },
+      {
+        id: "sessions",
+        title: "Sessions",
+        icon: "db",
+        kind: "Simulation",
+        view: <Checkout mode="sessions" />,
+      },
+      {
+        id: "locks",
+        title: "Locks & blocking",
+        icon: "lock",
+        kind: "Simulation",
+        view: <Checkout mode="locks" />,
+      },
+    ],
+  ],
+  [
+    "Investigation",
     [
       {
         id: "incidents",
@@ -34,6 +80,15 @@ const groups: [string, Page[]][] = [
         live: (reading) => <LiveIncidents reading={reading} />,
       },
       {
+        id: "replay",
+        title: "Incident replay",
+        icon: "clock",
+        kind: "Simulation",
+        replay: true,
+        view: <Checkout mode="replay" />,
+        live: (reading) => <Recorded reading={reading} />,
+      },
+      {
         id: "forecast",
         title: "Forecast",
         icon: "spark",
@@ -41,10 +96,37 @@ const groups: [string, Page[]][] = [
         view: <Forecast />,
         live: (reading) => <LiveForecast reading={reading} />,
       },
+      {
+        id: "history",
+        title: "Sample history",
+        icon: "bars",
+        kind: "Simulation",
+        view: <History />,
+        live: (reading) => <History reading={reading} />,
+      },
     ],
   ],
   [
-    "My databases",
+    "Intelligence",
+    [
+      {
+        id: "advisor",
+        title: "AI Advisor",
+        icon: "spark",
+        kind: "Simulation",
+        view: <Advisor />,
+      },
+      {
+        id: "weekly",
+        title: "Weekly reports",
+        icon: "bars",
+        kind: "Simulation",
+        view: <Weekly />,
+      },
+    ],
+  ],
+  [
+    "Management",
     [
       {
         id: "workspace",
@@ -55,16 +137,38 @@ const groups: [string, Page[]][] = [
         live: (reading) => <LiveAgent reading={reading} />,
       },
       {
+        id: "notices",
+        title: "Notification center",
+        icon: "scan",
+        kind: "Simulation",
+        view: <Notices />,
+      },
+      {
+        id: "delivery",
+        title: "Agents",
+        icon: "pulse",
+        kind: "Simulation",
+        view: <Delivery />,
+        live: (reading) => <Diagnostics reading={reading} />,
+      },
+      {
         id: "access",
         title: "Team access",
         icon: "lock",
         kind: "Simulation",
         view: <AccessDemo />,
       },
+      {
+        id: "settings",
+        title: "Settings",
+        icon: "sun",
+        kind: "Display preferences",
+        view: null,
+      },
     ],
   ],
   [
-    "Learn",
+    "Labs",
     [
       {
         id: "index",
@@ -99,7 +203,7 @@ if (feed)
     view: null,
     live: (reading) => <Live reading={reading} />,
   });
-const home = groups[0][1][0].id;
+const home = feed ? "live" : "incidents";
 const connect: Page = {
   id: "connect",
   title: "Connect your database",
@@ -111,24 +215,45 @@ const pages = [...groups.flatMap(([, items]) => items), connect];
 const EXAMPLE = "/example";
 function selected() {
   const [id, rest] = location.hash.slice(1).split("/");
-  const page = pages.find((p) => p.id === id) ?? pages[0];
-  return { page, live: feed && rest !== "example" ? page.live : undefined };
+  const page =
+    pages.find((p) => p.id === id) ?? pages.find((p) => p.id === home)!;
+  return {
+    page,
+    live: feed && (!page.kind || rest !== "example") ? page.live : undefined,
+  };
 }
 
 function Site() {
   const [{ page, live }, change] = useState(selected);
   const reading = useFeed(feed ?? "", Boolean(live));
   const [light, toggle] = useState(false);
+  const [closed, collapse] = useState<string[]>([]);
+  const [menu, expand] = useState(false);
+  const [compact, density] = useState(false);
+  function setLight(next: boolean) {
+    document.documentElement.classList.toggle("light", next);
+    toggle(next);
+  }
   useEffect(() => {
     const route = () => {
-      change(selected());
+      const target = selected();
+      change(target);
+      collapse((old) =>
+        old.filter(
+          (name) =>
+            !groups.some(
+              ([group, items]) => name === group && items.includes(target.page),
+            ),
+        ),
+      );
+      expand(false);
       window.scrollTo(0, 0);
     };
     window.addEventListener("hashchange", route);
     return () => window.removeEventListener("hashchange", route);
   }, []);
   return (
-    <div className="site">
+    <div className="site" data-compact={compact}>
       <div className="rail">
         <a className="mark" href={"#" + home} aria-label="DIP home">
           <svg width="30" height="32" viewBox="0 0 34 36" aria-hidden="true">
@@ -146,14 +271,40 @@ function Site() {
           <Icon name="plus" />
           {connect.title}
         </a>
-        <nav aria-label="Pages">
+        <button
+          className="menuToggle"
+          aria-expanded={menu}
+          onClick={() => expand(!menu)}
+        >
+          {menu ? "Close menu" : "All pages"}
+        </button>
+        <nav
+          aria-label="Pages"
+          data-expanded={menu}
+          onClick={(e) => {
+            if ((e.target as Element).closest("a")) expand(false);
+          }}
+        >
           {groups.map(([name, items]) => (
             <div key={name}>
-              <span>{name}</span>
+              <button
+                className="groupToggle"
+                aria-expanded={!closed.includes(name)}
+                onClick={() =>
+                  collapse((old) =>
+                    old.includes(name)
+                      ? old.filter((n) => n !== name)
+                      : [...old, name],
+                  )
+                }
+              >
+                {name}
+              </button>
               {items.map(({ id, title, icon }) => (
                 <a
                   key={id}
                   href={"#" + id}
+                  data-hidden={closed.includes(name)}
                   aria-current={page.id === id ? "page" : undefined}
                 >
                   <Icon name={icon} />
@@ -167,10 +318,7 @@ function Site() {
           <button
             className="theme"
             aria-label={light ? "Use dark theme" : "Use light theme"}
-            onClick={() => {
-              document.documentElement.classList.toggle("light", !light);
-              toggle(!light);
-            }}
+            onClick={() => setLight(!light)}
           >
             <Icon name={light ? "moon" : "sun"} />
           </button>
@@ -178,6 +326,15 @@ function Site() {
         </div>
       </div>
       <main className="demo">
+        {page.id === "live" && (
+          <div className="discover">
+            <strong>Explore DIP</strong>
+            <a href="#queries">Rank queries</a>
+            <a href="#replay/example">Replay a slowdown</a>
+            <a href="#advisor">Try AI review</a>
+            <a href="#weekly">See a weekly report</a>
+          </div>
+        )}
         {page.kind && (
           <div className="kind">
             {feed && page.live ? (
@@ -186,7 +343,7 @@ function Site() {
                   href={"#" + page.id}
                   aria-current={live ? "true" : undefined}
                 >
-                  Live data
+                  {page.replay ? "Recorded windows" : "Live data"}
                 </a>
                 <a
                   href={"#" + page.id + EXAMPLE}
@@ -200,12 +357,47 @@ function Site() {
             )}
           </div>
         )}
-        {live ? live(reading) : page.view}
+        {page.id === "settings" ? (
+          <div className="explore">
+            <h1>Settings</h1>
+            <p>Display changes last until reload.</p>
+            <section>
+              <h2>Appearance</h2>
+              <div className="controls">
+                <button aria-pressed={!light} onClick={() => setLight(false)}>
+                  Dark
+                </button>
+                <button aria-pressed={light} onClick={() => setLight(true)}>
+                  Light
+                </button>
+                <button
+                  aria-pressed={compact}
+                  onClick={() => density(!compact)}
+                >
+                  Compact sidebar
+                </button>
+              </div>
+            </section>
+            <section>
+              <h2>Data sources</h2>
+              <p>
+                Live data comes from one synthetic PostgreSQL database. Recorded
+                windows show earlier measurements. Simulations run entirely in
+                the browser.
+              </p>
+              <p>External AI is disabled on the public site.</p>
+            </section>
+          </div>
+        ) : live ? (
+          live(reading)
+        ) : (
+          page.view
+        )}
         <footer>
           <p>
             {live
               ? "One agent watches one synthetic PostgreSQL database. Every number comes from a sample that DIP accepted. History resets when the gateway restarts."
-              : "This page makes no database connection. Optional AI runs in your browser."}
+              : "Browser-only example. No database connection or external AI request."}
           </p>
           <span>DIP 2.0</span>
         </footer>
