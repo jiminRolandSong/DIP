@@ -1,5 +1,7 @@
 # DIP project context
 
+[M29.6](M29_6_MEASURED.md) connects six more hosted tabs to the existing synthetic feed. Private records, mutations and provider calls stay outside the public site.
+
 [M29.5](M29_5_SHOWCASE.md) reuses the M29 public feed. Browser simulations are independent of private Workspace data.
 
 [M29](M29_BRIEFING.md) adds private evidence guides and an on-demand weekly summary. The public overview continues to consume the same synthetic feed.

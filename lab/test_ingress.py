@@ -634,3 +634,77 @@ def test_worker_serves_the_gateway_security_headers():
     lines = (ROOT / "worker/_headers").read_text().splitlines()
     assert lines[0] == "/*"
     assert dict(line.strip().split(": ", 1) for line in lines[1:]) == gateway.SECURITY
+
+
+def test_signed_measured_profile(edge, env):
+    env.update(
+        DIP_DEMO_METRICS="1", DIP_DEMO_SHA256=edge.digest, DIP_INGRESS_KEY=edge.keys[0]
+    )
+    with pytest.MonkeyPatch.context() as clock:
+        clock.setattr(ingress, "time", lambda: time() - 120)
+        edge.app, _ = ingress.configure(env)
+    edge.client = edge.peer("127.0.0.1")
+    event = json.loads(sample())
+    event.update(
+        health={
+            "connections": 7,
+            "max_connections": 100,
+            "hits": 5,
+            "reads": 2,
+            "deadlocks": 1,
+            "temp_files": 0,
+            "temp_bytes": 0,
+            "size_error": "denied",
+        },
+        sessions={
+            "visibility": "database",
+            "running": 1,
+            "idle": 4,
+            "idle_tx": 1,
+            "other": 0,
+            "long_queries": 0,
+            "long_transactions": 1,
+            "oldest_query_s": 4,
+            "oldest_transaction_s": 61,
+            "lock_waiters": 1,
+            "links": [
+                {
+                    "blocker": 6,
+                    "waiter": 3,
+                    "wait_ms": None,
+                    "idle_transaction": True,
+                    "transaction_s": 61,
+                }
+            ],
+        },
+    )
+
+    def read():
+        path = "/live.json"
+        return edge.client.get(path, headers=edge.headers("GET", path))
+
+    body = json.dumps(event).encode()
+    assert edge.post(body, authorization="Bearer " + "x" * 43) == 401
+    assert edge.post(json.dumps(event | {"sql": "private"}).encode()) == 422
+    edge.upstream.return_value = 403
+    assert edge.post(body) == 403
+    assert read().json()["measured"] is None
+    edge.upstream.return_value = 201
+    assert edge.post(body) == 201
+    assert edge.upstream.call_args.args[1] == body
+    response = read()
+    assert len(response.content) <= 8192
+    assert all(
+        k not in response.text
+        for k in (
+            event["epoch"],
+            event["event_id"],
+            edge.token,
+            "private",
+            "observed",
+        )
+    )
+    metrics = response.json()["measured"]
+    assert metrics["health"]["size_error"] == "denied"
+    assert metrics["links"] == [[1, 2, None, True, 61]]
+    assert response.json()["week"][0][1:] == [1, 1, 1, 1]

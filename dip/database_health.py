@@ -1,5 +1,7 @@
 """Bounded PostgreSQL analysis over existing v2 observations, without I/O."""
 
+from statistics import mean
+
 from dip.telemetry import history
 
 WINDOW = 3600
@@ -100,3 +102,35 @@ def analyze(rows: list[dict], end: int, *, live: bool, now: int | None = None) -
         "size_error": size_error,
         "items": items,
     }
+
+
+def compare_phases(items):
+    comparison = {}
+    for phase in ("before", "during", "after"):
+        points = [p for p in items if p["phase"] == phase]
+        rates = [p["tps"] for p in points if p["tps"] is not None]
+        comparison[phase] = {
+            "slots": len(points),
+            "valid": len(rates),
+            "mean_tps": mean(rates)
+            if len(rates) == len(points) and len(rates) >= 3
+            else None,
+            "peak_waiters": max(
+                (p["waiters"] for p in points if p["session"]["quality"] == "database"),
+                default=None,
+            ),
+        }
+    baseline = comparison["before"]["mean_tps"]
+    during = comparison["during"]["mean_tps"]
+    change = 100 * (during / baseline - 1) if baseline and during is not None else None
+    return comparison, change
+
+
+def coverage_check(available, expected, waiting):
+    return (
+        "Review coverage and agent history."
+        if available < expected
+        else "Inspect the busiest lock window."
+        if waiting
+        else "Review incident history and session visibility."
+    )

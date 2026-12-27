@@ -44,6 +44,15 @@ if [[ ${1:-} == workspace ]]; then
   exit 0
 fi
 .venv/bin/python -m lab.check_managed "$tmp" "${port##*:}"
+if [[ ${1:-} == measured ]]; then
+  admin -c "CREATE DATABASE lab"
+  admin -c "REVOKE ALL ON DATABASE lab FROM PUBLIC; CREATE ROLE observer LOGIN; GRANT CONNECT ON DATABASE lab TO observer"
+  key=$(openssl rand -hex 32)
+  printf '%s\n%s\n' "$key" "$key" | admin -c "\password observer"
+  printf %s "$key" > "$tmp/observer"
+  .venv/bin/python -m lab.check_measured "$tmp" "${port##*:}"
+  exit 0
+fi
 [[ $(admin -c "SELECT to_regclass('public.keep_me') IS NOT NULL AND to_regclass('public.alembic_version') IS NULL") == t ]]
 # Restore into a separate database in the disposable cluster. Preserve ACLs.
 admin -c "CREATE DATABASE restored"

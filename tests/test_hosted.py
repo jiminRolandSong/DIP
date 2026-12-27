@@ -211,3 +211,20 @@ def test_disk_reports_are_local_bounded_and_optional(tmp_path, monkeypatch, caps
     reporter({"accepted": True})
     assert hosted.health(tmp_path, time.time())["alive"]
     assert capsys.readouterr().out == ""
+
+
+@pytest.mark.parametrize("flag,enabled", [(None, False), ("true", False), ("1", True)])
+def test_demo_metrics_require_explicit_opt_in(tmp_path, monkeypatch, flag, enabled):
+    from contextlib import nullcontext
+
+    env = ENV.copy()
+    if flag is not None:
+        env["DIP_DEMO_METRICS"] = flag
+    monkeypatch.setattr(hosted, "installation", lambda *_: nullcontext())
+    monkeypatch.setattr(hosted.ssl, "create_default_context", MagicMock())
+    run = MagicMock(return_value=0)
+    monkeypatch.setattr(hosted, "run_v2", run)
+    hosted.run(env, tmp_path, Event(), once=True)
+    adapter = run.call_args.args[0]
+    assert adapter.health_enabled is enabled
+    assert adapter.sessions_enabled is enabled

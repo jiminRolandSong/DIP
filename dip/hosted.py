@@ -124,6 +124,8 @@ def run(env, data: Path, shutdown: Event, once: bool = False, *, disk_log=False)
         ca.write_text(env["DIP_TARGET_CA_PEM"])
         ssl.create_default_context(cafile=str(ca))
         adapter = config.adapter(env["OBSERVER_PASSWORD"], str(ca))
+        if env.get("DIP_DEMO_METRICS") == "1":
+            adapter.health_enabled = adapter.sessions_enabled = True
         try:
             return run_v2(
                 adapter,

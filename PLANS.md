@@ -1,5 +1,9 @@
 # Execution plan
 
+## M29.6 · Measured public evidence
+
+Connect the [synthetic staging projection](docs/M29_6_MEASURED.md) through the existing signed route. Limit validation to disposable labs. Preserve the bounded week and defer deployment.
+
 ## M29.5 · Public feature tour
 
 Expand the [public and offline walkthroughs](docs/M29_5_SHOWCASE.md) with synchronized monitoring, investigation, intelligence, management and lab pages. Keep all real administration private.

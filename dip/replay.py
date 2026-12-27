@@ -2,7 +2,6 @@
 
 from datetime import datetime
 from html import escape
-from statistics import mean
 from typing import Literal
 
 from dip import briefing, database_health, sessions
@@ -79,24 +78,7 @@ def analyze(event, notices, rows, focus: Focus, now):
                 "waiters": session.get("counts", {}).get("lock_waiters"),
             }
         )
-    comparison = {}
-    for phase in ("before", "during", "after"):
-        points = [p for p in items if p["phase"] == phase]
-        rates = [p["tps"] for p in points if p["tps"] is not None]
-        comparison[phase] = {
-            "slots": len(points),
-            "valid": len(rates),
-            "mean_tps": mean(rates)
-            if len(rates) == len(points) and len(rates) >= 3
-            else None,
-            "peak_waiters": max(
-                (p["waiters"] for p in points if p["session"]["quality"] == "database"),
-                default=None,
-            ),
-        }
-    baseline = comparison["before"]["mean_tps"]
-    during = comparison["during"]["mean_tps"]
-    change = 100 * (during / baseline - 1) if baseline and during is not None else None
+    comparison, change = database_health.compare_phases(items)
     timeline = [
         (epoch(event[k]), k) for k in ("opened", "acknowledged", "closed") if event[k]
     ]

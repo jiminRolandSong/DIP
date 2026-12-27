@@ -18,7 +18,7 @@ const require = createRequire(new URL("../../web/", import.meta.url));
 const { chromium } = require("@playwright/test");
 
 const [key, token, port] = [newKey("k1"), newToken(), await freePort()];
-const gateway = await python(port, [key], token, "--warm");
+const gateway = await python(port, [key], token, "--warm", "--measured");
 const edge = await worker(tunnel(port), key, 10000);
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH,
@@ -28,7 +28,23 @@ const browser = await chromium.launch({
 try {
   for (const [path, body] of [
     ["heartbeat", heartbeat()],
-    ["samples", sample(7)],
+    [
+      "samples",
+      JSON.stringify({
+        ...JSON.parse(sample(7)),
+        health: {
+          connections: 13,
+          max_connections: 100,
+          hits: 8,
+          reads: 1,
+          deadlocks: 0,
+          temp_files: 0,
+          temp_bytes: 0,
+          size_error: "denied",
+        },
+        sessions: "restricted",
+      }),
+    ],
   ]) {
     const response = await edge.fetch(
       "/api/v2/agent/" + path,
@@ -83,6 +99,14 @@ try {
         path: `${process.env.DIP_SCREENSHOT_DIR}/ingress-${width}.png`,
         fullPage: true,
       });
+    await page
+      .getByRole("link", { name: "Database health", exact: true })
+      .click();
+    await page.getByText(/Database size .*denied/).waitFor({ timeout: 5000 });
+    await page.getByRole("link", { name: "Sessions", exact: true }).click();
+    await page
+      .getByText(/Session evidence unavailable · restricted/)
+      .waitFor({ timeout: 5000 });
     // The same document holds the examples. They need no further request.
     await page.getByRole("link", { name: "Databases", exact: true }).click();
     await page.getByRole("link", { name: "Simulation", exact: true }).click();

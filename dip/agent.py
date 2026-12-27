@@ -117,7 +117,7 @@ def observe(
         if caps.transactions != "available":
             raise ProbeError(caps.transactions)
         row = adapter.collect(tick + 10, caps)
-        return Sample(
+        sample = Sample(
             **base,
             status="available",
             queries=project(row, token, caps.source_id),
@@ -140,6 +140,16 @@ def observe(
             if row.wait_events
             else None,
         )
+        if (sample.sessions or sample.health) and len(sample.model_dump_json()) > 20480:
+            # Keep the original v2 transport budget. Incomplete rankings are suppressed.
+            sample = sample.model_copy(
+                update={
+                    "queries": sample.queries.model_copy(
+                        update={"truncated": True, "groups": sample.queries.groups[:64]}
+                    )
+                }
+            )
+        return sample
     except ProbeError as error:
         return Sample(**base, status=error.reason)
     except (OSError, ValueError, OverflowError):
