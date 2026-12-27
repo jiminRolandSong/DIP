@@ -176,7 +176,8 @@ async function screen(browser, width) {
     /Query 2[\s\S]*100%[\s\S]*3 lock waits/,
   );
   // Looking back changes the numbers but not the current diagnosis.
-  const scope = page.getByRole("slider");
+  assert.equal(await page.getByRole("slider").count(), 4);
+  const scope = page.getByRole("slider", { name: /^Transactions/ });
   await scope.press("Home");
   await text("waits", "0");
   await text("signal", "Possible lock contention");
@@ -187,6 +188,13 @@ async function screen(browser, width) {
   await page
     .getByRole("slider", { name: /^Mean statement/ })
     .waitFor({ timeout: 5000 });
+  await page.getByRole("button", { name: "Show all panels" }).click();
+  await page.getByRole("button", { name: "5m", exact: true }).click();
+  assert.equal(
+    await page.locator("#scope-tps").getAttribute("aria-valuemax"),
+    "19",
+  );
+  await page.getByRole("button", { name: "10m", exact: true }).click();
   // A hidden tab costs no requests. Coming back refreshes at once.
   const show = (hidden) =>
     page.evaluate((value) => {
