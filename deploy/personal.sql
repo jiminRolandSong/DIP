@@ -110,6 +110,65 @@ BEGIN
  IF tenancy.owner_org($1) IS NULL THEN RETURN false; END IF;
  RETURN tenancy.owner_configure($1,$2,$3,$4,$5,$6,$7,$8);
 END $$;
+-- Keep the original signal worker and its retention policy intact.
+ALTER FUNCTION tenancy.evaluate() RENAME TO evaluate_signals;
+REVOKE EXECUTE ON FUNCTION tenancy.evaluate_signals() FROM workspace;
+CREATE FUNCTION tenancy.evaluate() RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
+DECLARE
+ s tenancy.stream%ROWTYPE;
+ ts timestamptz := statement_timestamp();
+ blocked boolean;
+ clear_pair boolean;
+ ticket uuid;
+ paused boolean;
+BEGIN
+ IF NOT pg_try_advisory_xact_lock(170017) THEN RETURN; END IF;
+ PERFORM tenancy.evaluate_signals();
+ FOR s IN SELECT * FROM tenancy.stream WHERE enabled AND beats>=2 AND failures=0
+   AND beat->>'status'='available' AND ts-beat_at<interval '30 seconds'
+   AND ts-to_timestamp(fresh_slot) BETWEEN interval '0 seconds' AND interval '40 seconds'
+   ORDER BY source FOR UPDATE SKIP LOCKED LOOP
+   -- Match the latest fresh sample, never count worker ticks as distinct evidence.
+   WITH samples AS (
+     SELECT slot,payload AS p,(payload#>>'{sessions,lock_waiters}')::int AS waits
+     FROM tenancy.observation WHERE source=s.source AND revision=s.revision
+       AND slot IN (s.fresh_slot,s.fresh_slot-15,s.fresh_slot-30)
+       AND payload->>'status'='available' AND payload#>>'{sessions,visibility}'='database'
+       AND abs((payload->>'target_time')::bigint-(payload->>'observed')::bigint)<=5
+       AND extract(epoch FROM received)-(payload->>'observed')::bigint BETWEEN -5 AND 20
+   ), pairs AS (
+     SELECT a.slot,a.waits,b.waits AS prior FROM samples a JOIN samples b ON a.slot=b.slot+15
+     WHERE a.p->>'epoch'=b.p->>'epoch' AND a.p->>'restart'=b.p->>'restart'
+       AND a.p->>'reset' IS NOT DISTINCT FROM b.p->>'reset'
+       AND (a.p->>'tick')::numeric-(b.p->>'tick')::numeric BETWEEN 10 AND 20
+   )
+   SELECT count(*)=2 AND bool_and(waits>0 AND prior>0),
+          bool_or(slot=s.fresh_slot AND waits=0 AND prior=0)
+   INTO blocked,clear_pair FROM pairs;
+   paused := coalesce(s.muted_until>ts,false);
+   IF blocked THEN
+     INSERT INTO tenancy.incident(source,revision,rule,version,evidence)
+       VALUES(s.source,s.revision,'contention',s.policy_version,jsonb_build_object(
+         'reason','Lock waiters in three consecutive database-wide samples',
+         'first_slot',s.fresh_slot-30)) ON CONFLICT DO NOTHING;
+     IF NOT paused THEN
+       INSERT INTO tenancy.notice(incident,transition)
+         SELECT id,'opened' FROM tenancy.incident WHERE source=s.source AND revision=s.revision
+           AND rule='contention' AND closed IS NULL ON CONFLICT DO NOTHING;
+     END IF;
+   ELSIF clear_pair THEN
+     UPDATE tenancy.incident SET closed=ts,outcome='recovered'
+       WHERE source=s.source AND revision=s.revision AND rule='contention' AND closed IS NULL
+       RETURNING id INTO ticket;
+     IF FOUND AND NOT paused AND EXISTS(
+       SELECT FROM tenancy.notice WHERE incident=ticket AND transition='opened') THEN
+       INSERT INTO tenancy.notice(incident,transition) VALUES(ticket,'recovered') ON CONFLICT DO NOTHING;
+     END IF;
+   END IF;
+ END LOOP;
+END $$;
+GRANT EXECUTE ON FUNCTION tenancy.evaluate() TO workspace;
 REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA tenancy FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION tenancy.redeem(text,text,text),tenancy.owner_org(text),tenancy.team(text),
  tenancy.team_action(text,text,text),tenancy.manage(text,text,text,uuid,uuid,text),

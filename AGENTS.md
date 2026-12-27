@@ -1,5 +1,7 @@
 # Working on DIP
 
+[M28](docs/M28_REPLAY.md) covers private incident replay in isolated labs. Keep the personal bootstrap limited to empty stores.
+
 M27 covers [private session and lock analysis](docs/M27_SESSIONS.md) in isolated synthetic tests. Keep the default observer restricted and all hosted changes on hold.
 
 M26 covers [private PostgreSQL health](docs/M26_HEALTH.md) in isolated synthetic tests. Continue to require approval for hosted changes.

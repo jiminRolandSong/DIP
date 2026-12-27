@@ -283,3 +283,7 @@ See [ADR 0022](adr/0022-hosted-agent-workload.md).
 ## M27 · Session evidence
 
 [ADR 0031](adr/0031-session-evidence.md) keeps lock lookups inside the PostgreSQL adapter. The Agent passes bounded numeric evidence through v2. The workspace ranks direct blocking relationships within a single sample.
+
+## M28 · Incident replay
+
+[ADR 0032](adr/0032-private-replay.md) reuses the incident journal, per-transition uniqueness and bounded series. The optional personal evaluator checks three recent slots per eligible stream.

@@ -18,6 +18,7 @@ RULES = {
     "signal": "Agent signal lost",
     "observation": "Database observation failed",
     "delivery": "Delivery delayed",
+    "contention": "Sustained lock waits",
 }
 
 
@@ -106,9 +107,14 @@ def inbox(data: dict) -> str:
           <input type="hidden" name="incident" value="{event["id"]}">
           <button name="action" value="ack">Acknowledge</button></form>"""
         )
+        polls = (
+            f" · {event['evidence']['failures']} failed polls"
+            if "failures" in event["evidence"]
+            else ""
+        )
         cards.append(f"""<article class="installation"><span class="signal">{RULES[event["rule"]]}</span>
           <h3>{escape(event["label"])}</h3>
-          <p>{escape(event["evidence"]["reason"])} · {event["evidence"]["failures"]} failed polls</p>
+          <p>{escape(event["evidence"]["reason"])}{polls}</p>
           <p>Opened {event["opened"][:19].replace("T", " ")} UTC</p>{action}</article>""")
     items = "".join(
         f"""<li><b>{escape(n["label"])} · {n["transition"]}</b><br>

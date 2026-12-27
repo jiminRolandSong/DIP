@@ -95,6 +95,7 @@ async def dashboard(
     return page(f"""<div class="row">@{escape(user.handle)} · {"Owner" if owner else "Viewer"}
     <form method="post" action="/logout"><button class="secondary">Sign out</button></form></div>
     <h1>{name}</h1>
+    <div class="row"><a href="/incidents">Notification center · Incident replay</a><small>{sum(not i["closed"] and not i["acknowledged"] for i in alerts["incidents"])} awaiting attention</small></div>
     {inbox(alerts) if owner else ""}
     <div class="row"><h2>Databases · {len(items)}</h2><a href="/">Refresh</a></div>
     {cards or "<p>Waiting for the first database.</p>"}{setup}""")

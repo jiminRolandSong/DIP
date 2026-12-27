@@ -21,17 +21,17 @@ def duration(value):
     return f"{value // 86400}d {value // 3600 % 24:02}:{value // 60 % 60:02}:{value % 60:02}"
 
 
-def chart(data, key, title, unit=""):
+def chart(data, key, title, unit="", *, slots=240):
     points = [(r["slot"], r[key]) for r in data["items"] if r[key] is not None]
     if not points:
         return ""
     peak = 100 if key == "cache_hit_pct" else max(v for _, v in points)
     bars = []
     for slot, value in points:
-        x = (slot - data["start"]) // 15 * 3
+        x = (slot - data["start"]) // 15 * (720 / slots)
         height = round(76 * value / (peak or 1), 2)
         bars.append(
-            f'<rect x="{x}" y="{80 - height}" width="2.5" height="{height + 1}"><title>{stamp(slot)} UTC · {number(value, unit)}</title></rect>'
+            f'<rect x="{x}" y="{80 - height}" width="{720 / slots - 0.5}" height="{height + 1}"><title>{stamp(slot)} UTC · {number(value, unit)}</title></rect>'
         )
     return f"""<article><div class="row"><strong>{title}</strong><small>Scale 0 – {number(peak, unit)}</small></div>
         <svg class="plot" role="img" aria-label="{title}" viewBox="0 0 720 84">{"".join(bars)}</svg>

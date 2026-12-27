@@ -1,5 +1,9 @@
 # Execution plan
 
+## M28 · Incident replay and notifications
+
+Implement [M28.1 through M28.8](docs/M28_REPLAY.md) in the existing private workspace and test with isolated synthetic data.
+
 ## M27 · Sessions and locks
 
 Cover active and idle sessions, long statements, long transactions, lock waits, blocker graphs, timing evidence, compact history and private UI. Verify security, scope, storage and probe cost in [isolated tests](docs/M27_SESSIONS.md).

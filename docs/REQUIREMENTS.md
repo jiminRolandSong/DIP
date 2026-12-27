@@ -97,3 +97,7 @@ The [M26 readings](M26_HEALTH.md) distinguish missing, stale, failed and idle sa
 ## M27 · Session evidence
 
 Report visible client states, statements and transactions lasting at least 60 seconds, sampled lock wait times and direct blockers. Preserve restricted, incomplete, missing and stale states. See [M27](M27_SESSIONS.md).
+
+## M28 · Incident replay
+
+[Replay](M28_REPLAY.md) must separate incident transitions from delivery, expose missing evidence, suppress unsupported comparisons and require sustained database-wide lock waits for alerts.
