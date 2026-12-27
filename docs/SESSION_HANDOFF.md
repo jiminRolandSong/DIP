@@ -1,5 +1,7 @@
 # Session handoff
 
+PR #58 merged at 1d659b5. [M27](M27_SESSIONS.md) adds optional private session evidence. Review the limits and upgrade order before a separately approved rollout. Preserve the bounded trial and all existing provider resources.
+
 PR #57 merged at 5b4070f. [M26 health](M26_HEALTH.md) uses the M25.5 private path. Check actual trial completion, isolation, costs and reader compatibility before any rollout. The public demo remains separate.
 
 PR #56 merged at 918cbe1. [M25.5](M25_5_CLOUD.md) prepares a PC shop and remote workspace. Verify the trial finish, isolation plan and total budget before requesting approval for live changes. No personal endpoint has been deployed.

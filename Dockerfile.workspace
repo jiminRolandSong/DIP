@@ -4,7 +4,7 @@ ENV PATH="/app/.venv/bin:$PATH" PYTHONDONTWRITEBYTECODE=1
 RUN pip install --no-cache-dir uv==0.13.9
 COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev --no-cache
-COPY --chmod=0555 dip/__init__.py dip/config.py dip/origin.py dip/analysis.py dip/performance.py dip/schedule.py dip/telemetry.py dip/gateway.py dip/cloud_workspace.py dip/counters.py dip/alerts.py dip/portal.py dip/ingest.py dip/enrollment.py dip/personal.py dip/repository.py dip/evaluations.py dip/collector.py dip/history.py dip/copilot.py dip/query_advisor.py dip/query_view.py dip/tenants.py dip/database_health.py dip/health_view.py dip/personal.css dip/accounts.html dip/
+COPY --chmod=0555 dip/__init__.py dip/config.py dip/origin.py dip/analysis.py dip/performance.py dip/schedule.py dip/telemetry.py dip/gateway.py dip/cloud_workspace.py dip/counters.py dip/alerts.py dip/portal.py dip/ingest.py dip/enrollment.py dip/personal.py dip/repository.py dip/evaluations.py dip/collector.py dip/history.py dip/copilot.py dip/query_advisor.py dip/query_view.py dip/tenants.py dip/database_health.py dip/health_view.py dip/sessions.py dip/personal.css dip/accounts.html dip/
 COPY --chmod=0555 dip/adapters/__init__.py dip/adapters/base.py dip/adapters/accounts.py dip/adapters/personal.py dip/adapters/
 USER 10001:10001
 RUN python -c "import dip.cloud_workspace, dip.tenants"

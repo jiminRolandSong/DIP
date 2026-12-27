@@ -117,3 +117,7 @@ Require an isolated PC-to-private-workspace rehearsal before a separately approv
 ## M26 · Database health
 
 Accept read-only database health when both owner and viewer can inspect sparse size readings and interval metrics without crossing discontinuities. See [M26](M26_HEALTH.md).
+
+## M27 · Session evidence
+
+Validate [session and lock evidence](M27_SESSIONS.md) using synthetic contention without adding runtime privileges. Live verification remains subject to the existing deployment gates.

@@ -473,3 +473,15 @@ def test_private_health_never_reaches_public_feed(edge):
     )
     upstream.assert_not_called()
     assert client.get("/live.json").json()["points"] == []
+
+
+def test_private_sessions_refused(edge):
+    client, headers, upstream = edge
+    event = counters(START, 1, sessions="restricted")
+    assert (
+        client.post(
+            SAMPLES, headers=headers, content=event.model_dump_json()
+        ).status_code
+        == 422
+    )
+    upstream.assert_not_called()

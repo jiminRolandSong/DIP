@@ -56,6 +56,7 @@ PY
 probe 200 restricted
 target_sql "GRANT pg_read_all_stats TO observer"
 probe 200 available
+docker compose run --rm --no-deps -e DIP_SESSION_FULL=1 tests pytest -q tests/test_lab.py::test_session_visibility
 python3 lab/history.py "$address" full
 docker compose exec -T store psql -XAt -U postgres -d telemetry -v ON_ERROR_STOP=1 -c \
   "SELECT EXISTS (SELECT FROM group_point)" | grep -qx t

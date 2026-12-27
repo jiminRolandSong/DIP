@@ -9,6 +9,7 @@ import ssl
 import subprocess
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from pathlib import Path
 from threading import Thread
@@ -21,6 +22,7 @@ import uvicorn
 from deploy.supabase import migrate
 from dip import receiver
 from dip.adapters.personal import HostedAccounts
+from dip.adapters.postgres import Postgres
 from dip.counters import PATH
 from dip.telemetry import SAMPLES
 from dip.tenants import workspace_app
@@ -102,6 +104,72 @@ def serve(app, port, cert, key):
         thread.join(10)
 
 
+@contextmanager
+def contention():
+    """Two synthetic clients share the observer identity solely in this lab."""
+    probe = Postgres(
+        sa.URL.create(
+            "postgresql+psycopg",
+            username="observer",
+            password=(shop / "password").read_text(),
+            host="localhost",
+            port=55433,
+            database="shop",
+            query={
+                "sslmode": "verify-full",
+                "sslrootcert": str(shop / "shop/server.crt"),
+            },
+        )
+    )
+    caps = probe.probe()
+    probe.sessions_enabled = True
+    assert probe.collect(time.monotonic() + 5, caps).sessions == "restricted"
+    with (
+        probe.connect() as holder,
+        probe.connect() as waiter,
+        ThreadPoolExecutor(1) as pool,
+    ):
+        holder.execute("SELECT pg_advisory_xact_lock(27001)")
+        waiter.execute("SET LOCAL statement_timeout='25s'")
+        future = pool.submit(
+            waiter.execute, "SELECT pg_advisory_xact_lock(27001) /* hidden_marker */"
+        )
+        try:
+            for _ in range(40):
+                sample = probe.collect(time.monotonic() + 5, caps)
+                if getattr(sample.sessions, "links", ()):
+                    break
+                time.sleep(0.05)
+            else:
+                raise AssertionError("Expected a visible lock pair")
+            assert sample.sessions.visibility == "visible"
+            assert sample.sessions.idle_tx == 1 and sample.sessions.running == 1
+            assert sample.sessions.links[0].idle_transaction
+            assert sample.sessions.links[0].wait_ms is not None
+            assert "hidden_marker" not in sample.sessions.model_dump_json()
+            with probe.connect() as conn:
+                durations = []
+                for _ in range(20):
+                    start = time.monotonic()
+                    result = probe._sessions(
+                        conn,
+                        int(caps.source_id.split(":")[-1]),
+                        start + 2,
+                        caps.activity,
+                    )
+                    durations.append((time.monotonic() - start) * 1000)
+                    assert result.links and not result.partial
+                print(
+                    f"Session probe (20 warm-connection samples) p95 {sorted(durations)[18]:.2f} ms, max {max(durations):.2f} ms"
+                )
+            yield
+        finally:
+            holder.rollback()
+            future.result(timeout=5)
+            waiter.rollback()
+    assert probe.collect(time.monotonic() + 5, caps).sessions == "restricted"
+
+
 def check(code):
     context = ssl.create_default_context(cafile=root / "server.crt")
     with httpx2.Client(
@@ -147,9 +215,13 @@ def check(code):
         )
         assert "Waiting for agent" in client.get("/").text
         subprocess.run(["./dip-shop", "order"], check=True)
-        subprocess.run(
-            ["./dip-shop", "connect", origin], input=token + "\n", text=True, check=True
-        )
+        with contention():
+            subprocess.run(
+                ["./dip-shop", "connect", origin],
+                input=token + "\n",
+                text=True,
+                check=True,
+            )
         page = client.get("/").text
         assert "Recent" in page and token not in page
         source = re.search(r'name="installation" value="([a-f0-9-]{36})"', page)[1]
@@ -158,6 +230,11 @@ def check(code):
             len(client.get(f"/api/v2/installations/{source}/metrics").json()["items"])
             == 1
         )
+        session_path = f"/api/v2/installations/{source}/sessions"
+        item = client.get(session_path).json()["items"][-1]
+        assert item["quality"] == "visible" and item["max_direct_waiters"] == 1
+        assert item["links"][0]["idle_transaction"]
+        assert "Sessions &amp; locks" in page
         health_path = f"/api/v2/installations/{source}/health"
         first = client.get(health_path).json()["items"][-1]
         assert first["connections"] >= 1 and first["max_connections"] > 0
@@ -186,6 +263,7 @@ def check(code):
                 == 403
             )
             assert viewer.get(f"/history/{source}").status_code == 200
+            assert "Idle in transaction" in viewer.get(f"/sessions/{source}").text
             assert "PostgreSQL health" in viewer.get(f"/health/{source}").text
             assert (
                 client.post(
@@ -195,6 +273,7 @@ def check(code):
             )
             assert viewer.get(f"/history/{source}").status_code == 401
             assert viewer.get(health_path).status_code == 401
+            assert viewer.get(session_path).status_code == 401
         assert (
             client.post(
                 "/installations",
@@ -271,11 +350,19 @@ def main():
         ):
             check(code)
         with sa.create_engine(url("migrator")).begin() as conn:
+            overhead = conn.exec_driver_sql("""
+                SELECT pg_column_size(payload || '{}'::jsonb)-pg_column_size(payload-'sessions'),
+                    pg_column_size((payload-'sessions')||'{"sessions":"restricted"}'::jsonb)-pg_column_size(payload-'sessions')
+                FROM tenancy.observation
+            """).one()
+            print(
+                f"Session JSONB bytes one edge={overhead[0]} restricted={overhead[1]}"
+            )
             legacy, regular, full = conn.exec_driver_sql("""
                 SELECT pg_column_size(payload - 'health'),
                     pg_column_size(payload #- '{health,size_bytes}'),
                     pg_column_size(payload || '{}'::jsonb)
-                FROM tenancy.observation
+                FROM (SELECT payload-'sessions' AS payload FROM tenancy.observation) base
             """).one()
             assert legacy < regular < full
             print(f"JSONB bytes legacy={legacy} health={regular} with_size={full}")

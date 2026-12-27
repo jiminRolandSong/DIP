@@ -1,5 +1,7 @@
 # DIP project context
 
+[M27](M27_SESSIONS.md) projects PostgreSQL session aggregates and sample-local lock relationships from private history. Default observer permissions remain unchanged.
+
 [M26](M26_HEALTH.md) adds private PostgreSQL health without a managed schema change. Provider deployment remains on hold.
 
 [M25.5](M25_5_CLOUD.md) separates PC collection from workspace hosting in a local TLS rehearsal. The public demo remains independent.

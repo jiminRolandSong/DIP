@@ -29,3 +29,10 @@ th,td {text-align:left;padding:8px;border-bottom:1px solid #d9e2e9}
 .health dd {margin:6px 0 0;font-size:1.15rem;font-weight:650;font-variant-numeric:tabular-nums}
 svg.plot {display:block;float:none;margin:12px 0;padding:0;width:100%;background:#f1f7f7;fill:#087465;border-radius:0}
 .plot rect:hover {fill:#142f49}
+.locks {padding:0;list-style:none}
+.locks li {display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center}
+.locks span {padding:10px;background:#eaf2f6;border-radius:8px}
+.locks span:last-child {background:#fff1dd}
+.locks small {display:block}
+.plot .wait {fill:#b2352c}
+.plot .long {fill:#ae6500}

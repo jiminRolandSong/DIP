@@ -86,7 +86,70 @@ class DatabaseHealth(BaseModel):
         return self
 
 
+LONG_SECONDS = 60
+SessionFailure = Literal[
+    "denied", "timeout", "restricted", "unsupported", "unavailable"
+]
+Ordinal = Annotated[int, Field(ge=1, le=2**31 - 1)]
+
+
+class BlockingLink(BaseModel):
+    """Ordinals are local to one sample. A missing wait start is unknown."""
+
+    model_config = ConfigDict(strict=True, extra="forbid", frozen=True)
+    blocker: Ordinal
+    waiter: Ordinal
+    wait_ms: Count | None
+    idle_transaction: bool
+    transaction_s: Count | None
+
+
+class Sessions(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid", frozen=True)
+    visibility: Literal["database", "visible"]
+    running: Count
+    idle: Count
+    idle_tx: Count
+    other: Count
+    long_queries: Count
+    long_transactions: Count
+    oldest_query_s: Count | None
+    oldest_transaction_s: Count | None
+    lock_waiters: Count
+    links: Annotated[tuple[BlockingLink, ...], Field(max_length=16)] = Field(
+        default=(), exclude_if=lambda v: not v
+    )
+    partial: bool = Field(default=False, exclude_if=lambda v: not v)
+
+    @model_validator(mode="after")
+    def consistent(self):
+        total = self.running + self.idle + self.idle_tx + self.other
+        if (
+            self.long_queries > self.running
+            or self.long_transactions > total
+            or self.lock_waiters > total
+            or bool(self.long_queries) != ((self.oldest_query_s or 0) >= LONG_SECONDS)
+            or bool(self.long_transactions)
+            != ((self.oldest_transaction_s or 0) >= LONG_SECONDS)
+            or (not self.running and self.oldest_query_s is not None)
+        ):
+            raise ValueError("inconsistent session counts")
+        pairs = {(edge.blocker, edge.waiter) for edge in self.links}
+        waiters = {edge.waiter for edge in self.links}
+        if (
+            len(pairs) != len(self.links)
+            or any(a == b or max(a, b) > total for a, b in pairs)
+            or len(waiters) > min(8, self.lock_waiters)
+            or (not self.partial and len(waiters) != self.lock_waiters)
+        ):
+            raise ValueError("inconsistent lock graph")
+        return self
+
+
 class Sample(Event):
+    sessions: Sessions | SessionFailure | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
     health: DatabaseHealth | None = Field(default=None, exclude_if=lambda v: v is None)
     queries: Queries | None = Field(default=None, exclude_if=lambda v: v is None)
     wait_events: WaitEvents | None = Field(default=None, exclude_if=lambda v: v is None)
@@ -104,6 +167,16 @@ class Sample(Event):
 
     @model_validator(mode="after")
     def consistent(self):
+        if self.sessions is not None and (
+            self.engine != "postgresql" or self.status != "available"
+        ):
+            raise ValueError("unexpected session data")
+        if (
+            isinstance(self.sessions, Sessions)
+            and self.sessions.visibility == "database"
+            and self.scope != "database"
+        ):
+            raise ValueError("invalid session scope")
         if self.health and (self.engine != "postgresql" or self.status != "available"):
             raise ValueError("unexpected PostgreSQL counters")
         if q := self.queries:

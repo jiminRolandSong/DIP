@@ -14,6 +14,8 @@ You can investigate a spike without collecting SQL text.
 
 [M26 database health](docs/M26_HEALTH.md) adds PostgreSQL connection, transaction, cache, size, deadlock and temporary file history to the private workspace.
 
+[M27 sessions and locks](docs/M27_SESSIONS.md) shows visible PostgreSQL activity, long transactions and sampled blocking relationships in the private workspace.
+
 ## Watch it live
 
 The [live view](https://dip-ingress.dip-staging-741e6515.workers.dev/) follows one private PostgreSQL 18

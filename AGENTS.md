@@ -1,5 +1,7 @@
 # Working on DIP
 
+M27 covers [private session and lock analysis](docs/M27_SESSIONS.md) in isolated synthetic tests. Keep the default observer restricted and all hosted changes on hold.
+
 M26 covers [private PostgreSQL health](docs/M26_HEALTH.md) in isolated synthetic tests. Continue to require approval for hosted changes.
 
 M25.5 authorizes code and isolated synthetic checks for the [private workspace](docs/M25_5_CLOUD.md). Live routing, provisioning, migrations and deployment still require approval.

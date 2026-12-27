@@ -4,7 +4,7 @@ from time import monotonic
 import psycopg
 from sqlalchemy import URL
 
-from dip.telemetry import DatabaseHealth
+from dip.telemetry import LONG_SECONDS, BlockingLink, DatabaseHealth, Sessions
 
 from .base import Capabilities, Group, ProbeError, Snapshot, Status
 
@@ -35,6 +35,7 @@ class Postgres:
     def __init__(self, url: URL):
         self.url = url
         self.health_enabled = False
+        self.sessions_enabled = False
         self._next_size = 0.0
 
     def connect(self) -> psycopg.Connection:
@@ -162,6 +163,119 @@ class Postgres:
             **size,
         )
 
+    def _sessions(
+        self, conn: psycopg.Connection, oid: int, deadline: float, activity: Status
+    ) -> Sessions | str:
+        """Only the target sees PIDs. Query lock manager details on demand."""
+        if activity not in ("available", "restricted"):
+            return activity
+        stop = min(deadline, monotonic() + 0.5)
+        try:
+            with conn.transaction():
+                self._budget(conn, stop)
+                row = conn.execute(
+                    """
+                    WITH clients AS (
+                      SELECT state, wait_event_type,
+                        floor(extract(epoch FROM statement_timestamp()-query_start))::bigint AS query_s,
+                        floor(extract(epoch FROM statement_timestamp()-xact_start))::bigint AS tx_s
+                      FROM pg_catalog.pg_stat_activity
+                      WHERE datid=%s AND pid<>pg_backend_pid() AND backend_type='client backend'
+                        AND state IS NOT NULL AND state<>'disabled'
+                    )
+                    SELECT count(*),count(*) FILTER (WHERE state='active'),
+                      count(*) FILTER (WHERE state='idle'),
+                      count(*) FILTER (WHERE state IN ('idle in transaction','idle in transaction (aborted)')),
+                      count(*) FILTER (WHERE state='active' AND query_s>=%s),
+                      count(*) FILTER (WHERE tx_s>=%s),
+                      max(query_s) FILTER (WHERE state='active' AND query_s>=0),
+                      max(tx_s) FILTER (WHERE tx_s>=0),
+                      count(*) FILTER (WHERE wait_event_type='Lock'),
+                      pg_has_role('pg_read_all_stats','USAGE')
+                    FROM clients
+                """,
+                    (oid, LONG_SECONDS, LONG_SECONDS),
+                ).fetchone()
+        except psycopg.Error as error:
+            return reason(error)
+        except ProbeError:
+            return "timeout"
+        total, running, idle, idle_tx, long_q, long_tx, q_age, tx_age, waiting, full = (
+            row
+        )
+        if full and activity != "available":
+            # Do not broaden visibility after a role change during this poll.
+            return "restricted"
+        if not full and not total:
+            return "restricted"
+        links = []
+        partial = False
+        if waiting:
+            try:
+                with conn.transaction():
+                    self._budget(conn, stop)
+                    # Ordinals cannot be correlated across polls. Keep only same-DB
+                    # visible clients and at most eight lock manager lookups.
+                    edges = conn.execute(
+                        """
+                        WITH clients AS MATERIALIZED (
+                          SELECT pid,row_number() OVER () AS n,state,xact_start,wait_event_type
+                          FROM pg_catalog.pg_stat_activity
+                          WHERE datid=%s AND pid<>pg_backend_pid() AND backend_type='client backend'
+                            AND state IS NOT NULL AND state<>'disabled'
+                        ), waiting AS MATERIALIZED (
+                          SELECT pid,n FROM clients WHERE wait_event_type='Lock' ORDER BY n LIMIT 8
+                        ), pairs AS MATERIALIZED (
+                          SELECT DISTINCT w.n,w.pid,b.pid AS blocker
+                          FROM waiting w LEFT JOIN LATERAL unnest(pg_catalog.pg_blocking_pids(w.pid)) b(pid) ON true
+                          ORDER BY w.n,b.pid LIMIT 17
+                        ), waits AS (
+                          SELECT pid,min(waitstart) AS since FROM pg_catalog.pg_locks
+                          WHERE NOT granted AND pid IN (SELECT pid FROM waiting) GROUP BY pid
+                        )
+                        SELECT b.n,p.n,
+                          floor(extract(epoch FROM clock_timestamp()-l.since)*1000)::bigint,
+                          b.state IN ('idle in transaction','idle in transaction (aborted)'),
+                          floor(extract(epoch FROM clock_timestamp()-b.xact_start))::bigint
+                        FROM pairs p LEFT JOIN clients b ON b.pid=p.blocker
+                        LEFT JOIN waits l ON p.pid=l.pid ORDER BY p.n,b.n
+                    """,
+                        (oid,),
+                    ).fetchall()
+                partial = len(edges) > 16
+                for blocker, waiter, ms, idle_blocker, age in edges[:16]:
+                    if not blocker or blocker == waiter or max(blocker, waiter) > total:
+                        partial = True
+                        continue
+                    links.append(
+                        BlockingLink(
+                            blocker=blocker,
+                            waiter=waiter,
+                            wait_ms=ms if ms is not None and ms >= 0 else None,
+                            idle_transaction=idle_blocker,
+                            transaction_s=age if age is not None and age >= 0 else None,
+                        )
+                    )
+                if len({link.waiter for link in links}) > waiting:
+                    links = []
+                partial |= len({link.waiter for link in links}) != waiting
+            except (psycopg.Error, ProbeError):
+                partial = True
+        return Sessions(
+            visibility="database" if full else "visible",
+            running=running,
+            idle=idle,
+            idle_tx=idle_tx,
+            other=total - running - idle - idle_tx,
+            long_queries=long_q,
+            long_transactions=long_tx,
+            oldest_query_s=q_age,
+            oldest_transaction_s=tx_age,
+            lock_waiters=waiting,
+            links=tuple(links),
+            partial=partial,
+        )
+
     def collect(self, deadline: float, capabilities: Capabilities) -> Snapshot:
         try:
             with self.connect() as conn:
@@ -224,6 +338,13 @@ class Postgres:
                 )
                 if self.health_enabled:
                     point = replace(point, health=self._health(conn, oid, deadline))
+                if self.sessions_enabled:
+                    point = replace(
+                        point,
+                        sessions=self._sessions(
+                            conn, oid, deadline, capabilities.activity
+                        ),
+                    )
                 if capabilities.statements != "available":
                     return point
                 try:

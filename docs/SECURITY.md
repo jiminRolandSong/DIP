@@ -293,3 +293,7 @@ For [local onboarding](adr/0028-personal-workspace.md), protect terminal output,
 ## M26 · Database health
 
 [ADR 0030](adr/0030-database-health.md) requires opt-in private health collection, no additional observer grants, no free-form data and rejection at the public gateway.
+
+## M27 · Session evidence
+
+[ADR 0031](adr/0031-session-evidence.md) prohibits raw session identifiers and free text in session observations. No new runtime grant, session cancellation or public demo access is authorized.

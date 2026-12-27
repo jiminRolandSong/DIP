@@ -1,5 +1,9 @@
 # Execution plan
 
+## M27 · Sessions and locks
+
+Cover active and idle sessions, long statements, long transactions, lock waits, blocker graphs, timing evidence, compact history and private UI. Verify security, scope, storage and probe cost in [isolated tests](docs/M27_SESSIONS.md).
+
 ## M26 · PostgreSQL health and history
 
 Cover probe status, uptime, connections, TPS, buffer hits, size changes, deadlocks and temporary files. Verify bounded history, privacy and storage impact using the [M26 plan](docs/M26_HEALTH.md).
