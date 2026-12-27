@@ -143,7 +143,7 @@ case ${1:-} in
   ./dip-agent install "$agent" --host localhost --port 55433 --database shop --endpoint "$endpoint" \
     --target-ca "$root/shop/server.crt" --cloud-ca "$ca" --password-file "$root/password" --token-file "$file"
   ./dip-agent doctor "$agent" --receiver-tls
-  ./dip-agent run "$agent" --once
+  ./dip-agent run "$agent" --health --once
   ;;
  run)
   # The one-shot connection or a previous run may already own this UTC slot.
@@ -151,7 +151,7 @@ case ${1:-} in
     echo 'Waiting for the next 15-second sample window.'
     .venv/bin/python -c 'import time; time.sleep(16 - time.time() % 15)'
   fi
-  exec ./dip-agent run "$agent"
+  exec ./dip-agent run "$agent" --health
   ;;
  status) exec ./dip-agent status "$agent" ;;
  order) shop -c 'SET ROLE shopper; SELECT place_order()' ;;

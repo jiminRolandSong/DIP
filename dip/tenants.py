@@ -21,7 +21,7 @@ from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from starlette.middleware.base import RequestResponseEndpoint
 
-from dip import alerts, ingest, performance, personal
+from dip import alerts, database_health, health_view, ingest, performance, personal
 from dip.adapters.accounts import Accounts, Identity
 from dip.adapters.personal import HostedAccounts, PersonalAccounts
 from dip.config import database
@@ -386,6 +386,25 @@ def workspace_app(
         topic: Topic = "investigate",
     ) -> HTMLResponse:
         return page(dashboard(source, report(request, source, end, topic), topic))
+
+    @app.get("/api/v2/installations/{source}/health")
+    def health_report(request: Request, source: UUID, end: int | None = None) -> dict:
+        now = int(time.time())
+        if end is not None and not now - 604800 <= end <= now:
+            raise HTTPException(400, "Invalid end")
+        slot = (now if end is None else end) // 15 * 15
+        rows = request.app.state.accounts.series(
+            request.state.digest, source, slot - database_health.WINDOW, slot + 1
+        )
+        if rows is None:
+            raise HTTPException(404, "Installation unavailable")
+        if any(row["payload"]["engine"] != "postgresql" for row in rows):
+            raise HTTPException(422, "PostgreSQL only")
+        return database_health.analyze(rows, slot, live=end is None, now=now)
+
+    @app.get("/health/{source}")
+    def health(request: Request, source: UUID, end: int | None = None) -> HTMLResponse:
+        return page(health_view.render(source, health_report(request, source, end)))
 
     @app.get("/history/{source}")
     def samples(request: Request, source: UUID) -> HTMLResponse:

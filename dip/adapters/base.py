@@ -1,8 +1,11 @@
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Literal, Protocol
+from typing import TYPE_CHECKING, Literal, Protocol
 
 from pydantic import BaseModel, ConfigDict
+
+if TYPE_CHECKING:
+    from dip.telemetry import DatabaseHealth
 
 Status = Literal[
     "available",
@@ -57,6 +60,7 @@ class Snapshot:
     statement_reset: datetime | None = None
     truncated: bool = False
     wait_events: tuple[int, int, int] | None = None  # IO, LWLock, other non-lock
+    health: "DatabaseHealth | None" = None
 
 
 class Adapter(Protocol):

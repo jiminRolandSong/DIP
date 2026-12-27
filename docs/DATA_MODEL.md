@@ -105,3 +105,7 @@ return 401. Excess requests return 429 and retain queued samples.
 ## M23.2 · [Optional managed store](M23_SUPABASE_KO.md)
 
 Tenant t007 adds tenancy.prune(integer) for 3–7 days of raw retention by observation.received and counter_sample.slot. Each call deletes at most 1,000 expired rows per table. Operator revision 0004 is unchanged.
+
+## M26 · Database health
+
+The optional v2 health object contains connections, max_connections, hits, reads, deadlocks, temp_files and temp_bytes. Sparse size_bytes and size_error are mutually exclusive. See [M26](M26_HEALTH.md) for units and timing.

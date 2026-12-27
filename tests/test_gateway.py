@@ -448,3 +448,28 @@ def test_outage_counts_samples_that_arrive_late():
         feed.record(counters(START + 15 * i, i))
     assert feed.snapshot(START + 125)["outages"] == [[95, 5, 4, 5]]
     assert feed.snapshot(START + 125)["since"] == 125
+
+
+def test_private_health_never_reaches_public_feed(edge):
+    client, headers, upstream = edge
+    point = counters(
+        START,
+        1,
+        health={
+            "connections": 2,
+            "max_connections": 100,
+            "hits": 0,
+            "reads": 0,
+            "deadlocks": 0,
+            "temp_files": 0,
+            "temp_bytes": 0,
+        },
+    )
+    assert (
+        client.post(
+            SAMPLES, headers=headers, content=point.model_dump_json()
+        ).status_code
+        == 422
+    )
+    upstream.assert_not_called()
+    assert client.get("/live.json").json()["points"] == []

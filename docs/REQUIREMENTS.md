@@ -89,3 +89,7 @@ M25 requires invitation-only local signup, a single owner, read-only viewers, im
 ## M25.5 · Private workspace
 
 An owner can connect a synthetic shop without installing the workspace on the PC. The viewer can read history until disabled. Revoked tokens must fail at the private receiver.
+
+## M26 · Database health
+
+The [M26 readings](M26_HEALTH.md) distinguish missing, stale, failed and idle samples. Database connections and the server connection setting have different scopes.

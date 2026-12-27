@@ -1,5 +1,7 @@
 # Session handoff
 
+PR #57 merged at 5b4070f. [M26 health](M26_HEALTH.md) uses the M25.5 private path. Check actual trial completion, isolation, costs and reader compatibility before any rollout. The public demo remains separate.
+
 PR #56 merged at 918cbe1. [M25.5](M25_5_CLOUD.md) prepares a PC shop and remote workspace. Verify the trial finish, isolation plan and total budget before requesting approval for live changes. No personal endpoint has been deployed.
 
 PR #55 merged at d50e12b. M25 adds [local onboarding](M25_WORKSPACE.md). Next, verify the owner and viewer flow on the operator PC. Keep the separate bounded week unchanged.

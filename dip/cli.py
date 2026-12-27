@@ -95,6 +95,11 @@ def parse_args(argv=None):
                 action="store_true",
                 help="Send one heartbeat and sample, then exit",
             )
+            action.add_argument(
+                "--health",
+                action="store_true",
+                help="Include database health counters for an upgraded private workspace",
+            )
             action.add_argument("--disk-log", action="store_true")
     action = sub.add_parser("install")
     action.add_argument("directory", type=Path)
@@ -182,6 +187,7 @@ def main(argv=None):
                         return 2
                 print(json.dumps(report))
                 return 0
+            adapter.health_enabled = args.health
             with installation(data, config):
                 adapter.probe()
                 return run_v2(

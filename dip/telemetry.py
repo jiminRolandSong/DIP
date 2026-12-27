@@ -63,7 +63,31 @@ class Queries(BaseModel):
     groups: Annotated[tuple[QueryPoint, ...], Field(max_length=100)]
 
 
+class DatabaseHealth(BaseModel):
+    """PostgreSQL database totals and the server-wide connection setting."""
+
+    model_config = ConfigDict(strict=True, extra="forbid", frozen=True)
+    connections: Count
+    max_connections: Annotated[int, Field(ge=1, le=2**31 - 1)]
+    hits: Count
+    reads: Count
+    deadlocks: Count
+    temp_files: Count
+    temp_bytes: Count
+    size_bytes: Count | None = Field(default=None, exclude_if=lambda v: v is None)
+    size_error: Literal["denied", "timeout", "unavailable", "unsupported"] | None = (
+        Field(default=None, exclude_if=lambda v: v is None)
+    )
+
+    @model_validator(mode="after")
+    def size_result(self):
+        if self.size_bytes is not None and self.size_error:
+            raise ValueError("conflicting size result")
+        return self
+
+
 class Sample(Event):
+    health: DatabaseHealth | None = Field(default=None, exclude_if=lambda v: v is None)
     queries: Queries | None = Field(default=None, exclude_if=lambda v: v is None)
     wait_events: WaitEvents | None = Field(default=None, exclude_if=lambda v: v is None)
     status: Result
@@ -80,6 +104,8 @@ class Sample(Event):
 
     @model_validator(mode="after")
     def consistent(self):
+        if self.health and (self.engine != "postgresql" or self.status != "available"):
+            raise ValueError("unexpected PostgreSQL counters")
         if q := self.queries:
             if (
                 self.status != "available"

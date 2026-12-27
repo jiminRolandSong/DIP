@@ -289,3 +289,7 @@ For [local onboarding](adr/0028-personal-workspace.md), protect terminal output,
 ## M25.5 · Private workspace
 
 [ADR 0029](adr/0029-private-workspace.md) requires a dedicated TLS origin and receiver, an empty store, verified role separation and no public demo forwarding. The deployment hold remains in force.
+
+## M26 · Database health
+
+[ADR 0030](adr/0030-database-health.md) requires opt-in private health collection, no additional observer grants, no free-form data and rejection at the public gateway.
