@@ -285,3 +285,7 @@ Use a dedicated signing identity. Never distribute the private signing key
 to the agent, store it in Git or use the Railway access key for signing.
 
 For [local onboarding](adr/0028-personal-workspace.md), protect terminal output, the private home directory and Docker access. Compare the TLS fingerprint before entering a code. Only the agent uses the shop observer credential.
+
+## M25.5 · Private workspace
+
+[ADR 0029](adr/0029-private-workspace.md) requires a dedicated TLS origin and receiver, an empty store, verified role separation and no public demo forwarding. The deployment hold remains in force.

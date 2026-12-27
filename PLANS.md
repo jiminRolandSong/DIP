@@ -1,5 +1,9 @@
 # Execution plan
 
+## M25.5 · Private workspace rehearsal
+
+Exercise PC-only shop setup, invite redemption, TLS relay through the private receiver, tenant history and revocation. Leave the bounded trial and public routes unchanged. See [the rollout gates](docs/M25_5_CLOUD.md).
+
 ## M25 · Approved local onboarding
 
 Cover owner bootstrap, login, expiring viewer codes, member access, installation enrollment, first sample, isolation checks and a local PostgreSQL 18 shop. See [operator steps](docs/M25_WORKSPACE.md). Hosted changes require separate approval.

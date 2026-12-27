@@ -109,3 +109,7 @@ signing custody and independent-site recovery before customer release.
 ## M25 · Invitation-based onboarding
 
 Accept the [local preview](M25_WORKSPACE.md) when one operator can create an owner, invite and disable a viewer, register an alias and observe the first sample without giving target credentials to the workspace. Hosted onboarding remains pending.
+
+## M25.5 · Private workspace
+
+Require an isolated PC-to-private-workspace rehearsal before a separately approved provider smoke test. See [the gates](M25_5_CLOUD.md).

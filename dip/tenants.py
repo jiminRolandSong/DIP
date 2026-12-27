@@ -1,13 +1,15 @@
-"""Loopback-only workspace with session reads and separate machine ingest."""
+"""Session reads and separate machine ingest for local and private workspaces."""
 
 import asyncio
 import hmac
 import os
 import re
 import secrets
+import ssl
 import time
 from collections import deque
 from contextlib import asynccontextmanager
+from functools import partial
 from pathlib import Path
 from time import monotonic
 from urllib.parse import parse_qs
@@ -21,7 +23,7 @@ from starlette.middleware.base import RequestResponseEndpoint
 
 from dip import alerts, ingest, performance, personal
 from dip.adapters.accounts import Accounts, Identity
-from dip.adapters.personal import PersonalAccounts
+from dip.adapters.personal import HostedAccounts, PersonalAccounts
 from dip.config import database
 from dip.counters import PATH, Latest
 from dip.enrollment import manage, page, workspace
@@ -110,17 +112,33 @@ class Gate(BrowserGate):
     async def authorize(
         self, r: Request, call_next: RequestResponseEndpoint
     ) -> Response:
-        if r.scope["scheme"] != "https" or r.headers.getlist("host") != [HOST]:
+        host = r.app.state.authority
+        hosted = r.app.state.relay is not None
+        if r.scope["scheme"] != "https" or r.headers.getlist("host") != [host]:
+            return Response(status_code=403)
+        if hosted and (
+            r.headers.getlist("x-forwarded-proto") != ["https"]
+            or "forwarded" in r.headers
+            or "x-forwarded-host" in r.headers
+        ):
             return Response(status_code=403)
         try:
             if r.scope["path"] in {PATH, HEARTBEAT, SAMPLES}:
-                return await ingest.receive(r)
+                if hosted and r.scope["path"] == PATH:
+                    return Response(status_code=404)
+                async with asyncio.timeout(6):
+                    return await ingest.receive(r, relay=r.app.state.relay)
+            if hosted and "authorization" in r.headers:
+                return Response(status_code=403)
             if r.method == "POST" and r.headers.getlist("origin") != [
-                f"https://{HOST}"
+                f"https://{host}"
             ]:
                 return Response(status_code=403)
+            if hosted:
+                async with asyncio.timeout(12):
+                    return await self.route(r, call_next)
             return await self.route(r, call_next)
-        except sa.exc.SQLAlchemyError:
+        except (TimeoutError, sa.exc.SQLAlchemyError):
             return Response("Workspace unavailable", 503)
 
     async def route(self, r: Request, call_next: RequestResponseEndpoint) -> Response:
@@ -149,7 +167,9 @@ class Gate(BrowserGate):
                 if isinstance(values, Response):
                     return values
                 if path == "/team":
-                    return await personal.change(accounts, digest, values)
+                    return await personal.change(
+                        accounts, digest, values, r.app.state.authority
+                    )
                 if path == "/alerts":
                     return await alerts.configure(accounts, digest, values)
                 return await manage(r, digest, values)
@@ -273,11 +293,30 @@ def create_app() -> FastAPI:
     ):
         raise ValueError("Personal workspace requires local storage")
 
+    return workspace_app(invited=invited, host=HOST)
+
+
+def workspace_app(
+    *,
+    invited: bool,
+    host: str,
+    url: sa.URL | None = None,
+    trust: ssl.SSLContext | None = None,
+) -> FastAPI:
+    if trust is not None and (not invited or url is None):
+        raise ValueError("Hosted workspace needs an invitation profile")
+
     @asynccontextmanager
     async def lifespan(app: FastAPI):
-        accounts = (PersonalAccounts if invited else Accounts)(database("workspace"))
+        accounts = (
+            HostedAccounts(url, pooled=True)
+            if trust
+            else (PersonalAccounts if invited else Accounts)(database("workspace"))
+        )
         app.state.accounts = accounts
         try:
+            if trust:
+                await to_thread.run_sync(accounts.verify)
             if invited:
                 await to_thread.run_sync(accounts.owner, "")
             await to_thread.run_sync(accounts.identity, "")
@@ -291,6 +330,12 @@ def create_app() -> FastAPI:
             accounts.engine.dispose()
 
     app = FastAPI(openapi_url=None, lifespan=lifespan)
+    app.state.authority = host
+    app.state.relay = None
+    if trust:
+        from dip.gateway import forward
+
+        app.state.relay = partial(forward, trust=trust)
     app.add_middleware(Gate)
 
     @app.get("/api/v1/me")

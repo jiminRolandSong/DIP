@@ -1,5 +1,7 @@
 # Working on DIP
 
+M25.5 authorizes code and isolated synthetic checks for the [private workspace](docs/M25_5_CLOUD.md). Live routing, provisioning, migrations and deployment still require approval.
+
 M25 covers the [local invitation flow](docs/M25_WORKSPACE.md) and isolated synthetic shop only. Preserve the separate managed t007 chain and hosted boundary.
 
 Read the [session handoff](docs/SESSION_HANDOFF.md) and

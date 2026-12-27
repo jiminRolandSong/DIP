@@ -1,4 +1,4 @@
-"""Local invitation and first-sample flow."""
+"""Workspace invitation and first-sample flow."""
 
 import re
 import secrets
@@ -17,7 +17,7 @@ from dip.portal import fingerprint
 
 
 async def change(
-    accounts: PersonalAccounts, digest: str, values: dict[str, str]
+    accounts: PersonalAccounts, digest: str, values: dict[str, str], host: str
 ) -> Response:
     action = values.get("action")
     value = values.get("value", "").strip()
@@ -38,7 +38,7 @@ async def change(
         )
     if code:
         return page(f"""<h1>Invite a viewer</h1>
-        <p>Use a private window on this computer at https://localhost:8444/signup.
+        <p>Open https://{escape(host)}/signup in a separate browser session.
         This single-use code expires in 24 hours and is shown once.</p>
         <label>Invitation code<input readonly autocomplete="off" spellcheck="false" value="{code}"></label>
         <a href="/">Manage members →</a>""")

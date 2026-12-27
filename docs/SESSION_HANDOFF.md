@@ -1,5 +1,7 @@
 # Session handoff
 
+PR #56 merged at 918cbe1. [M25.5](M25_5_CLOUD.md) prepares a PC shop and remote workspace. Verify the trial finish, isolation plan and total budget before requesting approval for live changes. No personal endpoint has been deployed.
+
 PR #55 merged at d50e12b. M25 adds [local onboarding](M25_WORKSPACE.md). Next, verify the owner and viewer flow on the operator PC. Keep the separate bounded week unchanged.
 
 **Earlier staging evidence** — main at de86ee4 after PR #54. Railway recorded one

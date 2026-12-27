@@ -1,10 +1,16 @@
--- Optional local profile, after t007, before any signup. Run as migrator.
+-- Optional invitation profile, after t007, before any signup. Run as migrator.
 \set ON_ERROR_STOP on
+\if :{?managed_workspace}
+  \set expected_db postgres
+\else
+  \set expected_db telemetry
+\endif
 BEGIN;
+SELECT set_config('dip.expected_db', :'expected_db', true);
 SET LOCAL search_path=pg_catalog;
 LOCK TABLE tenancy.account IN ACCESS EXCLUSIVE MODE;
 DO $$ BEGIN
- IF current_user <> 'migrator' OR current_database()<>'telemetry'
+ IF current_user <> 'migrator' OR current_database()<>current_setting('dip.expected_db')
    OR (SELECT version_num FROM tenancy.alembic_version) IS DISTINCT FROM 't007'
    OR EXISTS(SELECT FROM tenancy.organization) THEN
    RAISE EXCEPTION 'Expected an empty personal lab';
@@ -108,4 +114,14 @@ REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA tenancy FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION tenancy.redeem(text,text,text),tenancy.owner_org(text),tenancy.team(text),
  tenancy.team_action(text,text,text),tenancy.manage(text,text,text,uuid,uuid,text),
  tenancy.configure(text,uuid,uuid,text,integer,integer,integer,uuid) TO workspace;
+\if :{?managed_workspace}
+DO $$ BEGIN
+ IF session_user <> 'migrator' OR NOT has_function_privilege(
+    'receiver','tenancy.remote_push(text,boolean,jsonb)','EXECUTE') THEN
+   RAISE EXCEPTION 'Expected an initialized managed store';
+ END IF;
+END $$;
+REVOKE EXECUTE ON FUNCTION tenancy.push(text,boolean,jsonb),
+ tenancy.ingest(text,bigint,bigint,bigint) FROM workspace;
+\endif
 COMMIT;

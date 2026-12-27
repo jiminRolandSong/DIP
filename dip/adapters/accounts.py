@@ -30,7 +30,7 @@ class Installation:
 
 
 class Accounts:
-    def __init__(self, url: sa.URL):
+    def __init__(self, url: sa.URL, *, pooled: bool = False):
         self.engine = sa.create_engine(
             url,
             hide_parameters=True,
@@ -38,10 +38,17 @@ class Accounts:
             max_overflow=0,
             pool_timeout=2,
             pool_pre_ping=True,
-            connect_args={
-                "options": "-c statement_timeout=3000 -c search_path=pg_catalog"
-            },
+            connect_args={}
+            if pooled
+            else {"options": "-c statement_timeout=3000 -c search_path=pg_catalog"},
         )
+        if pooled:
+
+            @sa.event.listens_for(self.engine, "begin")
+            def prepare(conn):
+                conn.exec_driver_sql("SET LOCAL statement_timeout='3s'")
+                conn.exec_driver_sql("SET LOCAL search_path=pg_catalog")
+
         self.hasher = PasswordHasher()
         self.dummy = self.hasher.hash(secrets.token_urlsafe())
 
