@@ -1,5 +1,7 @@
 # DIP project context
 
+The [M25 workspace](M25_WORKSPACE.md) is local to one computer. It uses the M24 agent and a separate fresh synthetic tenant store.
+
 Start with [the handoff](SESSION_HANDOFF.md) for the current trial and
 [open issues](KNOWN_ISSUES.md) for unresolved questions. The [roadmap](ROADMAP.md)
 defines milestone acceptance. [PLANS.md](../PLANS.md) records the experiments.

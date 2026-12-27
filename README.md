@@ -8,6 +8,8 @@ You can investigate a spike without collecting SQL text.
 
 [**Watch the live demo**](https://dip-ingress.dip-staging-741e6515.workers.dev/) · [Offline walkthrough](https://jiminrolandsong.github.io/DIP/) · [Review M1–M5 evidence](#evidence-from-m1-to-m5) · [Run locally](#run-locally-or-in-codex-cloud)
 
+[Try the M25 workspace on one PC](docs/M25_WORKSPACE.md) with a local PostgreSQL 18 shop, invitations and the M24 agent. Run `uv sync --locked` and `./dip-workspace start` from Linux or WSL2.
+
 ## Watch it live
 
 The [live view](https://dip-ingress.dip-staging-741e6515.workers.dev/) follows one private PostgreSQL 18

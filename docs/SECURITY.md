@@ -283,3 +283,5 @@ and receiver token stay on separate authentication paths.
 and signature boundary. Independent key authentication precedes pinning.
 Use a dedicated signing identity. Never distribute the private signing key
 to the agent, store it in Git or use the Railway access key for signing.
+
+For [local onboarding](adr/0028-personal-workspace.md), protect terminal output, the private home directory and Docker access. Compare the TLS fingerprint before entering a code. Only the agent uses the shop observer credential.

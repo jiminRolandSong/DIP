@@ -178,3 +178,5 @@ without contacting a deployed receiver. Keep hosted verification separate.
 formats, failed import, locked installations, failed atomic replacement,
 post-activation corruption, replay after rollback and retained data.
 Keep real signing keys and provider access out of these tests.
+
+Run `uv run python -m lab.check_personal` with local Docker and the [M25 prerequisites](M25_WORKSPACE.md). The test uses a temporary home, checks invitation races, expiry, cancellation, cross-workspace reads, viewer mutation denial, disablement and first delivery, then removes only its two test containers and attached anonymous volumes.

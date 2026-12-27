@@ -13,6 +13,7 @@ from fastapi import Request, Response
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from dip.adapters.accounts import Accounts, Identity, Installation
+from dip.adapters.personal import PersonalAccounts
 from dip.alerts import inbox, policy
 from dip.portal import fingerprint
 
@@ -27,7 +28,13 @@ def page(content: str, status: int = 200) -> HTMLResponse:
     )
 
 
-def card(item: Installation, now: float, stream: dict | None = None) -> str:
+def card(
+    item: Installation,
+    now: float,
+    stream: dict | None = None,
+    *,
+    readonly: bool = False,
+) -> str:
     state = "Waiting for agent"
     details = "Start the agent using the latest token, then refresh."
     if item.slot is not None:
@@ -37,11 +44,19 @@ def card(item: Installation, now: float, stream: dict | None = None) -> str:
         )
         details = f"""{"MySQL · Explicit commands" if stream and stream["beat"]["engine"] == "mysql" else "PostgreSQL · Transaction totals"} · {item.commits:,} commits · {item.rollbacks:,} rollbacks<br>
           Sample window starting {captured}"""
-    return f"""<article class="installation">
+    header = f"""<article class="installation">
        <span class="signal" data-state="{state}">{state}</span>
        <h3>{escape(item.label)}</h3>
        <p>{details}</p>
-       {policy(item, stream)}
+       """
+    if readonly:
+        return (
+            header
+            + f'<a href="/history/{item.id}">Sample history</a> · <a href="/copilot/{item.id}">Query performance</a></article>'
+        )
+    return (
+        header
+        + f"""{policy(item, stream)}
        <details><summary>Manage token</summary>
        <form action="/installations" method="post">
          <input type="hidden" name="installation" value="{item.id}">
@@ -52,6 +67,7 @@ def card(item: Installation, now: float, stream: dict | None = None) -> str:
          <button class="disconnect" name="action" value="revoke">Revoke access</button>
        </form></details>
     </article>"""
+    )
 
 
 def workspace(user: Identity, items: list[Installation], alerts: dict) -> HTMLResponse:
@@ -122,6 +138,16 @@ async def manage(r: Request, digest: str, values: dict[str, str]) -> Response:
         )
     if not token:
         return RedirectResponse("/", 303)
+    if isinstance(accounts, PersonalAccounts):
+        return page(f"""
+        <h1>Connect your agent</h1>
+        <p>Copy this installation token now. Rotate it if lost. Keep it private.</p>
+        <label>Installation token<input readonly autocomplete="off" spellcheck="false" value="{token}"></label>
+        <ol><li>Open a second terminal in DIP and run <code>./dip-workspace connect</code>.</li>
+        <li>Paste the token at the hidden prompt to send one sample from the local shop.
+        For a new profile after rotation use <code>./dip-workspace connect shop2</code>.</li>
+        <li>Check for Recent below, then run <code>./dip-workspace run</code> with the same profile name for ongoing samples.</li></ol>
+        <a href="/">Check first sample →</a>""")
     return page(f"""
         <h1>Agent token</h1>
         <p>Installation {result}</p>
