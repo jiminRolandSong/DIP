@@ -1,3 +1,4 @@
+import { Measured } from "./demo/measured";
 import {
   Advisor,
   Checkout,
@@ -42,6 +43,9 @@ const groups: [string, Page[]][] = [
         title: "Database health",
         icon: "pulse",
         kind: "Simulation",
+        live: (reading) => (
+          <Measured reading={reading} mode="health" title="Database health" />
+        ),
         view: <Checkout mode="health" />,
       },
       {
@@ -57,6 +61,9 @@ const groups: [string, Page[]][] = [
         title: "Sessions",
         icon: "db",
         kind: "Simulation",
+        live: (reading) => (
+          <Measured reading={reading} mode="sessions" title="Sessions" />
+        ),
         view: <Checkout mode="sessions" />,
       },
       {
@@ -64,6 +71,9 @@ const groups: [string, Page[]][] = [
         title: "Locks & blocking",
         icon: "lock",
         kind: "Simulation",
+        live: (reading) => (
+          <Measured reading={reading} mode="locks" title="Locks & blocking" />
+        ),
         view: <Checkout mode="locks" />,
       },
     ],
@@ -114,6 +124,9 @@ const groups: [string, Page[]][] = [
         title: "AI Advisor",
         icon: "spark",
         kind: "Simulation",
+        live: (reading) => (
+          <Measured reading={reading} mode="advisor" title="AI Advisor" />
+        ),
         view: <Advisor />,
       },
       {
@@ -121,6 +134,9 @@ const groups: [string, Page[]][] = [
         title: "Weekly reports",
         icon: "bars",
         kind: "Simulation",
+        live: (reading) => (
+          <Measured reading={reading} mode="weekly" title="Weekly reports" />
+        ),
         view: <Weekly />,
       },
     ],
@@ -141,6 +157,13 @@ const groups: [string, Page[]][] = [
         title: "Notification center",
         icon: "scan",
         kind: "Simulation",
+        live: (reading) => (
+          <Measured
+            reading={reading}
+            mode="notices"
+            title="Notification center"
+          />
+        ),
         view: <Notices />,
       },
       {
@@ -392,6 +415,9 @@ function Site() {
           live(reading)
         ) : (
           page.view
+        )}
+        {live && reading.view.limited && (
+          <p>Response size limit reached. Older history may be omitted.</p>
         )}
         <footer>
           <p>

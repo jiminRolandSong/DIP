@@ -31,7 +31,12 @@ async def main():
     boundary = Signed(os.environ["HOST"], keyring(os.environ["KEYS"].split(",")))
     if "--warm" in sys.argv:
         boundary.boot -= 60
-    app = gateway.build(os.environ["DIGEST"], ssl.create_default_context(), boundary)
+    app = gateway.build(
+        os.environ["DIGEST"],
+        ssl.create_default_context(),
+        boundary,
+        measured="--measured" in sys.argv,
+    )
     signal.signal(signal.SIGUSR1, lambda *_: revoked.append(1))
     server = uvicorn.Server(
         uvicorn.Config(

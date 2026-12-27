@@ -46,7 +46,8 @@ def latest(data: bytes) -> tuple[int, int]:
     view = json.loads(data)
     require(
         isinstance(view, dict)
-        and set(view) == {"heartbeat", "agent", "points", "schedule", "since", *LOGS},
+        and set(view) - {"limited", "review", "week", "measured", "comparisons"}
+        == {"heartbeat", "agent", "points", "schedule", "since", *LOGS},
         "Unexpected feed fields",
     )
     require(

@@ -1,4 +1,5 @@
-import { useState, type ReactNode } from "react";
+import { Comparison, Numbers, Page } from "./measured";
+import { useState } from "react";
 import {
   FINDINGS,
   ago,
@@ -34,35 +35,6 @@ const samplePoints: Point[] = rates.map((rate, i) => [
   blocked(i) ? ["lock"] : [],
 ]);
 
-function Page({
-  title,
-  note,
-  children,
-}: {
-  title: string;
-  note: string;
-  children: ReactNode;
-}) {
-  return (
-    <div className="explore">
-      <h1>{title}</h1>
-      <p>{note}</p>
-      {children}
-    </div>
-  );
-}
-function Numbers({ values }: { values: [string, string | number][] }) {
-  return (
-    <div className="readings">
-      {values.map(([key, v]) => (
-        <section key={key}>
-          <span>{key}</span>
-          <strong>{v}</strong>
-        </section>
-      ))}
-    </div>
-  );
-}
 function Options({
   labels,
   selected,
@@ -246,6 +218,7 @@ export function Recorded({ reading }: { reading: Reading }) {
           {
             detail,
             event: view.incidents[i],
+            comparison: view.comparisons?.[i],
             time: at - view.incidents[i][0] * 1000,
           },
         ]
@@ -280,6 +253,7 @@ export function Recorded({ reading }: { reading: Reading }) {
             <h2>{FINDINGS[current.event[2]].title}</h2>
             <p>{FINDINGS[current.event[2]].why}</p>
           </section>
+          <Comparison row={current.comparison} />
           <Evidence
             key={Math.round((at / 1000 - current.detail[0]) / 15)}
             incident={current.event}

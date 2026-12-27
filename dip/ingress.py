@@ -223,6 +223,7 @@ def configure(env):
         trust,
         Signed(host, keyring(keys)),
         env.get("DIP_SCHEDULE", ""),
+        measured=env.get("DIP_DEMO_METRICS") == "1",
     )
     return app, token
 

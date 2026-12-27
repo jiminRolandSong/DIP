@@ -2,6 +2,7 @@
 
 from html import escape
 
+from dip.database_health import coverage_check
 from dip.health_view import number, stamp
 
 GUIDE = {
@@ -98,13 +99,7 @@ def weekly(data):
                 }
             )
     missing = expected - totals["samples"]
-    check = (
-        "Review coverage and agent history."
-        if totals["available"] < expected
-        else "Inspect the busiest lock window."
-        if totals["waiting"]
-        else "Review incident history and session visibility."
-    )
+    check = coverage_check(totals["available"], expected, totals["waiting"])
     return data | {
         "days": days,
         "expected": expected,

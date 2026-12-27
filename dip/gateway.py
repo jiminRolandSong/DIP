@@ -21,6 +21,8 @@ from starlette.requests import ClientDisconnect, Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
+from dip import demo_metrics
+from dip.database_health import coverage_check
 from dip.origin import hostname
 from dip.performance import WINDOW, analyze
 from dip.schedule import at, parse
@@ -168,7 +170,10 @@ class Feed:
     intervals of their strongest window.
     """
 
-    def __init__(self):
+    def __init__(self, measured=False):
+        self.coverage = demo_metrics.Coverage() if measured else None
+        self.latest = None
+        self.comparisons = {}
         self.beat = None
         self.rows: dict[int, dict] = {}
         self.signals: dict[int, list[str] | None] = {}
@@ -198,6 +203,8 @@ class Feed:
             if start // 15 < slot // 15 < end // 15:
                 recovered.add(slot)
         self.rows[slot] = {"slot": slot, "payload": event.model_dump(mode="json")}
+        if self.coverage:
+            self.coverage.add(self.rows[slot])
         for old in sorted(self.rows)[:-64]:
             del self.rows[old]
             self.signals.pop(old, None)
@@ -205,6 +212,8 @@ class Feed:
         for end in self.rows:
             if slot <= end <= slot + WINDOW:
                 self.signals[end] = self.detect(end)
+        if self.coverage:
+            self.latest = demo_metrics.latest([self.rows[k] for k in sorted(self.rows)])
         self.points = self.project()
         for old in [s for s in self.found if s < max(self.rows) - DAY]:
             del self.found[old]
@@ -212,9 +221,12 @@ class Feed:
         shown = {peak for _, _, peak, *_ in self.incidents[:TRACED]}
         self.traces = {s: t for s, t in self.traces.items() if s in shown}
 
+        self.comparisons = {s: t for s, t in self.comparisons.items() if s in shown}
+
     def detect(self, end: int) -> list[str] | None:
         self.found.pop(end, None)
         self.traces.pop(end, None)
+        self.comparisons.pop(end, None)
         window = [
             self.rows[s]
             for s in range(end - WINDOW, end + 1, 15)
@@ -245,6 +257,8 @@ class Feed:
                 during["lock_samples"],
             )
             self.traces[end] = trace(window, main["group"])
+            if self.coverage:
+                self.comparisons[end] = demo_metrics.compare(window, end)
         return sorted({SIGNALS[f["code"]] for f in report["findings"]})
 
     def details(self, now: int) -> list[list]:
@@ -276,6 +290,7 @@ class Feed:
             self.labels.clear()
             self.found.clear()  # Its numbers would point at other groups.
             self.traces.clear()
+            self.comparisons.clear()
         self.queries = (
             ranked([r["payload"] for r in recent], self.labels) if comparable else []
         )
@@ -299,7 +314,28 @@ class Feed:
 
     def snapshot(self, now: int) -> dict:
         beat = self.beat if self.beat and self.beat.observed > now - 600 else None
+        extra = {}
+        if self.coverage:
+            days = self.coverage.report(now)
+            extra["week"] = days
+            if days:
+                extra["review"] = coverage_check(
+                    sum(d[2] for d in days),
+                    sum(d[0] for d in days),
+                    sum(d[4] for d in days),
+                )
+            extra["measured"] = (
+                self.latest
+                if self.points and 0 <= now - self.points[-1][0] < 45
+                else None
+            )
+            extra["comparisons"] = [
+                self.comparisons.get(peak)
+                for _, end, peak, *_ in self.incidents[:TRACED]
+                if end > now - DAY
+            ]
         return {
+            **extra,
             "heartbeat": max(0, now - beat.observed) if beat else None,
             "agent": [beat.status, beat.queued, beat.dropped, beat.storage_error]
             if beat
@@ -405,22 +441,50 @@ def create_app(
     return build(digest, trust, Direct(host, peers), schedule)
 
 
+def fit_view(view):
+    """Drop whole oldest entries only. Keep incident/trace associations intact."""
+    if len(JSONResponse(view).body) <= 8192:
+        return
+    view["limited"] = True
+    for key in ("details", "incidents", "points"):
+        while len(view[key]) > 1:
+            if len(JSONResponse(view).body) <= 8192:
+                return
+            if key == "points":
+                view[key].pop(0)
+            else:
+                view[key].pop()
+                if key == "incidents":
+                    del view["comparisons"][len(view[key]) :]
+    if len(JSONResponse(view).body) > 8192:
+        view["details"] = []
+
+
 def build(
-    digest: str, trust: ssl.SSLContext, boundary, schedule: str = ""
+    digest: str,
+    trust: ssl.SSLContext,
+    boundary,
+    schedule: str = "",
+    *,
+    measured: bool = False,
 ) -> Starlette:
     if not re.fullmatch("[a-f0-9]{64}", digest):
         raise ValueError("Expected the SHA-256 fingerprint of a synthetic installation")
-    feed = Feed()
+    feed = Feed(measured)
     phases = parse(schedule) if schedule else None
 
     def view(now: float) -> dict:
         # The calendar is an expectation, never a measurement. Say nothing
         # unless an operator declared that the generator follows it.
         phase = at(phases, now) if phases else None
-        return {
+        result = {
             **feed.snapshot(int(now)),
             "schedule": [phase.name, phase.left] if phase else None,
         }
+
+        if measured:
+            fit_view(result)
+        return result
 
     reads, writes = deque(), deque()
     slots = asyncio.Semaphore(8)
@@ -493,10 +557,14 @@ def build(
                 event = (
                     Heartbeat if path == HEARTBEAT else Sample
                 ).model_validate_json(data)
-                if isinstance(event, Sample) and (
-                    event.health is not None or event.sessions is not None
+                if measured and event.engine != "postgresql":
+                    return Response(status_code=422)
+                if (
+                    not measured
+                    and isinstance(event, Sample)
+                    and (event.health is not None or event.sessions is not None)
                 ):
-                    # Database health belongs to private installations only.
+                    # Other profiles reject the extended blocks by default.
                     return Response(status_code=422)
                 status = await to_thread.run_sync(
                     forward, path, bytes(data), auth[0], trust

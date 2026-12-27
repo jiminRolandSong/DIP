@@ -25,6 +25,30 @@ const trace = (before, during) =>
     return [calls + (i % 3) / 10, ms + (i % 4), waits && (i % 2) + 1];
   });
 const full = () => ({
+  week: [[22, 21, 20, 17, 3]],
+  comparisons: [[200, 42, -79, 3, 4]],
+  measured: {
+    health: {
+      status: "available",
+      connections: 11,
+      max_connections: 120,
+      size_error: "denied",
+    },
+    counts: {
+      running: 2,
+      idle: 4,
+      idle_tx: 1,
+      other: 0,
+      long_queries: 1,
+      long_transactions: 1,
+      oldest_query_s: 65,
+      oldest_transaction_s: 73,
+      lock_waiters: 1,
+    },
+    scope: "visible",
+    partial: true,
+    links: [[1, 2, null, true, 73]],
+  },
   heartbeat: 2,
   agent: ["available", 0, 0, false],
   points: Array.from({ length: 40 }, (_, i) => point(i)),
@@ -69,6 +93,22 @@ async function livePages(page, width) {
     page.getByRole("link", { name, exact: true }).first().click();
   const title = (name) =>
     page.getByRole("heading", { level: 1, name, exact: true }).waitFor();
+  for (const [name, expected] of [
+    ["Database health", "denied"],
+    ["Sessions", "65 s"],
+    ["Locks & blocking", "S1 → S2"],
+    ["AI Advisor", "-79%"],
+    ["Weekly reports", "waiters in 3 of 17"],
+    ["Notification center", "Contact resumed"],
+  ]) {
+    await open(name);
+    await title(name);
+    const content = await page.locator(".explore").innerText();
+    assert.ok(content.includes(expected), content);
+    if (name === "Locks & blocking")
+      assert.match(content, /Limited visibility[\s\S]*Partial graph/);
+    await shot(name.split(" ")[0]);
+  }
   await open("Query performance");
   await title("Query performance");
   await page.getByRole("button", { name: "Mean time" }).click();

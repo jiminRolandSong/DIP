@@ -37,7 +37,7 @@ export type Incident = [
 ];
 // Seconds since the heartbeats around a silence, samples recovered, expected.
 export type Outage = [number, number, number, number];
-export type View = {
+export type View = import("./measured").Extra & {
   heartbeat: number | null;
   agent: [string, number, number, boolean] | null;
   points: Point[];

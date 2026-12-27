@@ -485,3 +485,69 @@ def test_private_sessions_refused(edge):
         == 422
     )
     upstream.assert_not_called()
+
+
+def test_rolling_coverage_is_bounded_late_and_gap_aware():
+    from dip.demo_metrics import WEEK, Coverage
+
+    coverage = Coverage()
+
+    def add(i):
+        coverage.add(
+            {
+                "slot": START + i * 15,
+                "payload": {
+                    "status": "available",
+                    "sessions": {"visibility": "database", "lock_waiters": 1},
+                },
+            }
+        )
+
+    add(0)
+    add(2)
+    assert coverage.report(START + 30) == [[3, 2, 2, 2, 2]]
+    add(1)
+    add(1)
+    assert coverage.report(START + 30) == [[3, 3, 3, 3, 3]]
+    for i in range(3, WEEK + 1):
+        add(i)
+    add(0)
+    assert max(b.bit_length() for b in coverage.bits) == WEEK
+    assert coverage.report(START + WEEK * 15) == [[5760] * 5] * 7
+    assert coverage.report(START + 2 * WEEK * 15) == [[5760, 0, 0, 0, 0]] * 7
+
+
+def test_measured_replay_and_expiry():
+    feed = gateway.Feed(measured=True)
+    for i in range(34):
+        feed.record(slowed(i, 24, 32))
+    point = START + 15 * 34
+    view = feed.snapshot(point)
+    assert view["comparisons"][0] == [2, 2, 0, None, 0]
+    assert view["measured"]["scope"] == "not collected"
+    feed.record(counters(point, 34, sessions="denied"))
+    assert feed.snapshot(point + 1)["measured"]["scope"] == "denied"
+    assert feed.snapshot(point + 46)["measured"] is None
+    assert feed.snapshot(point + gateway.DAY)["comparisons"] == []
+    assert str(EPOCH) not in json.dumps(view)
+
+
+def test_measured_budget_preserves_newest_window_and_graph():
+    feed = gateway.Feed(measured=True)
+    feed.record(counters(START, 0))
+    view = feed.snapshot(START + 5)
+    view["details"] = [[i, [[12345.67, 123456.7, 100]] * 24] for i in range(8)]
+    view["incidents"] = [
+        [i, i, "lock", 123, 100.25, 100.5, 100.25, 200.5, 4] for i in range(20)
+    ]
+    view["points"] = [
+        [i, 123, 45, 12.56, 45.56, 123.56, ["slower", "lock"]]
+        for i in reversed(range(40))
+    ]
+    view["measured"]["links"] = [
+        [1, i, 2**63 - 1, True, 2**63 - 1] for i in range(2, 18)
+    ]
+    gateway.fit_view(view)
+    assert view["limited"] and len(gateway.JSONResponse(view).body) <= 8192
+    assert view["details"][0][0] == view["incidents"][0][0] == 0
+    assert len(view["measured"]["links"]) == 16

@@ -1,5 +1,7 @@
 # Roadmap and acceptance gates
 
+[M29.6](M29_6_MEASURED.md) precedes M30. Validate synthetic measurement quality, cost and rollout safety before the extended stability trial.
+
 Proceed in order, one developer and one vertical slice at a time. [Test protocols](TEST_STRATEGY.md) define the measurements. R7 applies throughout.
 
 | Milestone | Deliverable | Pass when |
