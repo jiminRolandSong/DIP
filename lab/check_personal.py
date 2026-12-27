@@ -193,9 +193,36 @@ def check(root):
     post(owner, "alerts", 409, **ack)
     assert detail in owner.get("/incidents?status=acknowledged").text
     assert viewer.get("/api/v2" + detail).json()["state"] == "acknowledged"
+    report_path = f"/api/v2/installations/{source}/weekly"
+    report = viewer.get(report_path).json()
+    assert len(report["days"]) == 7 and report["expected"] == 40317
+    assert "Weekly report" in owner.get(f"/weekly/{source}").text
+    assert "Evidence guide" in viewer.get(detail).text
+    assert other.get(report_path).status_code == 404
+    # Exercise an entire retained window without persisting synthetic history.
+    assert (
+        sql(f"""
+        BEGIN;
+        INSERT INTO tenancy.observation(source,revision,event_id,slot,payload)
+        SELECT '{source}','{revision}',gen_random_uuid(),slot,
+          jsonb_build_object('status','available','health',jsonb_build_object('connections',7),
+            'sessions',jsonb_build_object('visibility','database','lock_waiters',1))
+        FROM generate_series((floor(extract(epoch FROM now())/15)::bigint-40319)*15,
+          floor(extract(epoch FROM now())/15)::bigint*15,15) slot
+        ON CONFLICT DO NOTHING;
+        SET LOCAL ROLE workspace;
+        SET LOCAL statement_timeout='3s';
+        SELECT sum((d->>'samples')::int)=40317 AND sum((d->>'waiting')::int)>=40316
+            AND max((d->>'connections')::int)>=7 AND count(*)=7
+        FROM jsonb_array_elements(tenancy.weekly('{digest}','{source}')->'days') d;
+        ROLLBACK;
+        """)
+        == "t"
+    )
     post(owner, "team", 303, action="disable", value="viewer")
     assert viewer.get("/api/v1/me").status_code == 401
     assert viewer.get(detail).status_code == 401
+    assert viewer.get(report_path).status_code == 401
     post(viewer, "login", 401, handle="viewer", password=password)
     post(owner, "logout", 303)
     post(owner, "login", 303, handle="owner", password=password)

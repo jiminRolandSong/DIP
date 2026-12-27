@@ -1,5 +1,9 @@
 # Execution plan
 
+## M29 · Private evidence and public overview
+
+Add [weekly reports, consented external assistance and a synchronized public overview](docs/M29_BRIEFING.md). Test with synthetic inputs and mock providers only.
+
 ## M28 · Incident replay and notifications
 
 Implement [M28.1 through M28.8](docs/M28_REPLAY.md) in the existing private workspace and test with isolated synthetic data.

@@ -5,7 +5,7 @@ from html import escape
 from statistics import mean
 from typing import Literal
 
-from dip import database_health, sessions
+from dip import briefing, database_health, sessions
 from dip.alerts import RULES
 from dip.health_view import chart, duration, number, stamp
 
@@ -126,7 +126,7 @@ def analyze(event, notices, rows, focus: Focus, now):
     }
 
 
-def render(data, source):
+def render(data, source, review=""):
     nav = '<a href="?focus=onset">Onset</a>'
     if data["closed"] is not None:
         nav += ' · <a href="?focus=closure">Closure</a>'
@@ -142,7 +142,7 @@ def render(data, source):
         session = item["session"]
         counts = session.get("counts", {})
         detail = sessions.evidence(session)
-        frames.append(f"""<details><summary>{stamp(slot)} · {item["phase"]} · {number(item["tps"])} TPS · {number(item["waiters"])} waiting</summary>
+        frames.append(f"""<details id="slot-{slot}"><summary>{stamp(slot)} · {item["phase"]} · {number(item["tps"])} TPS · {number(item["waiters"])} waiting</summary>
         <p>{escape(item["status"])} · {escape(item.get("quality") or "measured")} · Sessions {escape(session["quality"])}</p>
         <p>Running {number(counts.get("running"))} · Idle {number(counts.get("idle"))} · Idle in transaction {number(counts.get("idle_tx"))}
         · Connections {number(item.get("connections"))} · Cache hit {number(item.get("cache_hit_pct"), "%")}</p>
@@ -151,6 +151,7 @@ def render(data, source):
     return f"""<a href="/incidents">← Notification center</a>
     <h1>{RULES[data["rule"]]}</h1><p>{escape(data["label"])} · {data["state"]} · {duration(data["duration_s"])}</p>
     <p>{escape(data["reason"])}</p><ol>{log}</ol><small>UTC · Deliveries from the latest 100 notifications.</small>
+    {briefing.panel(data["insight"]) if "insight" in data else ""}{review}
     <h2>Replay · {data["focus"].title()}</h2>{nav}
     <p>{stamp(data["start"])} – {stamp(data["end"])} UTC · {data["missing"]} missing slots</p>
     <small>Up to five minutes each side. Seven-day sample history. Missing or expired values appear as —.

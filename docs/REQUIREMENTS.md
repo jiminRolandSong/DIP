@@ -101,3 +101,7 @@ Report visible client states, statements and transactions lasting at least 60 se
 ## M28 · Incident replay
 
 [Replay](M28_REPLAY.md) must separate incident transitions from delivery, expose missing evidence, suppress unsupported comparisons and require sustained database-wide lock waits for alerts.
+
+## M29 · Weekly reports and evidence review
+
+[Weekly reporting](M29_BRIEFING.md) must distinguish gaps from failed polls. External review requires fresh consent, verified evidence and deterministic fallback. The public dashboard must preserve polling limits.

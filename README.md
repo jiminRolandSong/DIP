@@ -18,6 +18,8 @@ You can investigate a spike without collecting SQL text.
 
 [M28 incident replay](docs/M28_REPLAY.md) connects the private notification center to transaction rates and blocking graphs around an incident.
 
+[M29 weekly reports](docs/M29_BRIEFING.md) add private evidence guides and optional one-time external review. The updated public overview in this branch compares four charts on one timeline.
+
 ## Watch it live
 
 The [live view](https://dip-ingress.dip-staging-741e6515.workers.dev/) follows one private PostgreSQL 18

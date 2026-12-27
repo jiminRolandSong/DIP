@@ -9,6 +9,19 @@ from dip.adapters.accounts import Accounts
 class PersonalAccounts(Accounts):
     """Invite-only local store. Keep the original synthetic lab independent."""
 
+    def weekly(self, digest, source):
+        with self.engine.connect() as conn:
+            if not conn.scalar(
+                sa.text(
+                    "SELECT to_regprocedure('tenancy.weekly(text,uuid)') IS NOT NULL"
+                )
+            ):
+                return None
+            return conn.scalar(
+                sa.text("SELECT tenancy.weekly(:digest,:source)"),
+                {"digest": digest, "source": source},
+            )
+
     def incident(self, digest, incident_id, focus, now):
         # Authorize the event and read the same installation revision in one snapshot.
         with self.engine.begin() as conn:

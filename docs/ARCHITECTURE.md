@@ -287,3 +287,7 @@ See [ADR 0022](adr/0022-hosted-agent-workload.md).
 ## M28 · Incident replay
 
 [ADR 0032](adr/0032-private-replay.md) reuses the incident journal, per-transition uniqueness and bounded series. The optional personal evaluator checks three recent slots per eligible stream.
+
+## M29 · Weekly reports and evidence review
+
+[ADR 0033](adr/0033-consented-review.md) introduces an optional private provider adapter and revision-scoped weekly SQL aggregate. The public view continues to use the ADR 0024 feed.

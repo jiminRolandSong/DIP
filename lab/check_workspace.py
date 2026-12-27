@@ -268,6 +268,7 @@ def check(code):
             )
             assert "private-shop" in viewer.get("/").text
             assert "Idle in transaction" in viewer.get(detail).text
+            assert "Weekly report" in viewer.get(f"/weekly/{source}").text
             assert (
                 viewer.post(
                     "/installations", data={"action": "register", "label": "blocked"}
@@ -301,6 +302,7 @@ def check(code):
         )
         assert result.returncode and b"delivery status 401" in result.stdout
         assert client.get(detail).status_code == 404
+        assert client.get(f"/weekly/{source}").status_code == 404
         assert client.post("/logout").status_code == 303
         assert client.get(f"/history/{source}").status_code == 401
 

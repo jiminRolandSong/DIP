@@ -80,7 +80,7 @@ async def dashboard(
     alerts = await to_thread.run_sync(accounts.alerts, digest)
     now = time()
     cards = "".join(
-        card(i, now, alerts["streams"].get(str(i.id)), readonly=not owner)
+        card(i, now, alerts["streams"].get(str(i.id)), readonly=not owner, weekly=True)
         for i in items
     )
     setup = ""
