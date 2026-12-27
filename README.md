@@ -10,6 +10,8 @@ You can investigate a spike without collecting SQL text.
 
 [Try the M25 workspace on one PC](docs/M25_WORKSPACE.md) with a local PostgreSQL 18 shop, invitations and the M24 agent. Run `uv sync --locked` and `./dip-workspace start` from Linux or WSL2.
 
+[M25.5 private workspace rehearsal](docs/M25_5_CLOUD.md) separates the PC shop and agent from account hosting. The hosted preview awaits deployment approval.
+
 ## Watch it live
 
 The [live view](https://dip-ingress.dip-staging-741e6515.workers.dev/) follows one private PostgreSQL 18

@@ -38,6 +38,11 @@ for role in workspace migrator receiver dip_maintenance; do
   printf %s "$key" > "$tmp/$role"
 done
 port=$(docker port "$name" 5432/tcp)
+if [[ ${1:-} == workspace ]]; then
+  unset PG_MAJOR
+  .venv/bin/python -m lab.check_workspace "$tmp" "${port##*:}" "$name"
+  exit 0
+fi
 .venv/bin/python -m lab.check_managed "$tmp" "${port##*:}"
 [[ $(admin -c "SELECT to_regclass('public.keep_me') IS NOT NULL AND to_regclass('public.alembic_version') IS NULL") == t ]]
 # Restore into a separate database in the disposable cluster. Preserve ACLs.

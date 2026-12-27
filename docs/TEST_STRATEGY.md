@@ -180,3 +180,7 @@ post-activation corruption, replay after rollback and retained data.
 Keep real signing keys and provider access out of these tests.
 
 Run `uv run python -m lab.check_personal` with local Docker and the [M25 prerequisites](M25_WORKSPACE.md). The test uses a temporary home, checks invitation races, expiry, cancellation, cross-workspace reads, viewer mutation denial, disablement and first delivery, then removes only its two test containers and attached anonymous volumes.
+
+## M25.5 · Private workspace
+
+Run [the local TLS rehearsal](M25_5_CLOUD.md) for alias registration, real agent delivery, viewer isolation, revocation, quota use and rejection of unsafe runtime grants.

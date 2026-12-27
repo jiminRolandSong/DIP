@@ -1,0 +1,293 @@
+"""Local TLS rehearsal using the managed role fixture and a separate PC shop."""
+
+import hashlib
+import os
+import re
+import secrets
+import socket
+import ssl
+import subprocess
+import sys
+import time
+from contextlib import contextmanager
+from pathlib import Path
+from threading import Thread
+from unittest.mock import patch
+
+import httpx2
+import sqlalchemy as sa
+import uvicorn
+
+from deploy.supabase import migrate
+from dip import receiver
+from dip.adapters.personal import HostedAccounts
+from dip.counters import PATH
+from dip.telemetry import SAMPLES
+from dip.tenants import workspace_app
+
+root = Path(sys.argv[1])
+shop = root / "pc"
+origin = "https://localhost:8445"
+private = "dip-receiver.railway.internal"
+
+
+def url(role):
+    return sa.URL.create(
+        "postgresql+psycopg",
+        username=role,
+        password=(root / role).read_text(),
+        host="localhost",
+        port=int(sys.argv[2]),
+        database="postgres",
+        query={"sslmode": "verify-full", "sslrootcert": str(root / "server.crt")},
+    )
+
+
+def provision():
+    engine = sa.create_engine(url("migrator"), hide_parameters=True)
+    with engine.begin() as conn:
+        assert migrate(conn, True) == "Applied t007"
+    engine.dispose()
+    code = secrets.token_urlsafe(32)
+    with open("deploy/personal.sql") as sql:
+        subprocess.run(
+            [
+                "docker",
+                "exec",
+                "-i",
+                sys.argv[3],
+                "psql",
+                "-XqAt",
+                "-U",
+                "migrator",
+                "-d",
+                "postgres",
+                "-v",
+                "managed_workspace=1",
+                "-v",
+                "bootstrap=" + hashlib.sha256(code.encode()).hexdigest(),
+            ],
+            stdin=sql,
+            check=True,
+        )
+    return code
+
+
+@contextmanager
+def serve(app, port, cert, key):
+    server = uvicorn.Server(
+        uvicorn.Config(
+            app,
+            host="127.0.0.1",
+            port=port,
+            access_log=False,
+            proxy_headers=False,
+            ws="none",
+            ssl_certfile=str(cert),
+            ssl_keyfile=str(key),
+        )
+    )
+    thread = Thread(target=server.run, daemon=True)
+    thread.start()
+    try:
+        for _ in range(100):
+            if server.started:
+                break
+            assert thread.is_alive()
+            time.sleep(0.1)
+        assert server.started
+        yield
+    finally:
+        server.should_exit = True
+        thread.join(10)
+
+
+def check(code):
+    context = ssl.create_default_context(cafile=root / "server.crt")
+    with httpx2.Client(
+        base_url=origin,
+        verify=context,
+        trust_env=False,
+        headers={"Origin": origin, "X-Forwarded-Proto": "https"},
+    ) as client:
+        assert client.get("/", headers={"Host": "invalid"}).status_code == 403
+        assert client.get("/", headers={"X-Forwarded-Proto": "http"}).status_code == 403
+        assert (
+            client.post(
+                "/signup", headers={"Origin": "https://foreign.invalid"}
+            ).status_code
+            == 403
+        )
+        assert client.post(PATH).status_code == 404
+        assert client.get("/api/v1/me").status_code == 401
+        assert (
+            client.post(
+                "/signup",
+                data={
+                    "handle": "owner",
+                    "password": secrets.token_urlsafe(),
+                    "invitation": code,
+                },
+            ).status_code
+            == 303
+        )
+        invite = client.post("/team", data={"action": "invite"})
+        assert origin + "/signup" in invite.text
+        invitation = re.search(r'value="([\w-]{43})"', invite.text)[1]
+        token_page = client.post(
+            "/installations", data={"action": "register", "label": "private-shop"}
+        )
+        assert "./dip-shop connect " + origin in token_page.text
+        token = re.search(r'value="([\w-]{43})"', token_page.text)[1]
+        assert (
+            client.post(
+                SAMPLES, headers={"Authorization": "Bearer " + token}
+            ).status_code
+            == 401
+        )
+        assert "Waiting for agent" in client.get("/").text
+        subprocess.run(["./dip-shop", "order"], check=True)
+        subprocess.run(
+            ["./dip-shop", "connect", origin], input=token + "\n", text=True, check=True
+        )
+        page = client.get("/").text
+        assert "Recent" in page and token not in page
+        source = re.search(r'name="installation" value="([a-f0-9-]{36})"', page)[1]
+        revision = re.search(r'name="revision" value="([a-f0-9-]{36})"', page)[1]
+        assert (
+            len(client.get(f"/api/v2/installations/{source}/metrics").json()["items"])
+            == 1
+        )
+        with httpx2.Client(
+            base_url=origin, verify=context, trust_env=False, headers={"Origin": origin}
+        ) as viewer:
+            assert (
+                viewer.post(
+                    "/signup",
+                    data={
+                        "handle": "viewer",
+                        "password": secrets.token_urlsafe(),
+                        "invitation": invitation,
+                    },
+                ).status_code
+                == 303
+            )
+            assert "private-shop" in viewer.get("/").text
+            assert (
+                viewer.post(
+                    "/installations", data={"action": "register", "label": "blocked"}
+                ).status_code
+                == 403
+            )
+            assert viewer.get(f"/history/{source}").status_code == 200
+            assert (
+                client.post(
+                    "/team", data={"action": "disable", "value": "viewer"}
+                ).status_code
+                == 303
+            )
+            assert viewer.get(f"/history/{source}").status_code == 401
+        assert (
+            client.post(
+                "/installations",
+                data={"action": "revoke", "installation": source, "revision": revision},
+            ).status_code
+            == 303
+        )
+        result = subprocess.run(
+            ["./dip-agent", "run", str(shop / "agent-default"), "--once"],
+            check=False,
+            capture_output=True,
+        )
+        assert result.returncode and b"delivery status 401" in result.stdout
+        assert client.post("/logout").status_code == 303
+        assert client.get(f"/history/{source}").status_code == 401
+
+
+def main():
+    code = provision()
+    cert, key = root / "receiver.crt", root / "receiver.key"
+    subprocess.run(
+        [
+            "openssl",
+            "req",
+            "-new",
+            "-x509",
+            "-nodes",
+            "-days",
+            "1",
+            "-subj",
+            "/CN=" + private,
+            "-addext",
+            "subjectAltName=DNS:" + private,
+            "-keyout",
+            str(key),
+            "-out",
+            str(cert),
+        ],
+        stderr=subprocess.DEVNULL,
+        check=True,
+    )
+    trust = ssl.create_default_context(cafile=cert)
+    web = workspace_app(
+        invited=True, host="localhost:8445", url=url("workspace"), trust=trust
+    )
+    resolve = socket.getaddrinfo
+
+    def local(host, *args, **kwargs):
+        return resolve("127.0.0.1" if host == private else host, *args, **kwargs)
+
+    async def tunnel(scope, receive, send):
+        if scope["type"] == "http" and not any(
+            k == b"x-forwarded-proto" for k, v in scope["headers"]
+        ):
+            scope["headers"].append((b"x-forwarded-proto", b"https"))
+        await web(scope, receive, send)
+
+    os.environ["DIP_SHOP_HOME"] = str(shop)
+    try:
+        subprocess.run(["./dip-shop", "start"], check=True)
+        assert not (shop / "store").exists() and not (shop / "web").exists()
+        (shop / "rehearsal.crt").write_bytes((root / "server.crt").read_bytes())
+        with (
+            patch.dict(
+                os.environ,
+                DIP_CLOUD="1",
+                DIP_STORE_PROFILE="supabase-direct",
+                DIP_RECEIVER_ORIGIN="https://" + private + ":9443",
+            ),
+            patch.object(receiver, "database", side_effect=url),
+            patch.object(socket, "getaddrinfo", local),
+            serve(receiver.create_app(), 9443, cert, key),
+            serve(tunnel, 8445, root / "server.crt", root / "server.key"),
+        ):
+            check(code)
+        with sa.create_engine(url("migrator")).begin() as conn:
+            assert (
+                conn.exec_driver_sql(
+                    "SELECT sum(used) FROM tenancy.ingress_budget"
+                ).scalar()
+                == 2
+            )
+            conn.exec_driver_sql(
+                "GRANT EXECUTE ON FUNCTION tenancy.push(text,boolean,jsonb) TO workspace"
+            )
+        accounts = HostedAccounts(url("workspace"), pooled=True)
+        try:
+            accounts.verify()
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("Unsafe direct ingestion accepted")
+        finally:
+            accounts.engine.dispose()
+        print("Private workspace and separate shop passed")
+    finally:
+        if (shop / "name").exists():
+            name = (shop / "name").read_text().strip()
+            assert re.fullmatch("dip-shop-[0-9a-f]{16}", name)
+            subprocess.run(["docker", "rm", "-fv", name + "-shop"], check=True)
+
+
+if __name__ == "__main__":
+    main()

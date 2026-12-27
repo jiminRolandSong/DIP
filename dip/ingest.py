@@ -11,7 +11,7 @@ from dip.portal import fingerprint
 from dip.telemetry import HEARTBEAT, SAMPLES, Heartbeat, Sample
 
 
-async def receive(request: Request) -> Response:
+async def receive(request: Request, *, relay=None) -> Response:
     if request.method != "POST":
         return Response(status_code=405)
     headers = request.headers
@@ -40,6 +40,12 @@ async def receive(request: Request) -> Response:
         point = model.model_validate_json(body)
     except ValidationError:
         return Response(status_code=422)
+    if relay is not None:
+        return Response(
+            status_code=await to_thread.run_sync(
+                relay, request.scope["path"], bytes(body), auth[0]
+            )
+        )
     status = await to_thread.run_sync(
         request.app.state.accounts.ingest
         if model is Counters

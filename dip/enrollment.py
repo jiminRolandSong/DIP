@@ -138,6 +138,17 @@ async def manage(r: Request, digest: str, values: dict[str, str]) -> Response:
         )
     if not token:
         return RedirectResponse("/", 303)
+    if getattr(r.app.state, "relay", None) is not None:
+        host = escape(r.app.state.authority)
+        return page(f"""
+        <h1>Connect your shop</h1>
+        <p>On the PC running Docker, open the DIP checkout and run <code>./dip-shop start</code>.</p>
+        <p>Confirm the address matches this site before entering your one-time display token.</p>
+        <code>./dip-shop connect https://{host}</code>
+        <label>Installation token<input readonly autocomplete="off" spellcheck="false" value="{token}"></label>
+        <p>Paste only at the hidden prompt. Check the first sample, then use <code>./dip-shop run</code>.
+        For rotation append a fresh profile name to both commands. Stop the old agent first.</p>
+        <a href="/">Check first sample →</a>""")
     if isinstance(accounts, PersonalAccounts):
         return page(f"""
         <h1>Connect your agent</h1>

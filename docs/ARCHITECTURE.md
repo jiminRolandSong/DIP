@@ -271,3 +271,7 @@ accepted samples with the same history and analysis code as the workspace.
 See [ADR 0022](adr/0022-hosted-agent-workload.md).
 
 [ADR 0028](adr/0028-personal-workspace.md) adds an opt-in local overlay after t007 for workspace onboarding. The hosted receiver and original lab retain their existing schema.
+
+## M25.5 · Private workspace
+
+[ADR 0029](adr/0029-private-workspace.md) reuses M25 sessions, the v2 contract and the private receiver on an isolated network. The shop has a separate launcher.
