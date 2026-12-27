@@ -1,5 +1,7 @@
 # Security boundary
 
+[ADR 0035](adr/0035-platform-export.md) restricts platform telemetry to bounded aggregates from staging. Use a dedicated read-only store identity and a separate metrics-only ingestion token.
+
 [ADR 0034](adr/0034-public-measurements.md) permits only aggregate measurements and per-snapshot anonymous links from the pinned staging installation. Keep the extended profile off by default. Revoke and withdraw reads together in emergencies.
 
 M1 supports trusted single-user Compose in Codex Cloud or locally with disposable synthetic data. Host and Docker administrators can read secrets. Future continuous private Railway operation requires the [deployment gates](DEPLOYMENT.md). No public access is authorized. Require verified TLS, private networks, per-service secret rotation, audited access, encrypted backups and tested recovery before hosting. Review authentication and authorization before any remote user traffic.

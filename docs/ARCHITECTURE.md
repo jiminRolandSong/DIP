@@ -1,5 +1,7 @@
 # System architecture
 
+The [platform exporter](M29_7_PLATFORM.md) runs independently of the Agent, Gateway and Receiver. It has no inbound interface or target credentials.
+
 The [optional public projection](M29_6_MEASURED.md) computes health, session and incident evidence after Receiver acceptance. Four in-memory bitsets track rolling coverage without a public database reader.
 
 [ADR 0001](adr/0001-initial-architecture.md) defines the modular monolith. [ADR 0002](adr/0002-cloud.md) selects continuous private Railway hosting independent of the developer laptop. Codex Cloud and GitHub support development and review. Docker Compose isolates local tests. See the [deployment plan](DEPLOYMENT.md).

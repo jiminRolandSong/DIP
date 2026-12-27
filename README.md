@@ -22,6 +22,8 @@ You can investigate a spike without collecting SQL text.
 
 [Explore the M29.5 feature tour](docs/M29_5_SHOWCASE.md) from query load to lock evidence, simulated AI review and weekly reports. The updated bundle requires a separate publication step.
 
+[DIP Platform Health](docs/M29_7_PLATFORM.md) documents the standalone staging exporter and its dry run.
+
 [M29.6 measurement guide](docs/M29_6_MEASURED.md) covers synthetic health, sessions, blocking, replay and rolling coverage. Run `bash lab/check-managed.sh measured` in a disposable Docker lab.
 
 ## Watch it live
