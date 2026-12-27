@@ -1,6 +1,8 @@
 # Session handoff
 
-**Reviewed source** — main at de86ee4 after PR #54. Railway recorded one
+PR #55 merged at d50e12b. M25 adds [local onboarding](M25_WORKSPACE.md). Next, verify the owner and viewer flow on the operator PC. Keep the separate bounded week unchanged.
+
+**Earlier staging evidence** — main at de86ee4 after PR #54. Railway recorded one
 finished event and workload VM shutdown at 11:28 UTC on Dec 26. Collection
 continued. See PR #52 for 5,760 distinct aligned slots and PR #51 for
 capacity. See the week report for paired volume measurements.

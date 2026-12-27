@@ -1,5 +1,7 @@
 # Working on DIP
 
+M25 covers the [local invitation flow](docs/M25_WORKSPACE.md) and isolated synthetic shop only. Preserve the separate managed t007 chain and hosted boundary.
+
 Read the [session handoff](docs/SESSION_HANDOFF.md) and
 [project context](docs/PROJECT_CONTEXT.md) before resuming work.
 

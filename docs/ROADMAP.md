@@ -105,3 +105,7 @@ and locks, incident replay and notifications, grounded reports, then a
 [Connection and setup](M24_LOCAL_PREFLIGHT.md) and [offline signed update
 drills](M24_UPDATES.md) use disposable targets. Review bootstrap trust,
 signing custody and independent-site recovery before customer release.
+
+## M25 · Invitation-based onboarding
+
+Accept the [local preview](M25_WORKSPACE.md) when one operator can create an owner, invite and disable a viewer, register an alias and observe the first sample without giving target credentials to the workspace. Hosted onboarding remains pending.

@@ -1,0 +1,25 @@
+:root {font: 16px/1.55 system-ui,sans-serif; color:#192d42; background:#f1f5f8}
+body {margin:0; border-top:5px solid #087465}
+main {max-width:800px; margin:auto; padding:clamp(16px,5vw,52px) 16px}
+section {overflow-wrap:anywhere}
+section:has(form[action="/signup"]), section:has(form[action="/login"]) {max-width:420px;margin:5vh auto;background:white;padding:6%;border-radius:18px}
+svg {float:left; margin-right:14px; background:#132d42; padding:8px; border-radius:14px}
+svg+p {font-weight:700; line-height:60px; margin:0 0 24px}
+article,details {background:white; padding:20px; border:1px solid #dae3eb; border-radius:14px; margin:14px 0}
+.row {display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px}
+h1,h2,h3 {line-height:1.25; letter-spacing:-.035em; margin:16px 0}
+p,small {color:#52677a}
+button,input,select {font:inherit; border-radius:8px; padding:10px 14px; margin:6px 0; box-sizing:border-box}
+input:not([type=checkbox]),select {display:block; width:100%; border:1px solid #95aaba; color:inherit}
+label {display:block; margin:12px 0; font-weight:600}
+button {background:#087465;color:white; cursor:pointer; border:0;font-weight:600}
+button:hover {background:#114457;color:white}
+.secondary {background:#eaf2f6;color:#18354e}
+.disconnect {background:#a43626}
+a,summary {color:#00695c; font-weight:650; cursor:pointer}
+.signal,code {background:#eaf2f6; border-radius:6px; padding:4px 8px}
+.signal[data-state=Recent] {color:#065c50; background:#d0f8eb}
+.signal[data-state=Stale],[role=alert] {color:#963515; background:#fff1dd}
+li {margin-bottom:12px}
+table {display:block;overflow:auto;border-collapse:collapse}
+th,td {text-align:left;padding:8px;border-bottom:1px solid #d9e2e9}

@@ -1,5 +1,9 @@
 # Execution plan
 
+## M25 · Approved local onboarding
+
+Cover owner bootstrap, login, expiring viewer codes, member access, installation enrollment, first sample, isolation checks and a local PostgreSQL 18 shop. See [operator steps](docs/M25_WORKSPACE.md). Hosted changes require separate approval.
+
 **M23.5 · Trial follow-up after PR #49.** The owner approved the public site
 and one bounded staging trial. See the [current handoff](docs/SESSION_HANDOFF.md)
 and [open issues](docs/KNOWN_ISSUES.md) for outstanding verification.

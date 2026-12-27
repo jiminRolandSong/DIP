@@ -19,8 +19,9 @@ from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from starlette.middleware.base import RequestResponseEndpoint
 
-from dip import alerts, ingest, performance
+from dip import alerts, ingest, performance, personal
 from dip.adapters.accounts import Accounts, Identity
+from dip.adapters.personal import PersonalAccounts
 from dip.config import database
 from dip.counters import PATH, Latest
 from dip.enrollment import manage, page, workspace
@@ -34,7 +35,7 @@ HOST = "localhost:8444"
 ROOT = Path(__file__).parent
 
 
-def form(signup: bool, error: bool = False) -> HTMLResponse:
+def form(signup: bool, error: bool = False, invited: bool = False) -> HTMLResponse:
     title = "Create workspace" if signup else "Sign in"
     action = "/signup" if signup else "/login"
     organization = (
@@ -47,6 +48,12 @@ def form(signup: bool, error: bool = False) -> HTMLResponse:
         if signup
         else '<a href="/signup">Create workspace</a>'
     )
+    if invited:
+        if signup:
+            title = "Join workspace"
+            organization = '<label>Owner or invitation code<input type="password" name="invitation" minlength="43" maxlength="43" autocomplete="off" required></label>'
+        else:
+            link = '<a href="/signup">Use an owner or invitation code</a>'
     hint = (
         "<p>3–32 letters, digits or underscores. Use at least 15 characters for your password.</p>"
         if signup
@@ -119,19 +126,30 @@ class Gate(BrowserGate):
     async def route(self, r: Request, call_next: RequestResponseEndpoint) -> Response:
         path = r.scope["path"]
         accounts: Accounts = r.app.state.accounts
+        invited = isinstance(accounts, PersonalAccounts)
+        if (
+            invited
+            and r.scope["query_string"]
+            and path in {"/signup", "/login", "/team"}
+        ):
+            return Response(status_code=400)
         token = r.cookies.get(COOKIE, "")
         digest = fingerprint(token) if re.fullmatch("[A-Za-z0-9_-]{43}", token) else ""
         if r.method == "POST":
-            if path in {"/installations", "/alerts"}:
+            if path in {"/installations", "/alerts"} or (invited and path == "/team"):
                 if not digest or not await to_thread.run_sync(
                     accounts.identity, digest
                 ):
                     return Response(status_code=401)
+                if invited and not await to_thread.run_sync(accounts.owner, digest):
+                    return Response(status_code=403)
                 if r.scope["query_string"]:
                     return Response(status_code=400)
                 values = await read_form(r)
                 if isinstance(values, Response):
                     return values
+                if path == "/team":
+                    return await personal.change(accounts, digest, values)
                 if path == "/alerts":
                     return await alerts.configure(accounts, digest, values)
                 return await manage(r, digest, values)
@@ -149,11 +167,15 @@ class Gate(BrowserGate):
         if r.method != "GET":
             return Response(status_code=405)
         if path == "/style.css":
-            return FileResponse(ROOT / "static/style.css")
+            return FileResponse(
+                ROOT / ("personal.css" if invited else "static/style.css")
+            )
         user = await to_thread.run_sync(accounts.identity, digest) if digest else None
         if path in ("/", "/signup"):
             if not user:
-                return form(path == "/signup")
+                return form(path == "/signup", invited=invited)
+            if invited:
+                return await personal.dashboard(accounts, user, digest)
             return workspace(
                 user,
                 await to_thread.run_sync(accounts.inventory, digest),
@@ -175,21 +197,28 @@ class Gate(BrowserGate):
         values = await read_form(r)
         if isinstance(values, Response):
             return values
+        invited = isinstance(accounts, PersonalAccounts)
         expected = {"handle", "password"}
         if signup:
-            expected.add("organization")
+            expected.add("invitation" if invited else "organization")
         if set(values) != expected:
             return Response(status_code=400)
         handle = values["handle"]
         password = values["password"]
-        org = values["organization"].strip() if signup else None
+        org = None
+        if signup and invited:
+            if not re.fullmatch("[A-Za-z0-9_-]{43}", values["invitation"]):
+                return form(signup, True, invited)
+            org = fingerprint(values["invitation"])
+        elif signup:
+            org = values["organization"].strip()
         if (
             not re.fullmatch("[a-zA-Z0-9_]{3,32}", handle)
             or not 15 <= len(password) <= 128
             or not password.strip()
             or (org is not None and (not 1 <= len(org) <= 64 or not org.isprintable()))
         ):
-            return form(signup, True)
+            return form(signup, True, invited)
         token = secrets.token_urlsafe(32)
         if not await to_thread.run_sync(
             accounts.authenticate,
@@ -199,7 +228,7 @@ class Gate(BrowserGate):
             fingerprint(token),
             limiter=self.capacity,
         ):
-            return form(signup, True)
+            return form(signup, True, invited)
         response = RedirectResponse("/", 303)
         response.set_cookie(
             COOKIE, token, max_age=TTL, secure=True, httponly=True, samesite="strict"
@@ -238,11 +267,19 @@ def create_app() -> FastAPI:
     ):
         raise ValueError("Expected an isolated local account lab")
 
+    invited = "DIP_PERSONAL" in os.environ
+    if invited and (
+        os.environ["DIP_PERSONAL"] != "1" or "DIP_STORE_PROFILE" in os.environ
+    ):
+        raise ValueError("Personal workspace requires local storage")
+
     @asynccontextmanager
     async def lifespan(app: FastAPI):
-        accounts = Accounts(database("workspace"))
+        accounts = (PersonalAccounts if invited else Accounts)(database("workspace"))
         app.state.accounts = accounts
         try:
+            if invited:
+                await to_thread.run_sync(accounts.owner, "")
             await to_thread.run_sync(accounts.identity, "")
             async with asyncio.TaskGroup() as tasks:
                 task = tasks.create_task(alerts.worker(accounts))

@@ -83,3 +83,5 @@ Use independent verified HTTPS and database trust, a dedicated observer,
 installation-scoped revocation and per-organization delivery limits.
 Retain the private spool across compatible container replacements.
 See the [two-network acceptance plan](M19_REMOTE_KO.md).
+
+M25 requires invitation-only local signup, a single owner, read-only viewers, immediate access checks, owner-managed installation tokens and a visible first sample. See [ADR 0028](adr/0028-personal-workspace.md).
