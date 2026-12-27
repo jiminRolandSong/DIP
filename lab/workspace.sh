@@ -127,7 +127,7 @@ case ${1:-} in
   fi
   echo 'Visit https://localhost:8444/signup for first use, or https://localhost:8444/ to sign in.'
   openssl x509 -in "$root/web/server.crt" -noout -fingerprint -sha256
-  isolated WORKSPACE_PASSWORD 8<<<"$(cat "$root/workspace")" env DIP_PERSONAL=1 .venv/bin/python -m uvicorn \
+  isolated WORKSPACE_PASSWORD 8<<<"$(cat "$root/workspace")" env DIP_PERSONAL=1 DIP_AI_PROVIDER="${DIP_AI_PROVIDER:-}" DIP_AI_KEY_FILE="${DIP_AI_KEY_FILE:-}" .venv/bin/python -m uvicorn \
     dip.tenants:create_app --factory --host 127.0.0.1 --port 8444 --no-access-log --no-proxy-headers \
     --ssl-certfile "$root/web/server.crt" --ssl-keyfile "$root/web/server.key"
   ;;

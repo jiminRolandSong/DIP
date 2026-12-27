@@ -1,5 +1,7 @@
 # Working on DIP
 
+[M29](docs/M29_BRIEFING.md) uses simulated provider calls in tests. Require per-request consent for outbound review. Keep paid calls and live rollout on hold.
+
 [M28](docs/M28_REPLAY.md) covers private incident replay in isolated labs. Keep the personal bootstrap limited to empty stores.
 
 M27 covers [private session and lock analysis](docs/M27_SESSIONS.md) in isolated synthetic tests. Keep the default observer restricted and all hosted changes on hold.

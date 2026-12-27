@@ -1,5 +1,7 @@
 # Session handoff
 
+PR #60 merged at 78486a5. [M29](M29_BRIEFING.md) prepares on-demand weekly reports, external review and a new public overview. No new hosted changes, key setup, paid requests or public deployment. Preserve the bounded trial.
+
 PR #59 merged at 199ea68. [M28](M28_REPLAY.md) adds private replay. The new rule requires an empty personal bootstrap or a future reviewed upgrade. Preserve existing stores and the staging trial.
 
 PR #58 merged at 1d659b5. [M27](M27_SESSIONS.md) adds optional private session evidence. Review the limits and upgrade order before a separately approved rollout. Preserve the bounded trial and all existing provider resources.

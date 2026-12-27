@@ -169,6 +169,39 @@ BEGIN
  END LOOP;
 END $$;
 GRANT EXECUTE ON FUNCTION tenancy.evaluate() TO workspace;
+-- Aggregate inside the authorized revision. No sample bodies cross this boundary.
+CREATE FUNCTION tenancy.weekly(text,uuid) RETURNS jsonb
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog AS $$
+ WITH owned AS (
+   SELECT i.id,i.revision,i.label,
+     (floor(extract(epoch FROM now())/15)::bigint+1)*15-604800 AS first_slot
+   FROM tenancy.identity($1) a JOIN tenancy.installation i USING(organization_id)
+   WHERE i.id=$2 AND i.revoked_at IS NULL
+ ), samples AS (
+   SELECT (slot-first_slot)/86400 AS day_no,count(*) AS samples,
+     count(*) FILTER(WHERE payload->>'status'='available') AS available,
+     max((payload#>>'{health,connections}')::int) AS connections,
+     count(*) FILTER(WHERE payload#>>'{sessions,visibility}'='database') AS full_slots,
+     count(*) FILTER(WHERE payload#>>'{sessions,visibility}'='database'
+       AND (payload#>>'{sessions,lock_waiters}')::int>0) AS waiting
+   FROM owned i JOIN tenancy.observation o ON o.source=i.id AND o.revision=i.revision
+   WHERE slot>=first_slot AND slot<first_slot+604755 GROUP BY 1
+ ), events AS (
+   SELECT floor((extract(epoch FROM opened)-first_slot)/86400)::int AS day_no,
+     count(*) AS incidents,count(*) FILTER(WHERE outcome='recovered') AS recovered
+   FROM owned i JOIN tenancy.incident a ON a.source=i.id AND a.revision=i.revision
+   WHERE opened>=to_timestamp(first_slot) AND opened<to_timestamp(first_slot+604755)
+   GROUP BY 1
+ )
+ SELECT jsonb_build_object('label',i.label,'start',first_slot,'end',first_slot+604755,
+   'days',(SELECT jsonb_agg(jsonb_build_object('samples',coalesce(s.samples,0),
+    'available',coalesce(available,0),'connections',connections,
+    'full_slots',coalesce(full_slots,0),'waiting',coalesce(waiting,0),
+    'incidents',coalesce(incidents,0),'recovered',coalesce(recovered,0)) ORDER BY day_no)
+   FROM generate_series(0,6) AS g(day_no)
+   LEFT JOIN samples AS s USING(day_no) LEFT JOIN events USING(day_no))) FROM owned i
+$$;
+GRANT EXECUTE ON FUNCTION tenancy.weekly(text,uuid) TO workspace;
 REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA tenancy FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION tenancy.redeem(text,text,text),tenancy.owner_org(text),tenancy.team(text),
  tenancy.team_action(text,text,text),tenancy.manage(text,text,text,uuid,uuid,text),

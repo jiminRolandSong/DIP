@@ -23,6 +23,7 @@ from starlette.middleware.base import RequestResponseEndpoint
 
 from dip import (
     alerts,
+    briefing,
     database_health,
     health_view,
     ingest,
@@ -31,6 +32,7 @@ from dip import (
     replay,
     sessions,
 )
+from dip.adapters import external_ai
 from dip.adapters.accounts import Accounts, Identity
 from dip.adapters.personal import HostedAccounts, PersonalAccounts
 from dip.config import database
@@ -163,7 +165,9 @@ class Gate(BrowserGate):
         token = r.cookies.get(COOKIE, "")
         digest = fingerprint(token) if re.fullmatch("[A-Za-z0-9_-]{43}", token) else ""
         if r.method == "POST":
-            if path in {"/installations", "/alerts"} or (invited and path == "/team"):
+            if path in {"/installations", "/alerts"} or (
+                invited and path in {"/team", "/review"}
+            ):
                 if not digest or not await to_thread.run_sync(
                     accounts.identity, digest
                 ):
@@ -175,6 +179,18 @@ class Gate(BrowserGate):
                 values = await read_form(r)
                 if isinstance(values, Response):
                     return values
+                if path == "/review":
+                    answer = await to_thread.run_sync(
+                        external_ai.review, accounts, digest, values, int(time.time())
+                    )
+                    return (
+                        page(answer)
+                        if answer
+                        else Response(
+                            "Consent expired or evidence changed. Reopen the report.",
+                            409,
+                        )
+                    )
                 if path == "/team":
                     return await personal.change(
                         accounts, digest, values, r.app.state.authority
@@ -361,6 +377,30 @@ def workspace_app(
 
     if invited:
 
+        @app.get("/api/v2/installations/{source}/weekly")
+        def weekly(request: Request, source: UUID):
+            data = request.app.state.accounts.weekly(request.state.digest, source)
+            if data is None:
+                raise HTTPException(404, "Report unavailable")
+            return briefing.weekly(data)
+
+        def offer(request, ref, info):
+            digest = request.state.digest
+            if request.app.state.accounts.owner(digest):
+                return external_ai.preview(digest, ref, info)
+            return ""
+
+        @app.get("/weekly/{source}")
+        def weekly_page(request: Request, source: UUID):
+            data = weekly(request, source)
+            return page(
+                briefing.render(
+                    data,
+                    source,
+                    offer(request, ("weekly", source, None), data["insight"]),
+                )
+            )
+
         @app.get("/incidents")
         def center(request: Request, status: replay.Filter = "all"):
             return page(replay.center(notifications(request), status))
@@ -371,6 +411,7 @@ def workspace_app(
             )
             if result is None:
                 raise HTTPException(404, "Incident unavailable")
+            result[1]["insight"] = briefing.explain(result[1])
             return result
 
         @app.get("/api/v2/incidents/{incident}")
@@ -384,7 +425,13 @@ def workspace_app(
             request: Request, incident: UUID, focus: replay.Focus = "onset"
         ):
             source, data = load_incident(request, incident, focus)
-            return page(replay.render(data, source))
+            return page(
+                replay.render(
+                    data,
+                    source,
+                    offer(request, ("incident", incident, focus), data["insight"]),
+                )
+            )
 
     @app.get("/api/v2/installations/{source}/performance")
     def report(

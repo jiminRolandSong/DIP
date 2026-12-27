@@ -196,3 +196,7 @@ Use the [M27 checks](M27_SESSIONS.md) for real advisory lock contention, restric
 ## M28 · Incident replay
 
 Run the [M28 checks](M28_REPLAY.md) for window bounds, resets, missing rates, restricted visibility, notification deduplication, organization isolation, revocation and TLS replay of a sampled blocker.
+
+## M29 · Weekly reports and evidence review
+
+Run the [M29 checks](M29_BRIEFING.md) for one-time consent, role and prompt changes, mocked provider faults, full synthetic retention, browser navigation and responsive charts.

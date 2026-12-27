@@ -1,5 +1,7 @@
 # DIP project context
 
+[M29](M29_BRIEFING.md) adds private evidence guides and an on-demand weekly summary. The public overview continues to consume the same synthetic feed.
+
 [M28](M28_REPLAY.md) correlates incident state with retained M26 and M27 observations. Private labs only.
 
 [M27](M27_SESSIONS.md) projects PostgreSQL session aggregates and sample-local lock relationships from private history. Default observer permissions remain unchanged.

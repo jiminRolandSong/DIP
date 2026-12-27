@@ -61,6 +61,18 @@ try {
       .and(page.getByText("Live", { exact: true }))
       .waitFor({ timeout: 5000 });
     assert.equal(await page.locator("#active").textContent(), "7");
+    assert.equal(await page.getByRole("slider").count(), 4);
+    await page.getByRole("button", { name: "2m", exact: true }).click();
+    const plot = page.getByRole("slider", {
+      name: "Transactions over the last 2 minutes",
+    });
+    await plot.press("Home");
+    await page.getByRole("button", { name: "Expand Transactions" }).click();
+    assert.equal(await page.getByRole("slider").count(), 1);
+    await page.getByRole("button", { name: "Show all panels" }).click();
+    await page.getByRole("button", { name: "10m", exact: true }).click();
+    assert.equal(await page.getByRole("slider").count(), 4);
+    await page.evaluate(() => window.scrollTo(0, 0));
     assert.ok(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,

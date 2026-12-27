@@ -1258,3 +1258,288 @@ main.demo {
     font-size: 0;
   }
 }
+
+/* Live overview. Metric colors stay stable while findings change. */
+.site:has(.monitor) {
+  --rail: 222px;
+}
+:root:not(.light) .site:has(.monitor) {
+  --bg: #0f1115;
+  --card: #181b20;
+  --inner: #23272f;
+  --border: #343842;
+  --grid: #40454f;
+  --sub: #adb5c4;
+  --text: #edf0f6;
+}
+.site:has(.monitor) main.demo {
+  padding: 22px clamp(14px, 2vw, 32px);
+}
+.live.monitor {
+  display: block;
+}
+.monitorbar,
+.tools,
+.graphhead,
+.subbar,
+.stat,
+.signalkey,
+.cadence,
+.signalkey span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.monitorbar,
+.graphhead,
+.subbar {
+  justify-content: space-between;
+}
+.monitorbar,
+.tools,
+.signalkey {
+  flex-wrap: wrap;
+}
+.monitorbar h1 {
+  font-size: 25px;
+  letter-spacing: -0.035em;
+  margin: 4px 0;
+}
+.monitorbar small,
+.subbar,
+.cadence,
+.signalkey,
+.stat small {
+  color: var(--sub);
+  font-size: 13px;
+}
+.monitor .status {
+  margin: 0 8px 0 0;
+  font-size: 13px;
+}
+.monitor .status[data-live="true"]:before {
+  background: var(--mint);
+  box-shadow: none;
+}
+.monitor button {
+  background: var(--card);
+  color: var(--sub);
+  border: 1px solid var(--border);
+  font-size: 13px;
+  cursor: pointer;
+  padding: 7px 11px;
+  border-radius: 4px;
+}
+.monitor .tools button {
+  border-radius: 0;
+}
+.tools button + button {
+  border-left: 0;
+}
+.monitor button:hover,
+.monitor button[aria-pressed="true"] {
+  color: var(--text);
+  background: var(--inner);
+  box-shadow: inset 0 -2px var(--mint);
+}
+.cadence .icon {
+  width: 15px;
+}
+.monitor .verdict {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  background: color-mix(in srgb, var(--tone) 7%, var(--card));
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--tone);
+  border-radius: 5px;
+  margin: 16px 0;
+}
+.verdict > .icon {
+  color: var(--tone);
+  flex: none;
+}
+.monitor .verdict h2,
+.monitor .graphhead h2 {
+  margin: 0;
+  font-size: 15px;
+  letter-spacing: 0;
+  font-weight: 600;
+}
+.monitor .verdict p {
+  margin: 3px 0 0;
+  font-size: 13px;
+  color: var(--sub);
+}
+.verdict a {
+  margin-left: auto;
+  white-space: nowrap;
+  font-size: 13px;
+}
+.monitor .moment {
+  margin: 0;
+  font-size: 13px;
+}
+.graphgrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 10px;
+}
+.monitor section,
+.monitor > details {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 14px 16px;
+  min-width: 0;
+}
+.graph:only-child {
+  grid-column: 1/-1;
+}
+.g-tps {
+  --series: #73bf69;
+}
+.g-mean {
+  --series: #66adff;
+}
+.g-active {
+  --series: #b399ff;
+}
+.g-waits {
+  --series: #ffb65c;
+}
+.light .g-tps {
+  --series: #167047;
+}
+.light .g-mean {
+  --series: #2063b6;
+}
+.light .g-active {
+  --series: #7341b1;
+}
+.light .g-waits {
+  --series: #a55300;
+}
+.graphhead button {
+  padding: 4px 9px;
+  font-size: 16px;
+}
+.stat {
+  gap: 5px;
+  color: var(--series);
+  font-variant-numeric: tabular-nums;
+  align-items: baseline;
+  margin: 0 0 10px;
+}
+.stat strong {
+  font-size: 30px;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+}
+.stat small {
+  margin-left: auto;
+}
+.graph .screen {
+  height: clamp(90px, 12vh, 155px);
+}
+.graph:only-child .screen {
+  height: 36vh;
+}
+.graph .trace {
+  stroke: var(--series);
+  stroke-width: 2;
+}
+.graph .dot {
+  background: var(--series);
+  box-shadow: none;
+}
+.graph .findings {
+  height: 4px;
+  margin-top: 10px;
+}
+.graph .ticks span,
+.graph .levels span {
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+}
+.signalkey {
+  gap: 6px 18px;
+  margin: 12px 0;
+}
+.signalkey i {
+  width: 9px;
+  height: 9px;
+  background: var(--tone);
+  border-radius: 2px;
+}
+.monitor > .pair {
+  margin: 12px 0;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 345px), 1fr));
+  grid-template-rows: auto;
+}
+.monitor .path {
+  margin-top: 12px;
+}
+.monitor summary {
+  cursor: pointer;
+  font-size: 14px;
+}
+@media (max-width: 690px) {
+  .graphgrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .monitor .verdict {
+    display: block;
+  }
+  .verdict > .icon {
+    display: none;
+  }
+  .verdict a {
+    display: inline-block;
+    margin-top: 6px;
+  }
+  .monitor .tools {
+    gap: 6px;
+  }
+  .monitor .graph {
+    padding: 10px 12px;
+  }
+  .monitor .subbar {
+    flex-wrap: wrap;
+  }
+}
+.monitorbar .tools [role="group"] {
+  display: flex;
+}
+.monitorbar small,
+.stat small {
+  background: none;
+  border: 0;
+  padding: 0;
+  font-weight: 500;
+}
+.monitor .graphhead button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 28px;
+}
+.monitor .graphhead {
+  margin-bottom: 5px;
+}
+.monitor .graphhead h2 {
+  border: none;
+  padding: 0;
+}
+.monitor .tools {
+  width: auto;
+}
+.monitor .stat {
+  line-height: 1.3;
+}
+.monitor .graph .stat small {
+  display: block;
+}

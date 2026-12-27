@@ -301,3 +301,7 @@ For [local onboarding](adr/0028-personal-workspace.md), protect terminal output,
 ## M28 · Incident replay
 
 [Replay](M28_REPLAY.md) uses existing private identity and revision checks in one read-only snapshot. No additional target grant, public route, raw query, client identifier or external delivery.
+
+## M29 · Weekly reports and evidence review
+
+[ADR 0033](adr/0033-consented-review.md) limits optional external review to one owner-approved prompt and a constrained choice of check and evidence. Public pages and GET requests never trigger this path.

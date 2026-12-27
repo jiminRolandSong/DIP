@@ -8,7 +8,6 @@ import {
 import { Icon } from "../chrome";
 
 export const EVERY = 15000; // The agent samples every 15 seconds. Faster reads add nothing.
-const SPAN = 600;
 
 export type Tone = "clear" | "volume" | "slower" | "lock" | "unknown";
 // Age, active, waits, commits/s, rollbacks/s, mean ms, rule codes.
@@ -236,20 +235,30 @@ function ceiling(peak: number) {
   return [1, 2, 4, 6, 8, 10].map((n) => n * unit).find((n) => n >= peak)!;
 }
 
+function measure(p: Point | undefined, m: Metric) {
+  if (!p) return null;
+  if (m.id === "tps")
+    return p[3] === null || p[4] === null ? null : p[3] + p[4];
+  return p[m.field];
+}
+
 function Scope({
+  minutes,
   points,
   metric,
   chosen,
   choose,
   empty,
 }: {
+  minutes: number;
   points: Point[];
   metric: Metric;
   chosen: number | null;
   choose: (index: number | null) => void;
   empty: string;
 }) {
-  const value = (p: Point) => p[metric.field];
+  const SPAN = minutes * 60;
+  const value = (p: Point) => measure(p, metric);
   const x = (p: Point) => (1000 * (SPAN - Math.min(SPAN, p[0]))) / SPAN;
   const known = points.flatMap((p) => value(p) ?? []);
   const max = ceiling(Math.max(0, ...known));
@@ -303,12 +312,12 @@ function Scope({
       </div>
       <div className="screen">
         <svg
-          id="scope"
+          id={"scope-" + metric.id}
           viewBox="0 0 1000 300"
           preserveAspectRatio="none"
           role="slider"
           tabIndex={0}
-          aria-label={metric.name + " over the last 10 minutes"}
+          aria-label={metric.name + " over the last " + minutes + " minutes"}
           aria-valuemin={0}
           aria-valuemax={Math.max(0, points.length - 1)}
           aria-valuenow={chosen ?? Math.max(0, points.length - 1)}
@@ -327,13 +336,13 @@ function Scope({
             {(Object.keys(FINDINGS) as Tone[]).map((tone) => (
               <linearGradient
                 key={tone}
-                id={"fade-" + tone}
+                id={"fade-" + metric.id + "-" + tone}
                 data-tone={tone}
                 x2="0"
                 y2="1"
               >
-                <stop stopColor="var(--tone)" stopOpacity=".32" />
-                <stop offset="1" stopColor="var(--tone)" stopOpacity="0" />
+                <stop stopColor="var(--series)" stopOpacity=".32" />
+                <stop offset="1" stopColor="var(--series)" stopOpacity="0" />
               </linearGradient>
             ))}
           </defs>
@@ -345,7 +354,7 @@ function Scope({
               {run.length > 1 && (
                 <path
                   d={`${line(run)}V292H${x(run[0])}Z`}
-                  fill={`url(#fade-${tone})`}
+                  fill={`url(#fade-${metric.id}-${tone})`}
                 />
               )}
               <path
@@ -370,31 +379,24 @@ function Scope({
       </div>
       <div className="findings" role="img" aria-label="Rule result over time">
         {points.map((p, i) =>
-          x(p) < 25 ? null : (
+          x(p) < 15000 / SPAN ? null : (
             <i
               key={i}
               data-tone={toneOf(p[6])}
               data-on={chosen === i}
-              style={{ left: (x(p) - 25) / 10 + "%" }}
+              style={{
+                left: (x(p) - 15000 / SPAN) / 10 + "%",
+                width: "calc(" + 1500 / SPAN + "% - 2px)",
+              }}
             />
           ),
         )}
       </div>
       <div className="ticks" aria-hidden="true">
-        <span>10 min ago</span>
-        <span>5 min ago</span>
+        <span>{minutes} min ago</span>
+        <span>{minutes / 2} min ago</span>
         <span>Now</span>
       </div>
-      <p className="key">
-        {(["clear", "volume", "slower", "lock", "unknown"] as Tone[]).map(
-          (tone) => (
-            <span key={tone} data-tone={tone}>
-              <i />
-              {FINDINGS[tone].label}
-            </span>
-          ),
-        )}
-      </p>
     </div>
   );
 }
@@ -561,9 +563,11 @@ function Path({ view, recent }: { view: View; recent?: Point }) {
 
 export function Live({ reading }: { reading: Reading }) {
   const { view, offline } = reading;
-  const [metric, pick] = useState<Metric>(METRICS[0]);
+  const [focus, pick] = useState<Metric | null>(null);
+  const [minutes, setMinutes] = useState(10);
   const [chosen, choose] = useState<number | null>(null);
-  const { points, schedule, queries } = view;
+  const { schedule, queries } = view;
+  const points = view.points.filter((p) => p[0] < minutes * 60);
   const status = statusOf(reading);
   const latest = points.at(-1);
   const recent = latest && latest[0] < 45 ? latest : undefined;
@@ -577,100 +581,169 @@ export function Live({ reading }: { reading: Reading }) {
       ? "No measurements available"
       : "Waiting for a sample";
   return (
-    <div className="live" data-tone={tone}>
-      <div className="aura" aria-hidden="true" />
-      <div className="hero">
+    <div className="live monitor" data-tone={tone}>
+      <div className="monitorbar">
         <div>
-          <p
+          <small>PostgreSQL 18　/　Synthetic workload</small>
+          <h1>Database overview</h1>
+        </div>
+        <div className="tools">
+          <span
             className="status"
             id="status"
-            data-live={status === "Live"}
+            data-live={status.startsWith("Live")}
             aria-live="polite"
           >
             {status}
-          </p>
-          <h1 id="signal">
+          </span>
+          <div role="group" aria-label="Chart range">
+            {[2, 5, 10].map((n) => (
+              <button
+                key={n}
+                aria-pressed={minutes === n}
+                onClick={() => {
+                  choose(null);
+                  setMinutes(n);
+                }}
+              >
+                {n}m
+              </button>
+            ))}
+          </div>
+          <span className="cadence">
+            <Icon name="clock" />
+            15s
+          </span>
+        </div>
+      </div>
+      <div className="verdict">
+        <Icon name="pulse" />
+        <div>
+          <h2 id="signal">
             {recent
               ? finding.title
               : latest
                 ? "No current samples"
                 : "Waiting for samples"}
-          </h1>
-          <p id="reason">{recent ? finding.why : ""}</p>
+          </h2>
+          <p id="reason">{recent ? finding.why : empty}</p>
+          {recent && finding.next && (
+            <p>
+              <b>Check next</b> · {finding.next}
+            </p>
+          )}
         </div>
-        {recent && finding.next && (
-          <div className="advice">
-            <h2>
-              <Icon name="spark" /> What to check
-            </h2>
-            <p>{finding.next}</p>
-            <a href="#incidents">Open the incident log →</a>
-          </div>
-        )}
+        <a href="#incidents">View incidents →</a>
       </div>
-      <section className="board">
-        <div className="metrics" role="group" aria-label="Metric">
-          {METRICS.map((m) => {
-            const value = shown?.[m.field];
-            return (
-              <button
-                key={m.id}
-                aria-pressed={m === metric}
-                onClick={() => pick(m)}
-              >
-                <span>{m.name}</span>
-                <strong>
-                  <b id={m.id}>
-                    {show(value, value != null && value >= 100 ? 0 : m.digits)}
-                  </b>
-                  {m.unit && <small>{m.unit}</small>}
-                </strong>
-              </button>
-            );
-          })}
-        </div>
-        <p className="moment" data-past={Boolean(past)}>
+      <div className="subbar">
+        <span className="moment" data-past={Boolean(past)}>
           {past
             ? ago(past[0]) + " · " + FINDINGS[toneOf(past[6])].label
-            : "Latest sample · Move across the chart to look back"}
-        </p>
-        <Scope
-          points={points}
-          metric={metric}
-          chosen={past ? chosen : null}
-          choose={choose}
-          empty={empty}
-        />
-        <details>
-          <summary>Show the samples as a table</summary>
-          <div className="scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>Sample</th>
-                  {METRICS.map((m) => (
-                    <th key={m.id}>
-                      {m.name} {m.unit}
-                    </th>
-                  ))}
-                  <th>Finding</th>
-                </tr>
-              </thead>
-              <tbody>
-                {[...points].reverse().map((p) => (
-                  <tr key={p[0]}>
-                    <td>{ago(p[0])}</td>
-                    {METRICS.map((m) => (
-                      <td key={m.id}>{show(p[m.field], m.digits)}</td>
-                    ))}
-                    <td>{FINDINGS[toneOf(p[6])].label}</td>
-                  </tr>
+            : "Last " +
+              minutes +
+              " minutes · Hover or use arrow keys to compare"}
+        </span>
+        {focus && <button onClick={() => pick(null)}>Show all panels</button>}
+      </div>
+      <div className="graphgrid">
+        {METRICS.filter((m) => !focus || focus === m).map((m) => {
+          const value = measure(shown, m);
+          const readings = points.flatMap((p) => measure(p, m) ?? []);
+          return (
+            <section className={"graph g-" + m.id} key={m.id}>
+              <div className="graphhead">
+                <h2>{m.name}</h2>
+                <button
+                  aria-label={(focus ? "Restore " : "Expand ") + m.name}
+                  onClick={() => {
+                    choose(null);
+                    pick(focus ? null : m);
+                  }}
+                >
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 16 16"
+                    aria-hidden="true"
+                  >
+                    <path
+                      stroke="currentColor"
+                      fill="none"
+                      strokeWidth="1.5"
+                      d={
+                        focus
+                          ? "M1 6h5V1m9 9h-5v5"
+                          : "M1 6V1h5m9 9v5h-5M1 10v5h5m9-9V1h-5"
+                      }
+                    />
+                  </svg>
+                </button>
+              </div>
+              <div className="stat">
+                <strong id={m.id}>
+                  {show(value, value != null && value >= 100 ? 0 : m.digits)}
+                </strong>{" "}
+                {m.unit}
+                <small>
+                  Peak{" "}
+                  {show(
+                    readings.length ? Math.max(...readings) : null,
+                    m.digits,
+                  )}
+                </small>
+              </div>
+              <Scope
+                points={points}
+                metric={m}
+                chosen={past ? chosen : null}
+                choose={choose}
+                empty={empty}
+                minutes={minutes}
+              />
+            </section>
+          );
+        })}
+      </div>
+      <div className="signalkey">
+        <b>Finding strip</b>
+        {(["clear", "volume", "slower", "lock", "unknown"] as Tone[]).map(
+          (t) => (
+            <span key={t} data-tone={t}>
+              <i />
+              {FINDINGS[t].label}
+            </span>
+          ),
+        )}
+      </div>
+      <details>
+        <summary>Show the samples as a table</summary>
+        <div className="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Sample</th>
+                {METRICS.map((m) => (
+                  <th key={m.id}>
+                    {m.name} {m.unit}
+                  </th>
                 ))}
-              </tbody>
-            </table>
-          </div>
-        </details>
-      </section>
+                <th>Finding</th>
+              </tr>
+            </thead>
+            <tbody>
+              {[...points].reverse().map((p) => (
+                <tr key={p[0]}>
+                  <td>{ago(p[0])}</td>
+                  {METRICS.map((m) => (
+                    <td key={m.id}>{show(measure(p, m), m.digits)}</td>
+                  ))}
+                  <td>{FINDINGS[toneOf(p[6])].label}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </details>
       <div className="pair">
         <Ranking queries={offline || !recent ? [] : queries} />
         {schedule && <Cycle schedule={schedule} />}

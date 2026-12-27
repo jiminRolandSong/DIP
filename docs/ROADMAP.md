@@ -125,3 +125,7 @@ Validate [session and lock evidence](M27_SESSIONS.md) using synthetic contention
 ## M28 · Incident replay
 
 Review [private replay](M28_REPLAY.md) and false-positive controls before using incident evidence for explanations.
+
+## M29 · Weekly reports and evidence review
+
+Verify [consented external review and weekly reporting](M29_BRIEFING.md) before a separately approved stability trial.

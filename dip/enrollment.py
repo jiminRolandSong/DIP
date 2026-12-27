@@ -34,6 +34,7 @@ def card(
     stream: dict | None = None,
     *,
     readonly: bool = False,
+    weekly: bool = False,
 ) -> str:
     state = "Waiting for agent"
     details = "Start the agent using the latest token, then refresh."
@@ -51,6 +52,8 @@ def card(
        """
     if not stream or stream["beat"]["engine"] == "postgresql":
         header += f'<p><a href="/health/{item.id}">Database health →</a> · <a href="/sessions/{item.id}">Sessions &amp; locks →</a></p>'
+    if weekly:
+        header += f'<p><a href="/weekly/{item.id}">Weekly report →</a></p>'
     if readonly:
         return (
             header
