@@ -96,7 +96,7 @@ function Change({
 const precise = (at: number) => new Date(at).toLocaleTimeString("en-GB"); // 24 hours, with seconds.
 
 /** The measured six minutes behind one incident, like the worked example. */
-function Evidence({
+export function Evidence({
   incident,
   detail: [age, intervals],
   at,

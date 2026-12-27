@@ -1,5 +1,7 @@
 # Session handoff
 
+PR #61 merged at 1b5c36d. [M29.5](M29_5_SHOWCASE.md) expands the public menu and synthetic scenarios. The Worker and offline publication remain separate, approval-gated steps.
+
 PR #60 merged at 78486a5. [M29](M29_BRIEFING.md) prepares on-demand weekly reports, external review and a new public overview. No new hosted changes, key setup, paid requests or public deployment. Preserve the bounded trial.
 
 PR #59 merged at 199ea68. [M28](M28_REPLAY.md) adds private replay. The new rule requires an empty personal bootstrap or a future reviewed upgrade. Preserve existing stores and the staging trial.

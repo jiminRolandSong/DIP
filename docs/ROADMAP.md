@@ -129,3 +129,7 @@ Review [private replay](M28_REPLAY.md) and false-positive controls before using 
 ## M29 · Weekly reports and evidence review
 
 Verify [consented external review and weekly reporting](M29_BRIEFING.md) before a separately approved stability trial.
+
+## M29.5 · Public feature tour
+
+[Explore the public feature tour](M29_5_SHOWCASE.md) and verify the selected release separately from the private Workspace.

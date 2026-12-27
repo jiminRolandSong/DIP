@@ -20,6 +20,8 @@ You can investigate a spike without collecting SQL text.
 
 [M29 weekly reports](docs/M29_BRIEFING.md) add private evidence guides and optional one-time external review. The updated public overview in this branch compares four charts on one timeline.
 
+[Explore the M29.5 feature tour](docs/M29_5_SHOWCASE.md) from query load to lock evidence, simulated AI review and weekly reports. The updated bundle requires a separate publication step.
+
 ## Watch it live
 
 The [live view](https://dip-ingress.dip-staging-741e6515.workers.dev/) follows one private PostgreSQL 18

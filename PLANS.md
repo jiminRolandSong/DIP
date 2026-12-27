@@ -1,5 +1,9 @@
 # Execution plan
 
+## M29.5 · Public feature tour
+
+Expand the [public and offline walkthroughs](docs/M29_5_SHOWCASE.md) with synchronized monitoring, investigation, intelligence, management and lab pages. Keep all real administration private.
+
 ## M29 · Private evidence and public overview
 
 Add [weekly reports, consented external assistance and a synchronized public overview](docs/M29_BRIEFING.md). Test with synthetic inputs and mock providers only.

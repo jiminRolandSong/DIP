@@ -208,3 +208,89 @@ test("public v2 routes work offline at the Pages subpath", async ({ page }) => {
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
   expect(unexpected).toEqual([]);
 });
+
+test("showcase keeps private features simulated and navigable", async ({
+  page,
+}) => {
+  const unexpected: string[] = [];
+  await page.route("**/*", (route) => {
+    const u = new URL(route.request().url());
+    if (
+      u.origin === "https://demo.invalid" &&
+      /^\/(index\.html|demo\.js|demo\.css|style\.css)$/.test(u.pathname)
+    )
+      return route.fulfill({ path: resolve("dist", u.pathname.slice(1)) });
+    unexpected.push(u.pathname);
+    return route.abort();
+  });
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  const open = async (name: string) => {
+    await page
+      .getByRole("navigation", { name: "Pages" })
+      .getByRole("link", { name, exact: true })
+      .click();
+    await expect(page.locator("h1")).toHaveText(name);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+  };
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.goto("https://demo.invalid/index.html#health");
+  await button("All pages").click();
+  await button("Intelligence").click();
+  await expect(page.getByRole("link", { name: "AI Advisor" })).toBeHidden();
+  await button("Intelligence").click();
+  await open("Sessions");
+  await button("Restricted observer").click();
+  await expect(page.locator(".readings")).toHaveCount(0);
+  await button("Database-wide").click();
+  await open("Locks & blocking");
+  await expect(page.locator(".edges strong")).toHaveCount(3);
+  await button("After").click();
+  await expect(page.locator(".edges")).toHaveCount(0);
+  await open("Incident replay");
+  await button("During").click();
+  await expect(page.locator(".readings")).toContainText("-86.9%");
+  await page.getByLabel("Replay sample").press("End");
+  await expect(page.getByRole("heading", { name: "Recovered" })).toBeVisible();
+  await open("AI Advisor");
+  await expect(button("Run simulated review")).toBeDisabled();
+  await page.getByRole("checkbox").check();
+  await button("Run simulated review").click();
+  await expect(page.getByRole("status")).toContainText("Selected evidence");
+  await button("Reset example").click();
+  await expect(button("Run simulated review")).toBeDisabled();
+  await open("Weekly reports");
+  await page.getByRole("button", { name: /Day 7/ }).click();
+  await expect(page.getByText(/5757 observations/)).toBeVisible();
+  await open("Notification center");
+  await button("Acknowledge").click();
+  await button("Open").click();
+  await expect(page.getByText("No matching incidents.")).toBeVisible();
+  await button("Mute notices").click();
+  await expect(button("Resume notices")).toBeVisible();
+  await open("Agents");
+  await button("Disconnected").click();
+  await expect(page.locator(".readings")).toContainText("Queued5");
+  await open("Query performance");
+  await button("Mean time").click();
+  await expect(page.locator(".barline").first()).toContainText("Query 3");
+  await open("Sample history");
+  await button("Lock waits").click();
+  await expect(page.locator("tbody tr")).toHaveCount(4);
+  await open("Settings");
+  await button("Light").click();
+  await expect(page.locator("html")).toHaveClass("light");
+  await page.setViewportSize({ width: 1280, height: 850 });
+  await button("Compact sidebar").click();
+  await button("Monitoring").click();
+  await expect(
+    page.getByRole("link", { name: "Database health" }),
+  ).toBeHidden();
+  await button("Monitoring").click();
+  await open("Database health");
+  expect(unexpected).toEqual([]);
+});
