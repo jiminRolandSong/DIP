@@ -1,5 +1,7 @@
 # DIP project context
 
+[M28](M28_REPLAY.md) correlates incident state with retained M26 and M27 observations. Private labs only.
+
 [M27](M27_SESSIONS.md) projects PostgreSQL session aggregates and sample-local lock relationships from private history. Default observer permissions remain unchanged.
 
 [M26](M26_HEALTH.md) adds private PostgreSQL health without a managed schema change. Provider deployment remains on hold.

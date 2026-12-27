@@ -121,3 +121,7 @@ Accept read-only database health when both owner and viewer can inspect sparse s
 ## M27 · Session evidence
 
 Validate [session and lock evidence](M27_SESSIONS.md) using synthetic contention without adding runtime privileges. Live verification remains subject to the existing deployment gates.
+
+## M28 · Incident replay
+
+Review [private replay](M28_REPLAY.md) and false-positive controls before using incident evidence for explanations.

@@ -2,11 +2,42 @@
 
 import sqlalchemy as sa
 
+from dip import replay
 from dip.adapters.accounts import Accounts
 
 
 class PersonalAccounts(Accounts):
     """Invite-only local store. Keep the original synthetic lab independent."""
+
+    def incident(self, digest, incident_id, focus, now):
+        # Authorize the event and read the same installation revision in one snapshot.
+        with self.engine.begin() as conn:
+            conn.exec_driver_sql(
+                "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY"
+            )
+            data = conn.scalar(
+                sa.text("SELECT tenancy.alerts(:digest)"), {"digest": digest}
+            )
+            event = next(
+                (i for i in data["incidents"] if i["id"] == str(incident_id)), None
+            )
+            if not event or (focus == "closure" and not event["closed"]):
+                return None
+            _, _, start, end = replay.window(event, focus, now)
+            rows = conn.scalar(
+                sa.text(
+                    "SELECT tenancy.series(:digest,CAST(:source AS uuid),:start,:end)"
+                ),
+                {
+                    "digest": digest,
+                    "source": event["source"],
+                    "start": start - 15,
+                    "end": end + 1,
+                },
+            )
+        if rows is None:
+            return None
+        return event["source"], replay.analyze(event, data["inbox"], rows, focus, now)
 
     def authenticate(self, handle, password, organization, digest):
         if organization is None:

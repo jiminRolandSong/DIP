@@ -28,6 +28,7 @@ from dip import (
     ingest,
     performance,
     personal,
+    replay,
     sessions,
 )
 from dip.adapters.accounts import Accounts, Identity
@@ -357,6 +358,33 @@ def workspace_app(
     @app.get("/api/v2/alerts")
     def notifications(request: Request) -> dict:
         return request.app.state.accounts.alerts(request.state.digest)
+
+    if invited:
+
+        @app.get("/incidents")
+        def center(request: Request, status: replay.Filter = "all"):
+            return page(replay.center(notifications(request), status))
+
+        def load_incident(request, incident, focus):
+            result = request.app.state.accounts.incident(
+                request.state.digest, incident, focus, int(time.time())
+            )
+            if result is None:
+                raise HTTPException(404, "Incident unavailable")
+            return result
+
+        @app.get("/api/v2/incidents/{incident}")
+        def replay_data(
+            request: Request, incident: UUID, focus: replay.Focus = "onset"
+        ):
+            return load_incident(request, incident, focus)[1]
+
+        @app.get("/incidents/{incident}")
+        def replay_page(
+            request: Request, incident: UUID, focus: replay.Focus = "onset"
+        ):
+            source, data = load_incident(request, incident, focus)
+            return page(replay.render(data, source))
 
     @app.get("/api/v2/installations/{source}/performance")
     def report(

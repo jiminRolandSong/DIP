@@ -297,3 +297,7 @@ For [local onboarding](adr/0028-personal-workspace.md), protect terminal output,
 ## M27 · Session evidence
 
 [ADR 0031](adr/0031-session-evidence.md) prohibits raw session identifiers and free text in session observations. No new runtime grant, session cancellation or public demo access is authorized.
+
+## M28 · Incident replay
+
+[Replay](M28_REPLAY.md) uses existing private identity and revision checks in one read-only snapshot. No additional target grant, public route, raw query, client identifier or external delivery.

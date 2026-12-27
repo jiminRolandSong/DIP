@@ -131,8 +131,71 @@ def check(root):
     page = viewer.get("/").text
     assert "Recent" in page and "Manage token" not in page
     assert viewer.get(f"/history/{source}").status_code == 200
+    # Only this disposable store. Roll back the three-slot fixture before agent resume.
+    assert sql(f"""
+        BEGIN;
+        SELECT pg_advisory_xact_lock(170017);
+        UPDATE tenancy.observation SET slot=floor(extract(epoch FROM now())/15)::bigint*15;
+        UPDATE tenancy.stream SET fresh_slot=(SELECT slot FROM tenancy.observation),beats=2,beat_at=now(),muted_until=now()+interval '1 hour'
+          WHERE source='{source}';
+        UPDATE tenancy.observation SET received=to_timestamp(slot),payload=payload ||
+          jsonb_build_object('sessions',jsonb_build_object('visibility','visible','lock_waiters',1),
+            'observed',slot,'target_time',slot,'tick',100)
+          WHERE source='{source}';
+        INSERT INTO tenancy.observation(source,revision,event_id,slot,received,payload)
+          SELECT source,revision,gen_random_uuid(),slot-d,to_timestamp(slot-d),
+            payload || jsonb_build_object('observed',slot-d,'target_time',slot-d,'tick',100-d)
+          FROM tenancy.observation CROSS JOIN unnest(ARRAY[15,30]) d WHERE source='{source}';
+        SELECT tenancy.evaluate();
+        SELECT count(*) FROM tenancy.incident WHERE rule='contention';
+        SAVEPOINT gap;
+        UPDATE tenancy.observation SET payload=jsonb_set(payload,'{{sessions,visibility}}','"database"');
+        UPDATE tenancy.observation SET slot=slot-60 WHERE slot=(SELECT min(slot) FROM tenancy.observation);
+        SELECT tenancy.evaluate();
+        SELECT count(*) FROM tenancy.incident WHERE rule='contention';
+        ROLLBACK TO gap;
+        UPDATE tenancy.observation SET payload=jsonb_set(payload,'{{sessions,visibility}}','"database"');
+        SELECT tenancy.evaluate();
+        SELECT count(*) FROM tenancy.incident WHERE rule='contention';
+        SELECT count(*) FROM tenancy.notice;
+        UPDATE tenancy.stream SET muted_until=NULL;
+        SELECT tenancy.evaluate();
+        SELECT tenancy.evaluate();
+        SELECT count(*) FROM tenancy.notice;
+        UPDATE tenancy.observation SET payload=jsonb_set(payload,'{{sessions,lock_waiters}}','0')
+          WHERE slot=(SELECT max(slot) FROM tenancy.observation);
+        SELECT tenancy.evaluate();
+        SELECT count(*) FROM tenancy.incident WHERE closed IS NULL AND rule='contention';
+        UPDATE tenancy.observation SET payload=jsonb_set(payload,'{{sessions,lock_waiters}}','0');
+        SELECT tenancy.evaluate();
+        SELECT tenancy.evaluate();
+        SELECT count(*) FROM tenancy.incident WHERE outcome='recovered' AND rule='contention';
+        SELECT count(*) FROM tenancy.notice;
+        ROLLBACK;
+    """).split() == ["0", "0", "1", "0", "1", "1", "1", "2"]
+    ticket, revision = (
+        sql(f"""INSERT INTO tenancy.incident(source,revision,rule,version,evidence)
+        SELECT source,revision,'signal',1,'{{"reason":"available","failures":0}}'
+        FROM tenancy.stream WHERE source='{source}' RETURNING id,revision;""").split(
+            "|"
+        )
+    )
+    detail = f"/incidents/{ticket}"
+    assert detail in viewer.get("/incidents").text
+    assert "15-second snapshots" in viewer.get(detail).text
+    assert other.get(detail).status_code == 404
+    assert other.get("/api/v2" + detail).status_code == 404
+    assert client().get(detail).status_code == 401
+    assert owner.get(detail + "?focus=closure").status_code == 404
+    ack = {"action": "ack", "source": source, "revision": revision, "incident": ticket}
+    post(viewer, "alerts", 403, **ack)
+    post(owner, "alerts", 303, **ack)
+    post(owner, "alerts", 409, **ack)
+    assert detail in owner.get("/incidents?status=acknowledged").text
+    assert viewer.get("/api/v2" + detail).json()["state"] == "acknowledged"
     post(owner, "team", 303, action="disable", value="viewer")
     assert viewer.get("/api/v1/me").status_code == 401
+    assert viewer.get(detail).status_code == 401
     post(viewer, "login", 401, handle="viewer", password=password)
     post(owner, "logout", 303)
     post(owner, "login", 303, handle="owner", password=password)

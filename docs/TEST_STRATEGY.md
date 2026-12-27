@@ -192,3 +192,7 @@ Run `uv run pytest -q tests/test_database_health.py tests/test_gateway.py`, `uv 
 ## M27 · Session evidence
 
 Use the [M27 checks](M27_SESSIONS.md) for real advisory lock contention, restricted and full visibility, wire limits, access isolation, timing and storage measurements.
+
+## M28 · Incident replay
+
+Run the [M28 checks](M28_REPLAY.md) for window bounds, resets, missing rates, restricted visibility, notification deduplication, organization isolation, revocation and TLS replay of a sampled blocker.

@@ -241,6 +241,17 @@ def check(code):
         assert first["size_bytes"] > 0 and first["uptime_seconds"] is not None
         assert first["tps"] is None and first["quality"] == "baseline"
         assert "Database health" in page
+        # Attach a synthetic closed incident to the sampled real lab lock.
+        with sa.create_engine(url("migrator")).begin() as conn:
+            ticket = conn.scalar(
+                sa.text("""INSERT INTO tenancy.incident
+                (source,revision,rule,version,evidence,closed,outcome)
+                SELECT source,revision,'delivery',1,'{"reason":"available","failures": 0}',now(),'recovered'
+                FROM tenancy.stream WHERE source=:source RETURNING id"""),
+                {"source": source},
+            )
+        detail = f"/incidents/{ticket}?focus=closure"
+        assert "Idle in transaction" in client.get(detail).text
         with httpx2.Client(
             base_url=origin, verify=context, trust_env=False, headers={"Origin": origin}
         ) as viewer:
@@ -256,6 +267,7 @@ def check(code):
                 == 303
             )
             assert "private-shop" in viewer.get("/").text
+            assert "Idle in transaction" in viewer.get(detail).text
             assert (
                 viewer.post(
                     "/installations", data={"action": "register", "label": "blocked"}
@@ -274,6 +286,7 @@ def check(code):
             assert viewer.get(f"/history/{source}").status_code == 401
             assert viewer.get(health_path).status_code == 401
             assert viewer.get(session_path).status_code == 401
+            assert viewer.get(detail).status_code == 401
         assert (
             client.post(
                 "/installations",
@@ -287,6 +300,7 @@ def check(code):
             capture_output=True,
         )
         assert result.returncode and b"delivery status 401" in result.stdout
+        assert client.get(detail).status_code == 404
         assert client.post("/logout").status_code == 303
         assert client.get(f"/history/{source}").status_code == 401
 

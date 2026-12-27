@@ -16,6 +16,8 @@ You can investigate a spike without collecting SQL text.
 
 [M27 sessions and locks](docs/M27_SESSIONS.md) shows visible PostgreSQL activity, long transactions and sampled blocking relationships in the private workspace.
 
+[M28 incident replay](docs/M28_REPLAY.md) connects the private notification center to transaction rates and blocking graphs around an incident.
+
 ## Watch it live
 
 The [live view](https://dip-ingress.dip-staging-741e6515.workers.dev/) follows one private PostgreSQL 18
