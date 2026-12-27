@@ -99,3 +99,9 @@ budget before unattended operation. The proposed M24–M30 sequence is
 PostgreSQL installation, invitation onboarding, metric history, sessions
 and locks, incident replay and notifications, grounded reports, then a
 14-day reliability gate. Each milestone requires separate scope approval.
+
+## M24 · Local PostgreSQL preview
+
+[Connection and setup](M24_LOCAL_PREFLIGHT.md) and [offline signed update
+drills](M24_UPDATES.md) use disposable targets. Review bootstrap trust,
+signing custody and independent-site recovery before customer release.

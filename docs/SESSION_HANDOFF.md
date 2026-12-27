@@ -1,9 +1,9 @@
 # Session handoff
 
-**Reviewed source** — main at cc61c2c after PR #53. Railway recorded one
+**Reviewed source** — main at de86ee4 after PR #54. Railway recorded one
 finished event and workload VM shutdown at 11:28 UTC on Dec 26. Collection
 continued. See PR #52 for 5,760 distinct aligned slots and PR #51 for
-capacity. Obtain volume metadata and the protected trial receipt next.
+capacity. See the week report for paired volume measurements.
 Do not enable retention on this existing installation. See ADR 0025.
 
 Read [AGENTS.md](../AGENTS.md), [project context](PROJECT_CONTEXT.md) and
@@ -16,7 +16,7 @@ Korean for owner updates. Preserve existing Korean operator guides.
 The original 24-hour run is complete. The owner continued a separate
 [bounded week](experiments/M23_5_WEEK.md) with read-only monitoring.
 Check actual finish against the expected Jan 2 deadline. SSH measurements
-from the operator are still needed. No extension or redeployment.
+are recorded in the week report. Provider accounting is unresolved. No extension or redeployment.
 M24 is limited to the [local preview](M24_LOCAL_PREFLIGHT.md).
 
 1. Read the protected start receipt, original UTC deadline and Railway restart
@@ -65,3 +65,7 @@ size and the agent volume daily during any approved operation. Escalate
 unexpected growth immediately. The forecast is not a safety guarantee.
 Do not use global cleanup or backdate enrollment. For a new stream use
 ADR 0025 and recheck disk attribution, recovery and the cost ceiling.
+
+M24.5 and M24.6 are a [local signed release rehearsal](M24_UPDATES.md).
+No production signing key, deployment, real customer connection or update
+of an existing installation is authorized. Keep the bounded week intact.

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Synthetic target on a random loopback port. No receiver or enrollment.
+# Synthetic target and acknowledgment fixture on random loopback ports.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 umask 077
@@ -64,3 +64,20 @@ if result=$(probe); then exit 1; fi
 [[ $result == "PostgreSQL probe: unavailable" ]]
 echo "Rejected overprivileged role and TLS name mismatch"
 .venv/bin/python -m lab.check_cli "$tmp" "${port##*:}"
+# Simulate credential rotation and a full restart of this disposable target.
+sed -i "s/127.0.0.1/localhost/" "$tmp/profile/agent.toml"
+openssl rand -hex 32 > "$tmp/profile/password"
+if result=$(probe); then exit 1; fi
+[[ $result == "PostgreSQL probe: unavailable" ]]
+printf '%s\n' "$key" > "$tmp/profile/password"
+docker restart "$name" >/dev/null
+for i in {1..45}; do
+  if docker exec "$name" pg_isready -h 127.0.0.1 -U postgres >/dev/null; then break; fi
+  sleep 1
+done
+# Docker may reassign the ephemeral loopback port on restart.
+port=$(docker port "$name" 5432/tcp)
+sed -i "s/^port = .*/port = ${port##*:}/;s/127.0.0.1/localhost/" "$tmp/profile/agent.toml"
+result=$(probe)
+[[ $result == *'"transactions": "available"'* ]]
+echo "Verified fresh probe after target restart"

@@ -171,3 +171,10 @@ Run lab/check-preflight.sh with PG_MAJOR 16 and 18 in the isolated Linux
 lab. Use the host suite in lab/trial for setup, queue and privacy checks.
 The local TLS fixture checks the expected bearer and typed v2 payloads
 without contacting a deployed receiver. Keep hosted verification separate.
+
+## M24.5–M24.6
+
+[Manual release tests](M24_UPDATES.md) cover invalid signatures, incompatible
+formats, failed import, locked installations, failed atomic replacement,
+post-activation corruption, replay after rollback and retained data.
+Keep real signing keys and provider access out of these tests.
