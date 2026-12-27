@@ -106,7 +106,14 @@ case ${1:-} in
   ./dip-agent doctor "$agent" --receiver-tls
   ./dip-agent run "$agent" --once
   ;;
- run) exec ./dip-agent run "$agent" ;;
+ run)
+  # The one-shot connection or a previous run may already own this UTC slot.
+  if [[ -f "$agent/data/health.json" ]]; then
+    echo 'Waiting for the next 15-second sample window.'
+    .venv/bin/python -c 'import time; time.sleep(16 - time.time() % 15)'
+  fi
+  exec ./dip-agent run "$agent"
+  ;;
  status) exec ./dip-agent status "$agent" ;;
  order) shop -c 'SET ROLE shopper; SELECT place_order()' ;;
  stop) docker stop "$name-shop" "$name-store" >/dev/null ;;

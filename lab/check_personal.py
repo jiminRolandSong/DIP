@@ -1,6 +1,7 @@
 """Exercise only a fresh private pair of test containers."""
 
 import hashlib
+import json
 import os
 import re
 import secrets
@@ -131,7 +132,65 @@ def check(root):
     post(viewer, "login", 401, handle="viewer", password=password)
     post(owner, "logout", 303)
     post(owner, "login", 303, handle="owner", password=password)
-    print("Personal workspace passed")
+    return password, source
+
+
+def ready(server, root):
+    for _ in range(180):
+        if server.poll() is not None:
+            raise RuntimeError("Workspace startup failed")
+        if (root / "ready").exists():
+            try:
+                if (
+                    httpx2.get(
+                        URL,
+                        verify=ssl.create_default_context(
+                            cafile=root / "web/server.crt"
+                        ),
+                        trust_env=False,
+                    ).status_code
+                    == 200
+                ):
+                    return
+            except httpx2.TransportError:
+                pass
+        time.sleep(1)
+    raise TimeoutError
+
+
+def resume(root, password, source):
+    with httpx2.Client(
+        base_url=URL,
+        headers={"Origin": URL},
+        verify=ssl.create_default_context(cafile=root / "web/server.crt"),
+        trust_env=False,
+    ) as client:
+        assert (
+            client.post(
+                "/login", data={"handle": "owner", "password": password}
+            ).status_code
+            == 303
+        )
+        path = f"/api/v2/installations/{source}/metrics"
+        before = client.get(path).json()["items"]
+        assert len(before) == 1
+        agent = subprocess.Popen(["./dip-workspace", "run"])
+        try:
+            for _ in range(45):
+                time.sleep(1)
+                assert agent.poll() is None
+                if len(client.get(path).json()["items"]) >= 3:
+                    break
+            else:
+                raise TimeoutError("Expected two additional samples")
+            state = json.loads(subprocess.check_output(["./dip-workspace", "status"]))
+            assert (
+                state["dropped"] == state["queued"] == 0 and not state["storage_error"]
+            )
+        finally:
+            agent.terminate()
+            agent.wait(timeout=15)
+    print("Personal workspace and restart passed")
 
 
 def main():
@@ -144,28 +203,16 @@ def main():
                 ["./dip-workspace", "start"], stdout=log, stderr=log
             )
             try:
-                for _ in range(180):
-                    if server.poll() is not None:
-                        raise RuntimeError("Workspace startup failed")
-                    if (root / "ready").exists():
-                        try:
-                            if (
-                                httpx2.get(
-                                    URL,
-                                    verify=ssl.create_default_context(
-                                        cafile=root / "web/server.crt"
-                                    ),
-                                    trust_env=False,
-                                ).status_code
-                                == 200
-                            ):
-                                break
-                        except httpx2.TransportError:
-                            pass
-                    time.sleep(1)
-                else:
-                    raise TimeoutError
-                check(root)
+                ready(server, root)
+                password, source = check(root)
+                server.terminate()
+                server.wait(timeout=15)
+                subprocess.run(["./dip-workspace", "stop"], check=True)
+                server = subprocess.Popen(
+                    ["./dip-workspace", "start"], stdout=log, stderr=log
+                )
+                ready(server, root)
+                resume(root, password, source)
             finally:
                 server.terminate()
                 server.wait(timeout=15)

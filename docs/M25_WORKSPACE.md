@@ -37,7 +37,7 @@ Workspace settings let the owner rename the workspace.
    profile, checks both TLS peers and sends one sample.
 3. Choose **Check first sample**. Expect **Recent** and a UTC timestamp.
    Use **Refresh** to update the page. A sample becomes stale after 45 seconds.
-4. For continuous sampling run `./dip-workspace run` in B. In a third terminal
+4. For continuous sampling run `./dip-workspace run` in B. The agent waits for the next 15-second window to avoid duplicate delivery. In a third terminal
    `./dip-workspace order` performs one synthetic checkout. After two 15-second
    windows refresh **Sample history**. Inspect `./dip-workspace status` as needed.
    The observer sees transaction totals. Query attribution can be unavailable
