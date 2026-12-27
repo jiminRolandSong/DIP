@@ -276,3 +276,10 @@ Protect the profile, queue and local health metadata with a dedicated OS
 account and private storage. No customer deployment or public enrollment.
 Do not place keys, credentials or SSH output in Git. Database password
 and receiver token stay on separate authentication paths.
+
+### Offline release trust
+
+[ADR 0027](adr/0027-offline-agent-releases.md) defines the local bootstrap
+and signature boundary. Independent key authentication precedes pinning.
+Use a dedicated signing identity. Never distribute the private signing key
+to the agent, store it in Git or use the Railway access key for signing.

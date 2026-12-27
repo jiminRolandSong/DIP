@@ -196,6 +196,7 @@ source = { virtual = "." }
 dependencies = [
     { name = "alembic" },
     { name = "argon2-cffi" },
+    { name = "cryptography" },
     { name = "fastapi" },
     { name = "psycopg", extra = ["binary"] },
     { name = "pymysql", extra = ["rsa"] },
@@ -214,6 +215,7 @@ dev = [
 requires-dist = [
     { name = "alembic" },
     { name = "argon2-cffi", specifier = ">=25.1.0" },
+    { name = "cryptography", specifier = ">=46" },
     { name = "fastapi" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.2" },
     { name = "pymysql", extras = ["rsa"], specifier = ">=1.1.2" },

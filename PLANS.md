@@ -425,3 +425,10 @@ No authorization to run a workload, deploy, schedule or delete hosted data.
 The owner approved local PostgreSQL 16/18 validation, a minimal role
 script, profile setup and diagnostics alongside M23.5 stabilization.
 See ADR 0026. Live customer connections and signed releases remain separate.
+
+## M24.5–M24.6 · Manual releases and recovery
+
+Owner-approved local synthetic work. Verify signed, compatible packages,
+reject replay, retain one rollback candidate, and test recovery from a
+lost connection, a changed password and a disposable database restart.
+See ADR 0027. No hosted updates, automatic downloads or real release keys.

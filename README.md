@@ -120,3 +120,10 @@ See [retention constraints](docs/adr/0025-demo-counter-pairs.md).
 [Install a private profile and check the target](docs/M24_LOCAL_PREFLIGHT.md)
 with `./dip-agent install`, `doctor`, `status` and explicit `run`.
 Synthetic use only. See [ADR 0026](docs/adr/0026-local-agent-cli.md).
+
+### Signed update and recovery drill
+
+Use the [offline release guide](docs/M24_UPDATES.md) for local version
+checks, pinning, manual verification, activation and rollback. Run
+`.venv/bin/pytest -q lab/trial/test_agent_release.py` and
+`PG_MAJOR=16 bash lab/check-preflight.sh`, then repeat with PG_MAJOR=18.

@@ -198,7 +198,7 @@ def run_v2(
                 **state,
             )
         status = deliver(point)
-        if report:
+        if report and (not once or status != 201):
             report({**state, "accepted": status == 201})
         return status
 
@@ -244,6 +244,9 @@ def run_v2(
             if status != 201:
                 return 1
             flush()
+            if report:
+                # Final local queue state after the one-shot replay.
+                report({**state, "accepted": True})
             return int(
                 stop.is_set()
                 or state["storage_error"]

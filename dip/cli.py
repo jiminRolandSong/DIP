@@ -77,7 +77,7 @@ def private(path):
         raise ValueError("Private directory required")
 
 
-def main(argv=None):
+def parse_args(argv=None):
     parser = argparse.ArgumentParser(prog="dip-agent", description=__doc__)
     sub = parser.add_subparsers(required=True, dest="command")
     for command in ("status", "doctor", "run"):
@@ -103,7 +103,11 @@ def main(argv=None):
     action.add_argument("--port", type=int, default=5432)
     for flag in ("target-ca", "cloud-ca", "password-file", "token-file"):
         action.add_argument("--" + flag, required=True, type=Path)
-    args = parser.parse_args(argv)
+    return parser.parse_args(argv)
+
+
+def main(argv=None):
+    args = parse_args(argv)
     root = args.directory
     profile = root / "profile"
     data = root / "data"
