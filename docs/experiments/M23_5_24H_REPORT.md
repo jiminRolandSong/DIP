@@ -38,7 +38,7 @@ and compare their deltas with the same period and mount in provider metrics.
 For example, on an isolated Docker host with AGENT_CONTAINER set, run
 
 ```sh
-docker exec -i "$AGENT_CONTAINER" python - < lab/agent_disk.py
+docker exec -i "$AGENT_CONTAINER" python - < dip/disk.py
 ```
 
 This only reads filesystem metadata. Filesystem usage can include unrelated

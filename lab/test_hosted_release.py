@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from deploy import hosted
-from lab.agent_disk import snapshot
+from dip.disk import snapshot
 
 
 def test_scram_keys_match_rfc_7677():

@@ -17,6 +17,7 @@ from tempfile import TemporaryDirectory
 from threading import Event, Thread
 
 from dip.agent import run_v2
+from dip.disk import DiskLog, snapshot
 from dip.origin import destination
 from dip.remote import DATA, Settings, installation
 
@@ -93,11 +94,14 @@ def health(data: Path, now: float) -> dict:
 
 
 class Reporter:
-    def __init__(self, data: Path):
+    def __init__(self, data: Path, disk_log=False):
+        self.disk = DiskLog(data) if disk_log else None
         self.path = data / HEALTH
         self.delivered = None
 
     def __call__(self, state: dict) -> None:
+        if self.disk:
+            self.disk()
         now = time.time()
         if state["accepted"]:
             self.delivered = now
@@ -111,7 +115,7 @@ class Reporter:
             pass  # A full volume already reports storage_error upstream.
 
 
-def run(env, data: Path, shutdown: Event, once: bool = False) -> int:
+def run(env, data: Path, shutdown: Event, once: bool = False, *, disk_log=False) -> int:
     config = settings(env)
     # System roots for the public Worker certificate. Only the lab overrides them.
     cloud = ssl.create_default_context(cadata=env.get("DIP_CLOUD_CA_PEM"))
@@ -131,7 +135,7 @@ def run(env, data: Path, shutdown: Event, once: bool = False) -> int:
                 endpoint=destination(config.endpoint),
                 marker=MARKER,
                 shutdown=shutdown,
-                report=Reporter(data),
+                report=Reporter(data, disk_log),
             )
         finally:
             adapter.close()
@@ -143,8 +147,19 @@ def main() -> int:
     group.add_argument("--check", action="store_true", help="Validate offline")
     group.add_argument("--health", action="store_true", help="Read local state")
     group.add_argument("--once", action="store_true", help="One poll and delivery")
+    group.add_argument(
+        "--disk", action="store_true", help="Read local volume metadata only"
+    )
+    group.add_argument(
+        "--disk-log",
+        action="store_true",
+        help="Run normally with local disk metrics every 15 minutes",
+    )
     args = parser.parse_args()
     try:
+        if args.disk:
+            print(json.dumps(snapshot(DATA)))
+            return 0
         if args.health:
             state = health(DATA, time.time())
             print(json.dumps(state))
@@ -160,7 +175,7 @@ def main() -> int:
         for sig in (signal.SIGTERM, signal.SIGINT):
             # Event.set from a handler can deadlock with Event.wait in this thread.
             signal.signal(sig, lambda *_: Thread(target=shutdown.set).start())
-        code = run(os.environ, DATA, shutdown, args.once)
+        code = run(os.environ, DATA, shutdown, args.once, disk_log=args.disk_log)
         print("Agent stopped" if code == 0 else "Agent failed. Exiting", flush=True)
         return code
     except (ValueError, KeyError, OSError, sqlite3.Error, RuntimeError):

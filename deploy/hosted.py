@@ -43,6 +43,7 @@ IMAGES = {
         "dip/config.py",
         "dip/counters.py",
         "dip/hosted.py",
+        "dip/disk.py",
         "dip/origin.py",
         "dip/remote.py",
         "dip/spool.py",

@@ -1,6 +1,6 @@
 # Session handoff
 
-**Reviewed source** — main at 0c53001 after PR #50. Railway recorded one
+**Reviewed source** — main at cc61c2c after PR #53. Railway recorded one
 finished event and workload VM shutdown at 11:28 UTC on Dec 26. Collection
 continued. See PR #52 for 5,760 distinct aligned slots and PR #51 for
 capacity. Obtain volume metadata and the protected trial receipt next.
@@ -11,11 +11,13 @@ Read [AGENTS.md](../AGENTS.md), [project context](PROJECT_CONTEXT.md) and
 open PRs and latest main before starting. Use English for GitHub work and
 Korean for owner updates. Preserve existing Korean operator guides.
 
-## Next task · close the bounded M23.5 trial
+## Next task · verify the separate bounded week
 
-The approved window covers at most 24 hours of synthetic pgbench. The trial
-record reports a surge, slower calls and lock contention. Start and end times,
-full-day coverage, recovery and final cost remain unverified here.
+The original 24-hour run is complete. The owner continued a separate
+[bounded week](experiments/M23_5_WEEK.md) with read-only monitoring.
+Check actual finish against the expected Jan 2 deadline. SSH measurements
+from the operator are still needed. No extension or redeployment.
+M24 is limited to the [local preview](M24_LOCAL_PREFLIGHT.md).
 
 1. Read the protected start receipt, original UTC deadline and Railway restart
    history first. If timing is unclear, flag it immediately. Do not restart,
@@ -24,8 +26,8 @@ full-day coverage, recovery and final cost remain unverified here.
    and workload. PRs #43–47 changed the public site and feed. #48 updated the
    checker and added a fixed deadline. A merge does not update an existing job.
 3. During an active run, use the [live check](M23_LIVE_KO.md). Compare with
-   read-only, scoped Supabase aggregates. An uninterrupted 24 hours at 15-second
-   cadence gives 5,760 expected slots. Use the actual interval for partial runs.
+   read-only, scoped Supabase aggregates. Seven days at 15-second
+   cadence give 40,320 expected slots. Use the actual interval for partial runs.
 4. Report observed time coverage, missed slots, recovery, resource use and
    monthly projection. Record which services stopped and which remain billable.
    Keep only sanitized summaries in the repository.
@@ -47,7 +49,7 @@ expose the operator service or remove volumes as part of the staging trial.
 
 Keep merges and infrastructure decisions with the owner. The bounded trial
 does not authorize continuous operation, scheduled deletion, production
-changes or M24. Update this handoff with the reviewed SHA, evidence and next
+changes or customer deployment. Update this handoff with the reviewed SHA, evidence and next
 decision when work changes hands. Do not copy chat transcripts or secrets.
 
 ## Release and capacity checks after #50

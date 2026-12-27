@@ -1,0 +1,20 @@
+-- Run with psql as a DBA on the intended database after reviewing PUBLIC.
+-- Refuse any pre-existing cluster role. Never change other users' privileges.
+\set ON_ERROR_STOP on
+BEGIN;
+SET LOCAL search_path = pg_catalog;
+CREATE ROLE observer LOGIN NOINHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE
+  NOREPLICATION NOBYPASSRLS CONNECTION LIMIT 3;
+ALTER ROLE observer SET default_transaction_read_only = on;
+ALTER ROLE observer SET statement_timeout = '2s';
+ALTER ROLE observer SET search_path = pg_catalog;
+DO $$
+BEGIN
+  IF has_database_privilege('observer',current_database(),'TEMP,CREATE')
+     OR has_schema_privilege('observer','public','CREATE') THEN
+    RAISE EXCEPTION 'Review inherited PUBLIC privileges before enrollment';
+  END IF;
+  EXECUTE format('GRANT CONNECT ON DATABASE %I TO observer',current_database());
+END $$;
+COMMIT;
+-- Set the password separately with psql's interactive password command.

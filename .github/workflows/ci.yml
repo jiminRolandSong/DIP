@@ -39,6 +39,7 @@ jobs:
           npm ci --prefix web
           npm ci --prefix worker
           npm run build --prefix worker
+      - run: bash lab/check-preflight.sh
       - run: bash lab/check-managed.sh
         env:
           DIP_RETENTION_TEST: '1'

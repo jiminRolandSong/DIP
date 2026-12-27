@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+set -eu
+base=$(cd "$(dirname "$0")" && pwd)
+exec "$base/.venv/bin/python" "$base/dip_agent_main.py" "$@"
