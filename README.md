@@ -12,6 +12,8 @@ You can investigate a spike without collecting SQL text.
 
 [M25.5 private workspace rehearsal](docs/M25_5_CLOUD.md) separates the PC shop and agent from account hosting. The hosted preview awaits deployment approval.
 
+[M26 database health](docs/M26_HEALTH.md) adds PostgreSQL connection, transaction, cache, size, deadlock and temporary file history to the private workspace.
+
 ## Watch it live
 
 The [live view](https://dip-ingress.dip-staging-741e6515.workers.dev/) follows one private PostgreSQL 18

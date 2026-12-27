@@ -23,3 +23,9 @@ a,summary {color:#00695c; font-weight:650; cursor:pointer}
 li {margin-bottom:12px}
 table {display:block;overflow:auto;border-collapse:collapse}
 th,td {text-align:left;padding:8px;border-bottom:1px solid #d9e2e9}
+.health {display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px}
+.health div {padding:12px;background:#f1f7f7;border-radius:10px}
+.health dt {font-size:.85rem;color:#456170}
+.health dd {margin:6px 0 0;font-size:1.15rem;font-weight:650;font-variant-numeric:tabular-nums}
+svg.plot {display:block;float:none;margin:12px 0;padding:0;width:100%;background:#f1f7f7;fill:#087465;border-radius:0}
+.plot rect:hover {fill:#142f49}

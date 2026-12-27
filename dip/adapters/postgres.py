@@ -4,6 +4,8 @@ from time import monotonic
 import psycopg
 from sqlalchemy import URL
 
+from dip.telemetry import DatabaseHealth
+
 from .base import Capabilities, Group, ProbeError, Snapshot, Status
 
 
@@ -32,6 +34,8 @@ def source_identity(version: int, oid: int) -> str:
 class Postgres:
     def __init__(self, url: URL):
         self.url = url
+        self.health_enabled = False
+        self._next_size = 0.0
 
     def connect(self) -> psycopg.Connection:
         return psycopg.connect(
@@ -110,6 +114,54 @@ class Postgres:
         # Each probe owns and closes its connection, including on error.
         pass
 
+    def _health(
+        self, conn: psycopg.Connection, oid: int, deadline: float
+    ) -> DatabaseHealth | None:
+        # Optional probes must not lose a successful transaction sample.
+        try:
+            with conn.transaction():
+                self._budget(conn, deadline)
+                row = conn.execute(
+                    """
+                    SELECT numbackends, current_setting('max_connections')::int,
+                           blks_hit, blks_read, deadlocks, temp_files, temp_bytes
+                      FROM pg_catalog.pg_stat_database WHERE datid=%s
+                """,
+                    (oid,),
+                ).fetchone()
+        except (psycopg.Error, ProbeError):
+            return None
+        if not row or None in row or any(v < 0 for v in row) or not row[1]:
+            return None
+        size = {}
+        now = monotonic()
+        if now >= self._next_size:
+            self._next_size = now + 300
+            try:
+                with conn.transaction():
+                    self._budget(conn, deadline)
+                    value = conn.execute(
+                        "SELECT pg_catalog.pg_database_size(%s::oid)", (oid,)
+                    ).fetchone()[0]
+                    if value is None or value < 0:
+                        size["size_error"] = "unavailable"
+                    else:
+                        size["size_bytes"] = value
+            except psycopg.Error as error:
+                size["size_error"] = reason(error)
+            except ProbeError:
+                size["size_error"] = "timeout"
+        return DatabaseHealth(
+            connections=row[0],
+            max_connections=row[1],
+            hits=row[2],
+            reads=row[3],
+            deadlocks=row[4],
+            temp_files=row[5],
+            temp_bytes=row[6],
+            **size,
+        )
+
     def collect(self, deadline: float, capabilities: Capabilities) -> Snapshot:
         try:
             with self.connect() as conn:
@@ -170,6 +222,8 @@ class Postgres:
                     capabilities.statements,
                     wait_events=events,
                 )
+                if self.health_enabled:
+                    point = replace(point, health=self._health(conn, oid, deadline))
                 if capabilities.statements != "available":
                     return point
                 try:

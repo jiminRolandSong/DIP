@@ -158,6 +158,12 @@ def check(code):
             len(client.get(f"/api/v2/installations/{source}/metrics").json()["items"])
             == 1
         )
+        health_path = f"/api/v2/installations/{source}/health"
+        first = client.get(health_path).json()["items"][-1]
+        assert first["connections"] >= 1 and first["max_connections"] > 0
+        assert first["size_bytes"] > 0 and first["uptime_seconds"] is not None
+        assert first["tps"] is None and first["quality"] == "baseline"
+        assert "Database health" in page
         with httpx2.Client(
             base_url=origin, verify=context, trust_env=False, headers={"Origin": origin}
         ) as viewer:
@@ -180,6 +186,7 @@ def check(code):
                 == 403
             )
             assert viewer.get(f"/history/{source}").status_code == 200
+            assert "PostgreSQL health" in viewer.get(f"/health/{source}").text
             assert (
                 client.post(
                     "/team", data={"action": "disable", "value": "viewer"}
@@ -187,6 +194,7 @@ def check(code):
                 == 303
             )
             assert viewer.get(f"/history/{source}").status_code == 401
+            assert viewer.get(health_path).status_code == 401
         assert (
             client.post(
                 "/installations",
@@ -263,6 +271,14 @@ def main():
         ):
             check(code)
         with sa.create_engine(url("migrator")).begin() as conn:
+            legacy, regular, full = conn.exec_driver_sql("""
+                SELECT pg_column_size(payload - 'health'),
+                    pg_column_size(payload #- '{health,size_bytes}'),
+                    pg_column_size(payload || '{}'::jsonb)
+                FROM tenancy.observation
+            """).one()
+            assert legacy < regular < full
+            print(f"JSONB bytes legacy={legacy} health={regular} with_size={full}")
             assert (
                 conn.exec_driver_sql(
                     "SELECT sum(used) FROM tenancy.ingress_budget"

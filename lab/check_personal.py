@@ -119,6 +119,8 @@ def check(root):
     signup(other, second, "other", 303)
     assert "<h3>shop<" not in other.get("/").text
     assert other.get(f"/history/{source}").status_code == 404
+    assert other.get(f"/health/{source}").status_code == 404
+    assert other.get(f"/api/v2/installations/{source}/health").status_code == 404
     post(other, "team", 409, action="disable", value="viewer")
     subprocess.run(["./dip-workspace", "order"], check=True)
     subprocess.run(
@@ -183,6 +185,11 @@ def resume(root, password, source):
                     break
             else:
                 raise TimeoutError("Expected two additional samples")
+            items = client.get(f"/api/v2/installations/{source}/health").json()["items"]
+            assert items[1]["size_bytes"] > 0 and items[2]["size_bytes"] is None
+            assert items[1]["tps"] is None and items[2]["tps"] is not None
+            assert items[2]["deadlocks"] == 0
+            assert "Transactions / s" in client.get(f"/health/{source}").text
             state = json.loads(subprocess.check_output(["./dip-workspace", "status"]))
             assert (
                 state["dropped"] == state["queued"] == 0 and not state["storage_error"]

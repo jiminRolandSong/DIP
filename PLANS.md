@@ -1,5 +1,9 @@
 # Execution plan
 
+## M26 · PostgreSQL health and history
+
+Cover probe status, uptime, connections, TPS, buffer hits, size changes, deadlocks and temporary files. Verify bounded history, privacy and storage impact using the [M26 plan](docs/M26_HEALTH.md).
+
 ## M25.5 · Private workspace rehearsal
 
 Exercise PC-only shop setup, invite redemption, TLS relay through the private receiver, tenant history and revocation. Leave the bounded trial and public routes unchanged. See [the rollout gates](docs/M25_5_CLOUD.md).

@@ -113,3 +113,7 @@ Accept the [local preview](M25_WORKSPACE.md) when one operator can create an own
 ## M25.5 · Private workspace
 
 Require an isolated PC-to-private-workspace rehearsal before a separately approved provider smoke test. See [the gates](M25_5_CLOUD.md).
+
+## M26 · Database health
+
+Accept read-only database health when both owner and viewer can inspect sparse size readings and interval metrics without crossing discontinuities. See [M26](M26_HEALTH.md).

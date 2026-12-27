@@ -1,5 +1,7 @@
 # DIP project context
 
+[M26](M26_HEALTH.md) adds private PostgreSQL health without a managed schema change. Provider deployment remains on hold.
+
 [M25.5](M25_5_CLOUD.md) separates PC collection from workspace hosting in a local TLS rehearsal. The public demo remains independent.
 
 The [M25 workspace](M25_WORKSPACE.md) is local to one computer. It uses the M24 agent and a separate fresh synthetic tenant store.

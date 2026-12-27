@@ -184,3 +184,7 @@ Run `uv run python -m lab.check_personal` with local Docker and the [M25 prerequ
 ## M25.5 · Private workspace
 
 Run [the local TLS rehearsal](M25_5_CLOUD.md) for alias registration, real agent delivery, viewer isolation, revocation, quota use and rejection of unsafe runtime grants.
+
+## M26 · Database health
+
+Run `uv run pytest -q tests/test_database_health.py tests/test_gateway.py`, `uv run python -m lab.check_personal` and `bash lab/check-managed.sh workspace`. Check PostgreSQL 16 and 18 with the existing Compose matrix. See [M26](M26_HEALTH.md) for measurement scope.

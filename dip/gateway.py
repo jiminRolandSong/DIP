@@ -493,6 +493,9 @@ def build(
                 event = (
                     Heartbeat if path == HEARTBEAT else Sample
                 ).model_validate_json(data)
+                if isinstance(event, Sample) and event.health is not None:
+                    # Database health belongs to private installations only.
+                    return Response(status_code=422)
                 status = await to_thread.run_sync(
                     forward, path, bytes(data), auth[0], trust
                 )

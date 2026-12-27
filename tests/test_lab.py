@@ -156,6 +156,21 @@ def test_history_transaction():
         engine.dispose()
 
 
+def test_restricted_database_health():
+    from time import monotonic
+
+    observer = Postgres(database("observer"))
+    caps = observer.probe()
+    assert observer.collect(monotonic() + 10, caps).health is None
+    observer.health_enabled = True
+    first = observer.collect(monotonic() + 10, caps)
+    assert first.activity == "restricted"
+    assert first.health.connections >= 1
+    assert first.health.max_connections > 0
+    assert first.health.size_bytes > 0
+    assert observer.collect(monotonic() + 10, caps).health.size_bytes is None
+
+
 def test_expired_deadline():
     from time import monotonic
 
