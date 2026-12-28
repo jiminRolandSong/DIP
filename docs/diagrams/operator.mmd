@@ -1,0 +1,13 @@
+flowchart TB
+  B[Browser and local explainer] -->|GET| A
+  subgraph DIP[Single Python process]
+    A[FastAPI and static UI] --> R[Read models]
+    C[Collector] --> P[Postgres adapter]
+    C --> Q[Query analyzer]
+    Q --> D[Rules]
+    D --> W[Store writer]
+  end
+  P -->|read only| T[(Test PostgreSQL)]
+  L[Lab runner] -->|bounded writes| T
+  W --> S[(Telemetry PostgreSQL)]
+  R --> S

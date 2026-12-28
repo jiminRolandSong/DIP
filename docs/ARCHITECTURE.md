@@ -25,16 +25,9 @@ The code on main covers milestones through M23.4 and the M23.5 staging work. The
 | Public site | web/demo.tsx, worker/index.html | Live view and labelled examples in one static bundle ([ADR 0024](adr/0024-one-public-site.md)) | Staging trial |
 | Offline walkthrough | web/demo.tsx, web/demo/index.html | The same bundle without a feed or a connection | GitHub Pages |
 
-```mermaid
-flowchart LR
-  T[(Synthetic target)] -->|read only| G[Agent]
-  G --> X[Direct gateway or Cloudflare ingress]
-  G -->|local lab| W[Workspace]
-  G -->|direct TLS| V[Receiver]
-  X --> V
-  V --> S[(Tenancy store)]
-  W --> S
-```
+![Agent delivery paths to the tenancy store](diagrams/components.png)
+
+[Full size](diagrams/components.png) · [Mermaid source](diagrams/components.mmd)
 
 The sections up to M13 describe the operator app. Later sections cover the workspace and the agent path.
 
@@ -42,21 +35,9 @@ The sections up to M13 describe the operator app. Later sections cover the works
 
 The lab runs separately because it needs write access.
 
-```mermaid
-flowchart LR
-  B[Browser and optional on-device explainer] -->|same origin GET| A
-  subgraph DIP[Single Python process]
-    A[FastAPI and static UI] --> R[Read models]
-    C[Periodic collector] --> P[PostgreSQL adapter]
-    C --> Q[Query analyzer]
-    Q --> D[Diagnostic rules]
-    D --> W[Repository writer]
-  end
-  P -->|read only| T[(Synthetic PostgreSQL)]
-  L[Lab runner] -->|bounded writes| T
-  W --> S[(Telemetry PostgreSQL)]
-  R --> S
-```
+![Operator application, collector and isolated lab runner](diagrams/operator.png)
+
+[Full size](diagrams/operator.png) · [Mermaid source](diagrams/operator.mmd)
 
 [ADR 0003](adr/0003-postgresql18.md) extends the adapter and isolated lab to PostgreSQL 18.
 
@@ -73,20 +54,9 @@ flowchart LR
 
 ## Collection and failure boundaries
 
-```mermaid
-sequenceDiagram
-  participant C as Collector
-  participant T as Target adapter
-  participant S as Repository
-  participant D as Pure analysis
-  C->>S: Check writer ownership and last sample
-  C->>T: Probe and read bounded snapshot
-  T-->>C: Counters, gauges, quality per family
-  C->>S: Insert unique sample and observations atomically
-  C->>D: Supply comparable intervals and baseline
-  D-->>C: Derived metrics and evidence
-  C->>S: Commit findings and analysis checkpoint
-```
+![Read, persist and analyze a sample under writer ownership](diagrams/collection.png)
+
+[Full size](diagrams/collection.png) · [Mermaid source](diagrams/collection.mmd)
 
 - Run one server worker with one lifespan-managed scheduler. Hold a session advisory lock in the repository on a dedicated connection. A second instance stays passive. On connection loss stop scheduling until ownership is reacquired. Unique slot keys handle ambiguous commits.
 - Schedule on a monotonic clock every 15 s. Skip missed slots, never queue catch-up polls. Bound connection and statement times to 2 s each, cancel a cycle at 10 s. Retry target errors on subsequent ticks with capped exponential backoff up to 60 s. Reprobe on reconnect or capability error.

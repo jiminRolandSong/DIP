@@ -1,0 +1,11 @@
+flowchart TD
+    A["New sample"] --> B["Bounded SQLite queue"]
+    J["Restart with same installation"] --> B
+    B --> C["Send newest due packet"]
+    C --> D{"200 or 201?"}
+    D -->|Yes| E["Remove packet and continue"]
+    D -->|No| F{"401 or 403?"}
+    F -->|Yes| G["Keep packet and stop this drain"]
+    F -->|No| H{"Transient failure?"}
+    H -->|Yes| I["Keep packet and retry after backoff"]
+    H -->|No| K["Count drop and continue"]

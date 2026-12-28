@@ -1,0 +1,9 @@
+erDiagram
+  TARGET ||--o{ SAMPLE : owns
+  SAMPLE ||--o| DATABASE_POINT : measures
+  SAMPLE ||--o{ GROUP_POINT : observes
+  QUERY_GROUP ||--o{ GROUP_POINT : identifies
+  SAMPLE ||--o{ ASSESSMENT : ends
+  ASSESSMENT ||--o{ FINDING : yields
+  FINDING ||--|{ EVIDENCE : cites
+  SAMPLE ||--o{ EVIDENCE : supports
