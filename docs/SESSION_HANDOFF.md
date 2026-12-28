@@ -1,5 +1,7 @@
 # Session handoff
 
+After #66, [M29.9](M29_9_ONBOARDING.md) adds local setup and owner verification. No personal DB, hosted rollout or staging changes are included.
+
 After #65, the owner approved [M29.8](M29_8_CRON.md) within included usage. Verify the separate Worker secret and consecutive timestamps before declaring delivery healthy. Preserve the trial.
 
 PR #63 merged at 3b0a28a. [M29.7](M29_7_PLATFORM.md) adds a separate metrics sender. No live submission, deployment, database role creation or schedule is included.

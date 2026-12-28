@@ -1,5 +1,9 @@
 # Execution plan
 
+## M29.9 · Private first connection
+
+Exercise [guided local setup](docs/M29_9_ONBOARDING.md), permission checks, sample receipt and recovery with temporary synthetic targets. Preserve all deployment gates.
+
 ## M29.8 · Scheduled public gauges
 
 Limit the [one-minute staging exporter](docs/M29_8_CRON.md) to included usage and seven public gauges.

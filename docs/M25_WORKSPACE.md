@@ -1,5 +1,7 @@
 # M25 · Try the workspace on one PC
 
+See [guided onboarding](M29_9_ONBOARDING.md) for optional local PostgreSQL selection and a per-installation receipt.
+
 Use a trusted Linux machine or WSL2 with a local Linux Docker engine,
 Bash, GNU coreutils and tar, flock, OpenSSL and uv. Keep the checkout
 and home directory on the Linux filesystem. The lab needs free loopback

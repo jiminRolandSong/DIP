@@ -37,3 +37,8 @@ svg.plot {display:block;float:none;margin:12px 0;padding:0;width:100%;background
 .plot .wait {fill:#b2352c}
 .plot .long {fill:#ae6500}
 .prompt {white-space:pre-wrap;overflow-wrap:anywhere;padding:12px;background:#f1f7f7}
+.steps {display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;padding:0;list-style:none}
+.steps li {border-top:4px solid #bdcbd7;padding:12px 0;color:#52677a;margin:0}
+.steps [data-done="1"] {border-color:#087465;color:#065c50;font-weight:650}
+.steps [data-done="1"]::before {content:"✓ "}
+.connect {border-top:4px solid #087465}

@@ -1,5 +1,7 @@
 # System architecture
 
+[Guided local onboarding](M29_9_ONBOARDING.md) reuses the private Workspace, observer preflight, signed release launcher and current installation inventory.
+
 The [scheduled Worker](M29_8_CRON.md) reads the same public feed and publishes a subset of the platform gauges.
 
 The [platform exporter](M29_7_PLATFORM.md) runs independently of the Agent, Gateway and Receiver. It has no inbound interface or target credentials.

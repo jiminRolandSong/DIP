@@ -220,7 +220,9 @@ class Gate(BrowserGate):
             if not user:
                 return form(path == "/signup", invited=invited)
             if invited:
-                return await personal.dashboard(accounts, user, digest)
+                return await personal.dashboard(
+                    accounts, user, digest, r.app.state.relay is not None
+                )
             return workspace(
                 user,
                 await to_thread.run_sync(accounts.inventory, digest),
@@ -376,6 +378,17 @@ def workspace_app(
         return request.app.state.accounts.alerts(request.state.digest)
 
     if invited:
+
+        @app.get("/connection/{source}")
+        def connection(request: Request, source: UUID):
+            if request.scope["query_string"]:
+                return Response(status_code=400)
+            return personal.connection(
+                request.app.state.accounts,
+                request.state.digest,
+                source,
+                request.app.state.relay is not None,
+            )
 
         @app.get("/api/v2/installations/{source}/weekly")
         def weekly(request: Request, source: UUID):

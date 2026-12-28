@@ -1,5 +1,7 @@
 # Test strategy
 
+[M29.9](M29_9_ONBOARDING.md#validation) checks local discovery, owner-only delivery evidence, pause and rotation on synthetic profiles.
+
 ## Fast feedback
 
 Use Pytest for deterministic tests with a fake clock and typed synthetic snapshots. Run these on every change after implementation begins.

@@ -14,6 +14,9 @@ esac
 root=$(realpath -m -- "$root")
 [[ "$root" != "$PWD"* ]] || exit 2
 [[ -x .venv/bin/python ]] || { echo 'Run uv sync --locked first.' >&2; exit 2; }
+if [[ $mode == local && ${1:-} == discover ]]; then
+  exec .venv/bin/python -m dip.onboard discover
+fi
 [[ ${DOCKER_HOST:-unix://} == unix://* && $(docker context inspect --format '{{.Endpoints.docker.Host}}') == unix://* ]] || exit 2
 mkdir -p "$root"
 [[ $(stat -c '%u:%a' "$root") == "$(id -u):700" ]] || exit 2
@@ -131,6 +134,17 @@ case ${1:-} in
     dip.tenants:create_app --factory --host 127.0.0.1 --port 8444 --no-access-log --no-proxy-headers \
     --ssl-certfile "$root/web/server.crt" --ssl-keyfile "$root/web/server.key"
   ;;
+ attach)
+  [[ $mode == local && $# == 2 ]] || { echo 'Use ./dip-workspace attach PROFILE'; exit 2; }
+  exec .venv/bin/python -m dip.onboard attach "$root" "$profile"
+  ;;
+ verify) exec ./dip-agent doctor "$agent" --receiver-tls ;;
+ sample)
+  ./dip-agent doctor "$agent" --receiver-tls
+  exec ./dip-agent run "$agent" --health --sessions --once
+  ;;
+ pause) exec ./dip-agent uninstall "$agent" ;;
+ resume) exec ./dip-agent restore "$agent" ;;
  connect)
   [[ -f "$root/ready" ]] || exit 2
   read -rs -p 'Paste installation token: ' token
@@ -159,5 +173,5 @@ case ${1:-} in
   docker stop "$name-shop" >/dev/null
   if [[ $mode == local ]]; then docker stop "$name-store" >/dev/null; fi
   ;;
- *) echo 'Commands: start | connect [shop HTTPS origin] [profile] | run [profile] | order | status [profile] | stop'; exit 2 ;;
+ *) echo 'Commands: start | discover and attach PROFILE (local only) | verify | sample | pause | resume | connect [shop HTTPS origin] [profile] | run [profile] | order | status [profile] | stop'; exit 2 ;;
 esac
