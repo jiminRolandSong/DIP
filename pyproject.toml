@@ -14,7 +14,10 @@ dependencies = [
 ]
 
 [dependency-groups]
-dev = ["pytest", "httpx2>=2.0,<3", "ruff"]
+dev = ["pytest", "httpx2>=2.0,<3", "ruff", {include-group = "observability"}]
+observability = [
+    "opentelemetry-proto>=1.46.2",
+]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]

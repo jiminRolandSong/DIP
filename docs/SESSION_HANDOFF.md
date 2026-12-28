@@ -1,5 +1,7 @@
 # Session handoff
 
+PR #63 merged at 3b0a28a. [M29.7](M29_7_PLATFORM.md) adds a separate metrics sender. No live submission, deployment, database role creation or schedule is included.
+
 PR #62 merged at 864d88a. [M29.6](M29_6_MEASURED.md) is prepared for review only. Preserve the bounded week. Verify Receiver compatibility, capacity and actual trial completion before seeking deployment approval.
 
 PR #61 merged at 1b5c36d. [M29.5](M29_5_SHOWCASE.md) expands the public menu and synthetic scenarios. The Worker and offline publication remain separate, approval-gated steps.

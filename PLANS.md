@@ -1,5 +1,9 @@
 # Execution plan
 
+## M29.7 · Platform monitoring
+
+Validate the [bounded exporter](docs/M29_7_PLATFORM.md) against the existing Grafana dashboard. Keep live submission and scheduling approval-gated.
+
 ## M29.6 · Measured public evidence
 
 Connect the [synthetic staging projection](docs/M29_6_MEASURED.md) through the existing signed route. Limit validation to disposable labs. Preserve the bounded week and defer deployment.

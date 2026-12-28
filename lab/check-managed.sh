@@ -44,6 +44,15 @@ if [[ ${1:-} == workspace ]]; then
   exit 0
 fi
 .venv/bin/python -m lab.check_managed "$tmp" "${port##*:}"
+if [[ ${1:-} == metrics ]]; then
+  admin -c "CREATE ROLE dip_metrics LOGIN"
+  key=$(openssl rand -hex 32)
+  printf '%s\n%s\n' "$key" "$key" | admin -c "\password dip_metrics"
+  printf %s "$key" > "$tmp/dip_metrics"
+  unset PG_MAJOR
+  .venv/bin/python -m lab.check_metrics "$tmp" "${port##*:}"
+  exit 0
+fi
 if [[ ${1:-} == measured ]]; then
   admin -c "CREATE DATABASE lab"
   admin -c "REVOKE ALL ON DATABASE lab FROM PUBLIC; CREATE ROLE observer LOGIN; GRANT CONNECT ON DATABASE lab TO observer"
