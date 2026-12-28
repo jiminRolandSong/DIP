@@ -1,5 +1,7 @@
 # Security boundary
 
+[ADR 0036](adr/0036-scheduled-public-gauges.md) allows only a metrics write secret for the scheduled public probe. Keep all provider administration credentials out of the Worker.
+
 [ADR 0035](adr/0035-platform-export.md) restricts platform telemetry to bounded aggregates from staging. Use a dedicated read-only store identity and a separate metrics-only ingestion token.
 
 [ADR 0034](adr/0034-public-measurements.md) permits only aggregate measurements and per-snapshot anonymous links from the pinned staging installation. Keep the extended profile off by default. Revoke and withdraw reads together in emergencies.

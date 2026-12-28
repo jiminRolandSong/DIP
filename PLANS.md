@@ -1,5 +1,9 @@
 # Execution plan
 
+## M29.8 · Scheduled public gauges
+
+Limit the [one-minute staging exporter](docs/M29_8_CRON.md) to included usage and seven public gauges.
+
 ## M29.7 · Platform monitoring
 
 Validate the [bounded exporter](docs/M29_7_PLATFORM.md) against the existing Grafana dashboard. Keep live submission and scheduling approval-gated.

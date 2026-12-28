@@ -1,5 +1,7 @@
 # M29.7 · DIP Platform Health
 
+The [scheduled public subset](M29_8_CRON.md) has a separate deployment boundary.
+
 The operator dashboard has UID `avv9lz`. Select **staging**. Its six
 instant cards need recent samples. A blank panel can indicate an absent
 input, insufficient permission or a stopped sender. The dashboard cannot
