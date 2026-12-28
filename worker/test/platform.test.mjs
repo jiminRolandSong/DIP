@@ -10,7 +10,7 @@ async function run(t, feed, credentials = env, result = "") {
     disabled = false,
     payload;
   t.mock.method(globalThis, "fetch", async (url, opts) => {
-    assert.equal(opts.redirect, "error");
+    assert.equal(opts.redirect, "manual");
     if (++calls === 1) {
       assert.equal(
         url,
@@ -76,4 +76,39 @@ test("unconfirmed gateway response fails", async (t) => {
     run(t, live, env, "private"),
     /submission not confirmed/,
   );
+});
+
+test("workerd executes the scheduled bundle without following redirects", async () => {
+  const { Miniflare, convertV4MiniflareOptions } = await import("miniflare");
+  const methods = [];
+  const mf = new Miniflare(
+    convertV4MiniflareOptions({
+      cf: false,
+      name: "dip-platform-metrics",
+      modules: true,
+      scriptPath: "dist/platform/platform.js",
+      compatibilityDate: "2026-12-17",
+      compatibilityFlags: ["global_fetch_strictly_public"],
+      bindings: env,
+      outboundService: async (request) => {
+        methods.push(request.method);
+        if (request.method === "GET")
+          return Response.redirect("https://invalid.example/");
+        assert.doesNotMatch(
+          await request.text(),
+          /dip_agent|dip_sample|dip_feed_duration/,
+        );
+        return new Response("", { headers: { "content-type": mime } });
+      },
+    }),
+  );
+  try {
+    const service = await mf.getWorker("dip-platform-metrics");
+    const outcome = await service.scheduled({ cron: "* * * * *" });
+    assert.equal(outcome.outcome, "ok");
+    assert.equal(outcome.noRetry, true);
+    assert.deepEqual(methods, ["GET", "POST"]);
+  } finally {
+    await mf.dispose();
+  }
 });

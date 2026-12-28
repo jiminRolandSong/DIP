@@ -18,7 +18,7 @@ async function probe(): Promise<Point[]> {
   const start = Date.now();
   try {
     const res = await fetch(FEED, {
-      redirect: "error",
+      redirect: "manual",
       signal: AbortSignal.timeout(5000),
       headers: { Accept: "application/json" },
     });
@@ -110,7 +110,7 @@ export default {
     const samples = await probe();
     const response = await fetch(GATEWAY, {
       method: "POST",
-      redirect: "error",
+      redirect: "manual",
       signal: AbortSignal.timeout(8000),
       headers: {
         "Content-Type": MIME,
