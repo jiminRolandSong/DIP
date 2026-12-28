@@ -1,5 +1,7 @@
 # Security boundary
 
+[ADR 0038](adr/0038-private-cloud-first.md) binds an owner-only installer to the private workspace host by detached signature. Require independent Windows publisher verification. Keep secrets out of arguments, download URLs, packages and logs.
+
 [ADR 0037](adr/0037-private-connection-check.md) limits discovery to local socket metadata. Never infer ownership from a socket or transmit connection details to the Workspace.
 
 [ADR 0036](adr/0036-scheduled-public-gauges.md) allows only a metrics write secret for the scheduled public probe. Keep all provider administration credentials out of the Worker.

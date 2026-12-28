@@ -87,7 +87,7 @@ async def dashboard(
     setup = ""
     if owner:
         guide = (
-            "Use the dedicated shop and confirm the private HTTPS address before connecting."
+            "Private cloud beta · PostgreSQL 16 or 18. Install only the Agent on Linux or WSL2. Use an isolated synthetic database and a non-sensitive alias."
             if hosted
             else "Use the included shop or run <code>./dip-workspace discover</code> on this PC to find local PostgreSQL candidates. Only use synthetic data."
         )
@@ -105,11 +105,49 @@ async def dashboard(
     return page(f"""<div class="row">@{escape(user.handle)} · {"Owner" if owner else "Viewer"}
     <form method="post" action="/logout"><button class="secondary">Sign out</button></form></div>
     <h1>{name}</h1>
+    {'<p><a class="watch" href="/live">Open live dashboard →</a></p>' if hosted else ""}
     {'<a href="#register">Register a database ↓</a>' if owner else "<p>Viewer access · An owner manages connections.</p>"}
     <div class="row"><a href="/incidents">Notification center · Incident replay</a><small>{sum(not i["closed"] and not i["acknowledged"] for i in alerts["incidents"])} awaiting attention</small></div>
     {inbox(alerts) if owner else ""}
     <div class="row"><h2>Databases · {len(items)}</h2><a href="/">Refresh</a></div>
     {cards or "<p>Waiting for the first database.</p>"}{setup}""")
+
+
+def live(accounts: PersonalAccounts, user: Identity, digest: str) -> Response:
+    """One inventory and alert snapshot per refresh, independent of fleet size."""
+    items = accounts.inventory(digest)
+    alerts = accounts.alerts(digest)
+    now = time()
+    stamp = datetime.fromtimestamp(now, UTC).strftime("%H:%M:%S UTC")
+    cards = []
+    for item in items:
+        stream = alerts["streams"].get(str(item.id))
+        if stream and stream.get("revision") != str(item.revision):
+            cards.append("<p>Installation changed. Waiting for the next refresh.</p>")
+            continue
+        _, state, _ = connection_state(item, stream, now)
+        beat = stream["beat"] if stream else None
+        queue = (
+            f"{beat['queued']} queued · {beat['dropped']} dropped"
+            if beat
+            else "Queue unknown"
+        )
+        cards.append(
+            f'<div class="snapshot"><strong>{state}</strong> · {queue}</div>'
+            + card(item, now, stream, readonly=True, weekly=True)
+        )
+    pending = sum(
+        not i["closed"] and not i["acknowledged"] for i in alerts["incidents"]
+    )
+    response = page(f"""
+    <div class="row"><strong>Private cloud · Live</strong><a href="/">Stop live view</a></div>
+    <h1>{escape(user.organization)}</h1>
+    <p>Updated {stamp} · Refreshes every 15 seconds while open</p>
+    <div class="row"><h2>Databases · {len(items)}</h2>
+    <a href="/incidents">Incidents · {pending} awaiting attention</a></div>
+    {"".join(cards) or '<p>Waiting for registration. <a href="/">Return to workspace</a></p>'}""")
+    response.headers["Refresh"] = "15"
+    return response
 
 
 def connection(
@@ -127,7 +165,7 @@ def connection(
             '<p>Installation changed. Refresh the workspace.</p><a href="/">Workspace</a>',
             409,
         )
-    prefix = "./dip-shop" if hosted else "./dip-workspace"
+    prefix = "./dip-cloud" if hosted else "./dip-workspace"
     progress, state, advice = connection_state(item, stream, time())
     stamp = "No usable sample yet"
     if item.slot is not None:
@@ -147,7 +185,8 @@ def connection(
     <a href="/history/{item.id}">Sample history</a></div>
     </article>
     <article><h2>On your PC</h2>
-    <p>Replace PROFILE with your local profile name. Omit it for the default shop.</p>
+    <p>Replace PROFILE with your local profile name.
+    {'For Windows setup, open the same installer and choose Start installed profile. The commands below are for terminal installs. For the Docker shop use ./dip-shop instead, for example <code>./dip-shop verify</code>. <a href="/live">Open live dashboard</a>' if hosted else "Omit it for the default shop."}</p>
     <p><code>{prefix} verify PROFILE</code> checks the observer and TLS without uploading a sample.</p>
     <p><code>{prefix} sample PROFILE</code> sends one cycle after verification. Wait for a new 15-second window.</p>
     <p><code>{prefix} status PROFILE</code> shows local queue and delivery health.

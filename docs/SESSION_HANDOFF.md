@@ -1,5 +1,7 @@
 # Session handoff
 
+[M29.10](M29_10_PRIVATE_CLOUD.md) follows #69. The primary product is cloud SaaS with an outbound Agent. Next verify Windows setup and WSL2 transport on a synthetic fixture, then review signed distribution, isolation and total cost before requesting any rollout. No personal endpoint is live.
+
 After #66, [M29.9](M29_9_ONBOARDING.md) adds local setup and owner verification. No personal DB, hosted rollout or staging changes are included.
 
 After #65, the owner approved [M29.8](M29_8_CRON.md) within included usage. Verify the separate Worker secret and consecutive timestamps before declaring delivery healthy. Preserve the trial.

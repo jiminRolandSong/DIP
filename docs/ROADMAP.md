@@ -1,5 +1,7 @@
 # Roadmap and acceptance gates
 
+[M29.10](M29_10_PRIVATE_CLOUD.md) prioritizes Agent-only cloud SaaS onboarding. Gate M30 on private beta acceptance, actual cost and security review.
+
 [M29.9](M29_9_ONBOARDING.md) covers guided private onboarding before a separately approved reliability trial.
 
 [M29.6](M29_6_MEASURED.md) precedes M30. Validate synthetic measurement quality, cost and rollout safety before the extended stability trial.

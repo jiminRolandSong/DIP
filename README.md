@@ -10,6 +10,8 @@ agent-based observability platform for PostgreSQL and MySQL. It ranks query
 groups by execution load, detects changes and links each finding to its
 measurements without collecting raw SQL.
 
+**Product direction** · [Private cloud SaaS](docs/M29_10_PRIVATE_CLOUD.md) with an outbound Agent on the database host. Invitation onboarding and Windows setup for Ubuntu WSL2 are under test. The public demo remains separate.
+
 [Cloud staging demo](https://dip-ingress.dip-staging-741e6515.workers.dev/) ·
 [Interactive walkthrough](https://jiminrolandsong.github.io/DIP/) ·
 [Quick start](#quick-start) · [Documentation](#documentation) ·

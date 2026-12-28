@@ -1,5 +1,7 @@
 # DIP project context
 
+The owner chose cloud SaaS as the primary product. Users join a hosted private Workspace and install only the Agent locally. Keep the full local stack for optional synthetic tests. See [ADR 0038](adr/0038-private-cloud-first.md).
+
 [M29.6](M29_6_MEASURED.md) connects six more hosted tabs to the existing synthetic feed. Private records, mutations and provider calls stay outside the public site.
 
 [M29.5](M29_5_SHOWCASE.md) reuses the M29 public feed. Browser simulations are independent of private Workspace data.

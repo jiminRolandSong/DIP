@@ -20,12 +20,13 @@ import sqlalchemy as sa
 import uvicorn
 
 from deploy.supabase import migrate
-from dip import receiver
+from dip import onboard, receiver
 from dip.adapters.personal import HostedAccounts
 from dip.adapters.postgres import Postgres
 from dip.counters import PATH
 from dip.telemetry import SAMPLES
 from dip.tenants import workspace_app
+from installer import setup_agent
 
 root = Path(sys.argv[1])
 shop = root / "pc"
@@ -170,6 +171,80 @@ def contention():
     assert probe.collect(time.monotonic() + 5, caps).sessions == "restricted"
 
 
+def second_owner(context, foreign, detail):
+    """Use the standalone agent against a second isolated synthetic tenant."""
+    invite = secrets.token_urlsafe(32)
+    with sa.create_engine(url("migrator")).begin() as conn:
+        conn.execute(
+            sa.text("INSERT INTO tenancy.invitation(digest) VALUES (:digest)"),
+            {"digest": hashlib.sha256(invite.encode()).hexdigest()},
+        )
+    with httpx2.Client(
+        base_url=origin, verify=context, trust_env=False, headers={"Origin": origin}
+    ) as other:
+        password = secrets.token_urlsafe()
+        auth = {"handle": "another", "password": password}
+        assert (
+            other.post("/signup", data={**auth, "invitation": invite}).status_code
+            == 303
+        )
+        assert other.post("/logout").status_code == 303
+        assert other.get("/live").status_code == 401
+        assert other.post("/login", data=auth).status_code == 303
+        assert "private-shop" not in other.get("/live").text
+        for path in (f"/connection/{foreign}", f"/weekly/{foreign}", detail):
+            assert other.get(path).status_code == 404
+        response = other.post(
+            "/installations", data={"action": "register", "label": "second-lab"}
+        )
+        assert "./dip-cloud connect " + origin in response.text
+        token = re.search(r'value="([\w-]{43})"', response.text)[1]
+        answers = iter(
+            [
+                "localhost:8445",
+                "55433",
+                "shop",
+                str(shop / "shop/server.crt"),
+                "CHECK",
+                "SEND",
+            ]
+        )
+        # Only substitute the public DNS policy and OS trust bundle in this loopback fixture.
+        with (
+            patch.dict(os.environ, HOME=str(root)),
+            patch("dip.origin.public_host", return_value="localhost:8445"),
+            patch.object(onboard, "SYSTEM_CA", root / "server.crt"),
+            patch.object(
+                onboard,
+                "hidden",
+                side_effect=[(shop / "password").read_text().strip(), token],
+            ),
+            patch("builtins.input", side_effect=lambda _: next(answers)),
+        ):
+            assert onboard.cloud_main(["connect", origin, "lab1"]) == 0
+            subprocess.run(["./dip-cloud", "verify", "lab1"], check=True)
+            window = other.post(
+                "/installations", data={"action": "register", "label": "window"}
+            )
+            window_token = re.search(r'value="([\w-]{43})"', window.text)[1]
+            inputs = [
+                "window",
+                "55433",
+                "shop",
+                str(shop / "shop/server.crt"),
+                (shop / "password").read_text(),
+                window_token,
+            ]
+            with patch.object(
+                setup_agent, "public_host", return_value="localhost:8445"
+            ):
+                assert setup_agent.connect("localhost:8445", inputs) == 0
+                assert setup_agent.connect("localhost:8445", inputs) == 4
+        live = other.get("/live")
+        assert live.text.count("Sample verified") == 2 and "second-lab" in live.text
+        assert "private-shop" not in live.text and token not in live.text
+
+
 def check(code):
     context = ssl.create_default_context(cafile=root / "server.crt")
     with httpx2.Client(
@@ -255,6 +330,14 @@ def check(code):
             )
         detail = f"/incidents/{ticket}?focus=closure"
         assert "Idle in transaction" in client.get(detail).text
+        second_owner(context, source, detail)
+        live = client.get("/live")
+        assert (
+            live.headers["refresh"] == "15"
+            and "no-store" in live.headers["cache-control"]
+        )
+        assert "private-shop" in live.text and "second-lab" not in live.text
+        assert client.get("/live?tenant=other").status_code == 400
         with httpx2.Client(
             base_url=origin, verify=context, trust_env=False, headers={"Origin": origin}
         ) as viewer:
@@ -270,6 +353,9 @@ def check(code):
                 == 303
             )
             assert "private-shop" in viewer.get("/").text
+            view = viewer.get("/live")
+            assert "private-shop" in view.text and "Manage token" not in view.text
+            assert viewer.get(f"/connection/{source}").status_code == 403
             assert "Idle in transaction" in viewer.get(detail).text
             assert "Weekly report" in viewer.get(f"/weekly/{source}").text
             assert (
@@ -288,6 +374,7 @@ def check(code):
                 == 303
             )
             assert viewer.get(f"/history/{source}").status_code == 401
+            assert viewer.get("/live").status_code == 401
             assert viewer.get(health_path).status_code == 401
             assert viewer.get(session_path).status_code == 401
             assert viewer.get(detail).status_code == 401
@@ -372,7 +459,7 @@ def main():
             overhead = conn.exec_driver_sql("""
                 SELECT pg_column_size(payload || '{}'::jsonb)-pg_column_size(payload-'sessions'),
                     pg_column_size((payload-'sessions')||'{"sessions":"restricted"}'::jsonb)-pg_column_size(payload-'sessions')
-                FROM tenancy.observation
+                FROM tenancy.observation WHERE jsonb_typeof(payload->'sessions')='object'
             """).one()
             print(
                 f"Session JSONB bytes one edge={overhead[0]} restricted={overhead[1]}"
@@ -381,7 +468,7 @@ def main():
                 SELECT pg_column_size(payload - 'health'),
                     pg_column_size(payload #- '{health,size_bytes}'),
                     pg_column_size(payload || '{}'::jsonb)
-                FROM (SELECT payload-'sessions' AS payload FROM tenancy.observation) base
+                FROM (SELECT payload-'sessions' AS payload FROM tenancy.observation WHERE jsonb_typeof(payload->'sessions')='object') base
             """).one()
             assert legacy < regular < full
             print(f"JSONB bytes legacy={legacy} health={regular} with_size={full}")
@@ -389,7 +476,7 @@ def main():
                 conn.exec_driver_sql(
                     "SELECT sum(used) FROM tenancy.ingress_budget"
                 ).scalar()
-                == 2
+                == 6
             )
             conn.exec_driver_sql(
                 "GRANT EXECUTE ON FUNCTION tenancy.push(text,boolean,jsonb) TO workspace"

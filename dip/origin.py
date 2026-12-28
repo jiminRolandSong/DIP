@@ -17,3 +17,12 @@ def destination(url: str) -> tuple[str, int]:
     if not match or int(match[2] or 443) > 65535:
         raise ValueError("expected an HTTPS origin")
     return hostname(match[1]), int(match[2] or 443)
+
+
+def public_host(value: str) -> str:
+    host = hostname(value)
+    if not re.fullmatch(r".+\.[a-z]{2,63}", host) or host.endswith(
+        (".internal", ".localhost", ".local")
+    ):
+        raise ValueError("Expected a public DNS hostname")
+    return host

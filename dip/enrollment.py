@@ -147,15 +147,46 @@ async def manage(r: Request, digest: str, values: dict[str, str]) -> Response:
         return RedirectResponse("/", 303)
     if getattr(r.app.state, "relay", None) is not None:
         host = escape(r.app.state.authority)
+        release = r.app.state.installer
+        download = (
+            f"""<a class="watch" href="/download/DIP-Setup.exe" download>Download for Windows x64</a>
+        <p>Requires Ubuntu 24.04 on WSL2. Verify the publisher and open DIP-Setup.exe.
+        Enter the port, database, Ubuntu CA path, observer password and token in the installer.
+        Confirm the destination and first sample in the window.</p>
+        <details><summary>Installer SHA-256</summary><code>{release[0]}</code></details>"""
+            if release
+            else "<p>Windows installer unavailable for this workspace. Use the terminal instructions below.</p>"
+        )
         return page(f"""
-        <h1>Connect your shop</h1>
-        <p>On the PC running Docker, open the DIP checkout and run <code>./dip-shop start</code>.</p>
-        <p>Confirm the address matches this site before entering your one-time display token.</p>
-        <code>./dip-shop connect https://{host}</code>
+        <h1>Connect PostgreSQL</h1>
+        <p>Private cloud beta · Linux or WSL2 · Synthetic PostgreSQL 16 or 18</p>
+        <article class="connect"><h2>1. Verify the destination</h2>
+        <p>Compare <strong>https://{host}</strong> with the address supplied privately by your operator.
+        Stop on any mismatch. Keep the database password and CA file on your PC.</p>
+        <h2>2. Set up the Agent on your PC</h2>
+        {download}
+        <details {"" if release else "open"}><summary>Linux or WSL2 terminal setup</summary>
+        <p>Open a trusted DIP checkout with Python 3.12 and uv. Use a dedicated read-only observer
+        and a server certificate valid for localhost. Choose a new local profile on rotation.</p>
+        <code class="command">uv sync --locked</code>
+        <code class="command">./dip-cloud connect https://{host} lab1</code>
+        <p>Enter the verified hostname and target details in the terminal. CHECK installs and probes.
+        SEND submits one heartbeat and sample.</p></details>
+        <details><summary>Show installation token</summary>
+        <p>Copy only to the setup window or hidden terminal prompt. Rotate if lost.</p>
         <label>Installation token<input readonly autocomplete="off" spellcheck="false" value="{token}"></label>
-        <p>Paste only at the hidden prompt. Check the first sample, then use <code>./dip-shop run</code>.
-        For rotation append a fresh profile name to both commands. Stop the old agent first.</p>
-        <a href="/connection/{result}">Check first sample →</a>""")
+        </details>
+        <p>The first sample includes health and session aggregates.
+        Keep this page open until the Agent accepts your input.</p>
+        <h2>3. Confirm delivery</h2>
+        <a href="/connection/{result}">Check first sample →</a>
+        <p>In Windows, select <strong>Start installed profile</strong> for ongoing monitoring. Stop with Ctrl+C in the new console.</p>
+        <p>For terminal installs run <code>./dip-cloud run lab1</code> in the foreground for ongoing collection.</p></article>
+        <details><summary>Optional Docker shop</summary>
+        <p>For the included fixture use <code>./dip-shop start</code> and
+        <code class="command">./dip-shop connect https://{host}</code>
+        instead of the steps above. The shop sends a sample immediately after token entry.
+        Continue with <code>./dip-shop run</code>.</p></details>""")
     if isinstance(accounts, PersonalAccounts):
         return page(f"""
         <h1>Connect your agent</h1>

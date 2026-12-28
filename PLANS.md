@@ -1,5 +1,9 @@
 # Execution plan
 
+## M29.10 · Cloud-first private beta
+
+[Agent-only onboarding](docs/M29_10_PRIVATE_CLOUD.md) with invitation signup, Windows setup for Ubuntu WSL2, verified first receipt and tenant-scoped live monitoring. Validate with synthetic data. Keep hosted rollout on hold.
+
 ## M29.9 · Private first connection
 
 Exercise [guided local setup](docs/M29_9_ONBOARDING.md), permission checks, sample receipt and recovery with temporary synthetic targets. Preserve all deployment gates.
