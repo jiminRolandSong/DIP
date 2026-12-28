@@ -1,0 +1,8 @@
+flowchart TD
+  T[(Synthetic target)] -->|read only| G[Agent]
+  G --> X[Direct gateway or Cloudflare ingress]
+  G -->|local lab| W[Workspace]
+  G -->|direct TLS| V[Receiver]
+  X --> V
+  V --> S[(Tenancy store)]
+  W --> S

@@ -1,0 +1,12 @@
+flowchart TD
+    A["PostgreSQL or MySQL adapter"] --> B["Scoped counters and quality flags"]
+    B --> C{"Valid windows and visibility?"}
+    C -->|No| D["Abstain and show missing evidence"]
+    C -->|Yes| E["Compare last minute with five-minute baseline"]
+    E --> F["Calls per second and weighted mean"]
+    E --> G["Sampled waits when available"]
+    F --> H{"Rule matched?"}
+    G --> H
+    H -->|No| I["No matching finding"]
+    H -->|Yes| J["Volume, slowdown or possible contention"]
+    J --> K["Show evidence, alternative and next check"]

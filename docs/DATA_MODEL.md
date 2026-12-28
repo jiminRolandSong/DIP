@@ -2,17 +2,9 @@
 
 M2 migrates target, sample, database_point, query_group and group_point. M3 adds assessments, findings and evidence in revision 0004. Use a separate PostgreSQL instance. Store timestamps as timestamptz, counters as bigint or double precision matching the source, durations in milliseconds. Use explicit typed columns for hot metrics. JSONB is reserved for bounded capability details, quality reasons and versioned evidence.
 
-```mermaid
-erDiagram
-  TARGET ||--o{ SAMPLE : owns
-  SAMPLE ||--o| DATABASE_POINT : measures
-  SAMPLE ||--o{ GROUP_POINT : observes
-  QUERY_GROUP ||--o{ GROUP_POINT : identifies
-  SAMPLE ||--o{ ASSESSMENT : ends
-  ASSESSMENT ||--o{ FINDING : yields
-  FINDING ||--|{ EVIDENCE : cites
-  SAMPLE ||--o{ EVIDENCE : supports
-```
+![Telemetry entities from target and query groups to findings and evidence](diagrams/data-model.png)
+
+[Full size](diagrams/data-model.png) · [Mermaid source](diagrams/data-model.mmd)
 
 | Relation | Keys and payload |
 |---|---|

@@ -49,24 +49,9 @@ The [complete gallery](docs/TOUR.md) includes data sources and regeneration step
 
 ## System architecture
 
-```mermaid
-flowchart TB
-  subgraph Staging["Bounded staging trial"]
-    P["Railway PostgreSQL 18"] -->|Read only| A["Railway Agent"]
-    A -->|HTTPS| W["Cloudflare Worker"]
-    W --> T["VPC and Tunnel"]
-    T --> G["Railway Gateway"]
-    G --> R["Private Receiver"]
-    R --> S["Supabase PostgreSQL"]
-    G -->|Synthetic aggregates| W
-    W --> D["Public dashboard"]
-  end
-  subgraph Local["Isolated local labs"]
-    L["PostgreSQL or MySQL"] --> O["Operator dashboard"]
-    L --> B["Local Agent"]
-    B --> H["Private Workspace"]
-  end
-```
+![Railway staging and the isolated PostgreSQL and MySQL labs](docs/diagrams/system.png)
+
+[Full size](docs/diagrams/system.png) · [Mermaid source](docs/diagrams/system.mmd)
 
 The Agent makes outbound requests. Database credentials stay at the observation
 site. Every 15 seconds the staging Agent reads counters and buffers an

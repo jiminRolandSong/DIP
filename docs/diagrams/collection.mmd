@@ -1,0 +1,12 @@
+sequenceDiagram
+  participant C as Collector
+  participant T as Target adapter
+  participant S as Repository
+  participant D as Pure analysis
+  C->>S: Check writer ownership and last sample
+  C->>T: Probe and read bounded snapshot
+  T-->>C: Counters, gauges, quality per family
+  C->>S: Insert unique sample and observations atomically
+  C->>D: Supply comparable intervals and baseline
+  D-->>C: Derived metrics and evidence
+  C->>S: Commit findings and analysis checkpoint

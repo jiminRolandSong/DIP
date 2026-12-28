@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant P as Railway PostgreSQL
+    participant A as DIP Agent
+    participant W as Cloudflare Worker
+    participant G as Railway Gateway
+    participant R as Private Receiver
+    participant S as Supabase PostgreSQL
+    A->>P: Read permitted counters every 15 seconds
+    P-->>A: Measurements and visibility
+    A->>A: Allowlist fields and buffer sample
+    A->>W: HTTPS installation request
+    W->>G: Signed request via VPC and Tunnel
+    G->>G: Verify signature and freshness
+    G->>R: Forward via verified private TLS
+    R->>S: Check scope and persist event
+    S-->>R: Commit or known event
+    R-->>G: Delivery status
+    G-->>W: Filtered response
+    W-->>A: Acknowledgement
