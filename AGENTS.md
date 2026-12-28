@@ -1,5 +1,7 @@
 # Working on DIP
 
+DIP is cloud SaaS first. Users install only the Agent beside their database. Keep local full-stack and Docker setups as optional test fixtures. Follow [M29.10](docs/M29_10_PRIVATE_CLOUD.md) for the private beta. Deployment, signing, distribution and personal DB access require separate approval.
+
 [M29](docs/M29_BRIEFING.md) uses simulated provider calls in tests. Require per-request consent for outbound review. Keep paid calls and live rollout on hold.
 
 [M28](docs/M28_REPLAY.md) covers private incident replay in isolated labs. Keep the personal bootstrap limited to empty stores.

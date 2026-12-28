@@ -42,3 +42,14 @@ svg.plot {display:block;float:none;margin:12px 0;padding:0;width:100%;background
 .steps [data-done="1"] {border-color:#087465;color:#065c50;font-weight:650}
 .steps [data-done="1"]::before {content:"✓ "}
 .connect {border-top:4px solid #087465}
+.command {display:block; padding:12px; margin:8px 0; background:#132d42; color:#b4ffea; overflow-wrap:anywhere}
+.watch {display:inline-block; padding:10px 16px; border-radius:8px; color:white; background:#087465}
+.snapshot {margin-top:18px; background:#132d42; color:white; border-radius:14px 14px 0 0; padding:12px 20px}
+.snapshot + article {margin-top:0; border-radius:0 0 14px 14px}
+@media (max-width:480px) {
+  .row > *, .locks > li > * {min-width:0; max-width:100%}
+  .row a, details summary {display:inline-block; padding:10px 0}
+  article,details {padding:14px}
+  .locks li {grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
+  .health {grid-template-columns:1fr}
+}

@@ -357,6 +357,7 @@ def workspace_app(
             accounts.engine.dispose()
 
     app = FastAPI(openapi_url=None, lifespan=lifespan)
+    app.state.installer = None
     app.state.authority = host
     app.state.relay = None
     if trust:
@@ -376,6 +377,31 @@ def workspace_app(
     @app.get("/api/v2/alerts")
     def notifications(request: Request) -> dict:
         return request.app.state.accounts.alerts(request.state.digest)
+
+    if trust:
+
+        @app.get("/download/DIP-Setup.exe")
+        def download(request: Request):
+            if request.scope["query_string"]:
+                return Response(status_code=400)
+            if not request.app.state.accounts.owner(request.state.digest):
+                return Response(status_code=403)
+            release = request.app.state.installer
+            if not release:
+                return Response(status_code=404)
+            return Response(
+                release[1],
+                media_type="application/octet-stream",
+                headers={"Content-Disposition": 'attachment; filename="DIP-Setup.exe"'},
+            )
+
+        @app.get("/live")
+        def live(request: Request):
+            if request.scope["query_string"]:
+                return Response(status_code=400)
+            return personal.live(
+                request.app.state.accounts, request.state.user, request.state.digest
+            )
 
     if invited:
 

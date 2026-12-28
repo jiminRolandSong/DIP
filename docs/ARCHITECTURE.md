@@ -1,5 +1,7 @@
 # System architecture
 
+[Cloud-first private beta](M29_10_PRIVATE_CLOUD.md) uses a PC Agent, dedicated HTTPS Workspace, private Receiver and isolated managed tenant store. The public demo and local lab remain separate.
+
 [Guided local onboarding](M29_9_ONBOARDING.md) reuses the private Workspace, observer preflight, signed release launcher and current installation inventory.
 
 The [scheduled Worker](M29_8_CRON.md) reads the same public feed and publishes a subset of the platform gauges.

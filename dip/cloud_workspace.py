@@ -1,5 +1,6 @@
 """Private staging listener for an invitation-only workspace behind a TLS tunnel."""
 
+import hashlib
 import os
 import re
 import socket
@@ -8,19 +9,11 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import uvicorn
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
 from dip.config import managed_store
 from dip.gateway import receiver_trust
-from dip.origin import hostname
-
-
-def public_host(value: str) -> str:
-    host = hostname(value)
-    if not re.fullmatch(r".+\.[a-z]{2,63}", host) or host.endswith(
-        (".internal", ".localhost", ".local")
-    ):
-        raise ValueError("Expected a public DNS hostname")
-    return host
+from dip.origin import public_host
 
 
 def validate():
@@ -54,11 +47,36 @@ def validate():
     )
 
 
+def installer(host: str, folder=Path("/run/dip-release")) -> tuple[str, bytes] | None:
+    """Verify once and serve exactly the verified bytes from a read-only release mount."""
+    key = os.environ.get("DIP_SETUP_PUBLIC_KEY")
+    if key is None:
+        return None
+    if not re.fullmatch("[a-f0-9]{64}", key):
+        raise ValueError("Invalid installer verification key")
+    path = folder / "DIP-Setup.exe"
+    if (
+        path.is_symlink()
+        or not path.is_file()
+        or not 0 < path.stat().st_size <= 32 * 1024 * 1024
+    ):
+        raise ValueError("Invalid installer")
+    data = path.read_bytes()
+    digest = hashlib.sha256(data).hexdigest()
+    message = f"DIP-Setup-v1\n{host}\n{digest}\n".encode("ascii")
+    Ed25519PublicKey.from_public_bytes(bytes.fromhex(key)).verify(
+        (folder / "DIP-Setup.sig").read_bytes(), message
+    )
+    return digest, data
+
+
 def create_app():
     from dip.tenants import workspace_app
 
     host, url, trust = validate()
-    return workspace_app(invited=True, host=host, url=url, trust=trust)
+    app = workspace_app(invited=True, host=host, url=url, trust=trust)
+    app.state.installer = installer(host)
+    return app
 
 
 def main():
