@@ -1,5 +1,7 @@
 # System architecture
 
+The [scheduled Worker](M29_8_CRON.md) reads the same public feed and publishes a subset of the platform gauges.
+
 The [platform exporter](M29_7_PLATFORM.md) runs independently of the Agent, Gateway and Receiver. It has no inbound interface or target credentials.
 
 The [optional public projection](M29_6_MEASURED.md) computes health, session and incident evidence after Receiver acceptance. Four in-memory bitsets track rolling coverage without a public database reader.

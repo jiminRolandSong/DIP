@@ -1,5 +1,7 @@
 # Session handoff
 
+After #65, the owner approved [M29.8](M29_8_CRON.md) within included usage. Verify the separate Worker secret and consecutive timestamps before declaring delivery healthy. Preserve the trial.
+
 PR #63 merged at 3b0a28a. [M29.7](M29_7_PLATFORM.md) adds a separate metrics sender. No live submission, deployment, database role creation or schedule is included.
 
 PR #62 merged at 864d88a. [M29.6](M29_6_MEASURED.md) is prepared for review only. Preserve the bounded week. Verify Receiver compatibility, capacity and actual trial completion before seeking deployment approval.

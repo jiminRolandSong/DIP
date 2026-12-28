@@ -1,5 +1,7 @@
 # Database Intelligence Platform (DIP)
 
+See [scheduled public staging gauges](docs/M29_8_CRON.md) for Grafana setup and local checks.
+
 **Did the database do more work, or did each call get slower?**
 
 DIP compares the last complete minute with the previous five. It ranks query

@@ -1,0 +1,12 @@
+{
+  "name": "dip-platform-metrics",
+  "main": "src/platform.ts",
+  "compatibility_date": "2026-12-17",
+  "compatibility_flags": ["global_fetch_strictly_public"],
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": { "enabled": false },
+  "keep_vars": true,
+  "secrets": { "required": ["DIP_OTLP_TOKEN"] },
+  "triggers": { "crons": ["* * * * *"] },
+}
