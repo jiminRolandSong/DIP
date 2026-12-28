@@ -255,7 +255,7 @@ func proc(hwnd, msg, w, l uintptr) uintptr {
 			set(status, map[uintptr]string{100: "Sample submitted. Select Check first sample in the browser. Monitoring is off.", 101: "Monitoring stopped.", 102: "Database probe passed. No profile saved or telemetry sent. Enter the token to connect."}[l])
 			return 0
 		}
-		reason := map[uintptr]string{3: "Check the fields, CA path and profile permissions.", 4: "Profile exists or does not match this target. Verify location and use a fresh name for setup.", 5: "Check the port, observer password and TLS certificate for localhost.", 6: "Delivery unconfirmed. Check the browser receipt and token before retrying.", 7: "Observer permissions rejected. Review grants. Do not use an admin login.", 8: "Unsupported version or missing statistics. Check the setup guide."}[w]
+		reason := map[uintptr]string{9: "Remove inherited PostgreSQL and database credential environment variables before starting.", 10: "Check the local application data directory, path and permissions.", 3: "Check the fields, CA path and profile permissions.", 4: "Profile exists or does not match this target. Verify location and use a fresh name for setup.", 5: "Check the port, observer password and TLS certificate for localhost.", 6: "Delivery unconfirmed. Check the browser receipt and token before retrying.", 7: "Observer permissions rejected. Review grants. Do not use an admin login.", 8: "Unsupported version or missing statistics. Check the setup guide."}[w]
 		if reason == "" {
 			reason = "Check local runtime, available disk and OS permissions. WSL requires Ubuntu 24.04."
 		}

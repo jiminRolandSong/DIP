@@ -7,7 +7,11 @@ import (
 )
 
 func TestNativeRuntime(t *testing.T) {
-	home := t.TempDir()
+	home, err := os.MkdirTemp(os.Getenv("LOCALAPPDATA"), "DIP-test-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer os.RemoveAll(home)
 	t.Setenv("LOCALAPPDATA", home)
 	for _, location := range []string{"Windows", "Docker"} {
 		// Unknown profile must reach the bundled Agent, without opening a DB.

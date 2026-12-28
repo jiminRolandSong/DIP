@@ -111,9 +111,12 @@ def desktop(host, request, shutdown=None):
         or k in {"DATABASE_URL", "OBSERVER_PASSWORD", "DIP_AGENT_TOKEN"}
         for k in os.environ
     ):
-        raise ValueError
+        return 9
     if action == "run" and not inputs:
-        path = profile_path(name)
+        try:
+            path = profile_path(name)
+        except (ValueError, OSError):
+            return 10
         if not path.is_dir():
             return 4
         private(path)
@@ -206,7 +209,8 @@ def watch_pipe(event):
 
 def main():
     try:
-        os.umask(0o077)
+        if not NATIVE:
+            os.umask(0o077)
         raw = sys.stdin.buffer.readline(16385)
         if len(raw) > 16384:
             return 3
