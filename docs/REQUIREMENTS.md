@@ -1,5 +1,7 @@
 # Requirements
 
+[M29.11](M29_11_DESKTOP.md) separates a local probe, first submission and ongoing monitoring. Never switch operating systems automatically.
+
 [M29.10](M29_10_PRIVATE_CLOUD.md) requires owner-only signed download, local observer configuration, outbound TLS delivery and a fresh scoped receipt. A viewer cannot enroll or manage an Agent.
 
 These are proposed acceptance targets. See the [roadmap](ROADMAP.md) for sequencing and [test strategy](TEST_STRATEGY.md) for measurement.

@@ -87,7 +87,7 @@ async def dashboard(
     setup = ""
     if owner:
         guide = (
-            "Private cloud beta · PostgreSQL 16 or 18. Install only the Agent on Linux or WSL2. Use an isolated synthetic database and a non-sensitive alias."
+            "Private cloud beta · PostgreSQL 16–18 or MySQL 8.4. Choose Windows, WSL2 or Docker Desktop in the installer. Use an isolated synthetic database and a non-sensitive alias."
             if hosted
             else "Use the included shop or run <code>./dip-workspace discover</code> on this PC to find local PostgreSQL candidates. Only use synthetic data."
         )
@@ -186,7 +186,7 @@ def connection(
     </article>
     <article><h2>On your PC</h2>
     <p>Replace PROFILE with your local profile name.
-    {'For Windows setup, open the same installer and choose Start installed profile. The commands below are for terminal installs. For the Docker shop use ./dip-shop instead, for example <code>./dip-shop verify</code>. <a href="/live">Open live dashboard</a>' if hosted else "Omit it for the default shop."}</p>
+    {'For Windows setup, open the same installer and select the original location, engine and profile, then choose Start monitoring. The commands below are for terminal installs. For the Docker shop use ./dip-shop instead, for example <code>./dip-shop verify</code>. <a href="/live">Open live dashboard</a>' if hosted else "Omit it for the default shop."}</p>
     <p><code>{prefix} verify PROFILE</code> checks the observer and TLS without uploading a sample.</p>
     <p><code>{prefix} sample PROFILE</code> sends one cycle after verification. Wait for a new 15-second window.</p>
     <p><code>{prefix} status PROFILE</code> shows local queue and delivery health.

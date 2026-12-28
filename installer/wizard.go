@@ -1,4 +1,4 @@
-// Windows x64 setup for an existing Ubuntu WSL2 installation.
+// Windows x64 setup for local Windows, Docker Desktop and Ubuntu WSL2.
 // No command interpreter, user-provided arguments, logs or temporary Windows files.
 package main
 
@@ -26,9 +26,10 @@ var bootstrap []byte
 var host string
 var user = syscall.NewLazyDLL("user32.dll")
 var kernel = syscall.NewLazyDLL("kernel32.dll")
-var win, button, status, start uintptr
+var win, button, status, start, test, engine, location uintptr
 var fields [6]uintptr
 var busy bool
+var stop chan struct{}
 
 const done = 0x8001
 
@@ -71,20 +72,6 @@ func wsl() string {
 	return syscall.UTF16ToString(dir[:]) + "\\wsl.exe"
 }
 
-// Keep the foreground console separate from the one-shot installer.
-// Only a validated local profile name is passed on this command line.
-func monitor(name string) {
-	sum := sha256.Sum256(bundle)
-	dir := fmt.Sprintf(".dip-agent-%x", sum[:8])
-	cmd := exec.Command(wsl(), "--distribution", "Ubuntu", "--cd", "~", "--exec", dir+"/.venv/bin/python", "-IB", dir+"/setup_agent.py", "run", name)
-	cmd.SysProcAttr = &syscall.SysProcAttr{CreationFlags: 0x10}
-	result := uintptr(0)
-	if err := cmd.Run(); err != nil {
-		result = 1
-	}
-	call("PostMessageW", win, done+1, result, 0)
-}
-
 func confirm(text string) bool {
 	a, b := ptr(text), ptr("Confirm private workspace")
 	result := call("MessageBoxW", win, uintptr(unsafe.Pointer(a)), uintptr(unsafe.Pointer(b)), 0x124)
@@ -93,17 +80,34 @@ func confirm(text string) bool {
 	return result == 6
 }
 
-func install(values []string) int {
-	code := "import base64;exec(base64.b64decode('" + base64.StdEncoding.EncodeToString(bootstrap) + "'))"
-	cmd := exec.Command(wsl(), "--distribution", "Ubuntu", "--cd", "~", "--exec", "/usr/bin/python3", "-IB", "-c", code, fmt.Sprint(len(bundle)), fmt.Sprintf("%x", sha256.Sum256(bundle)))
+func execute(cmd *exec.Cmd, cancel <-chan struct{}) int {
 	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: 0x08000000}
-	data, err := json.Marshal(values)
-	if err != nil {
-		return 3
+	// A pipe kept open by the wizard is the foreground lifetime of a monitor.
+	input := cmd.Stdin
+	cmd.Stdin = nil
+	pipe, err := cmd.StdinPipe()
+	if err != nil || cmd.Start() != nil {
+		return 1
 	}
-	defer clear(data)
-	cmd.Stdin = io.MultiReader(bytes.NewReader(bundle), bytes.NewReader(data))
-	if err = cmd.Run(); err == nil {
+	if _, err = io.Copy(pipe, input); err != nil {
+		pipe.Close()
+		cmd.Wait()
+		return 1
+	}
+	if cancel == nil {
+		pipe.Close()
+	} else {
+		finished := make(chan struct{})
+		defer close(finished)
+		go func() {
+			select {
+			case <-cancel:
+				pipe.Close()
+			case <-finished:
+			}
+		}()
+	}
+	if err = cmd.Wait(); err == nil {
 		return 0
 	}
 	if cmd.ProcessState != nil {
@@ -111,9 +115,109 @@ func install(values []string) int {
 	}
 	return 1
 }
+
+func dispatch(values []string, cancel <-chan struct{}) int {
+	data, err := json.Marshal(values)
+	if err != nil {
+		return 3
+	}
+	data = append(data, 10)
+	defer clear(data)
+	if values[1] != "WSL" {
+		return native(data, cancel)
+	}
+	code := "import base64;exec(base64.b64decode('" + base64.StdEncoding.EncodeToString(bootstrap) + "'))"
+	cmd := exec.Command(wsl(), "--distribution", "Ubuntu", "--cd", "~", "--exec", "/usr/bin/python3", "-IB", "-c", code, fmt.Sprint(len(bundle)), fmt.Sprintf("%x", sha256.Sum256(bundle)), "desktop")
+	cmd.Stdin = io.MultiReader(bytes.NewReader(bundle), bytes.NewReader(data))
+	return execute(cmd, cancel)
+}
+
+func choice(x, y, width, id uintptr, options ...string) uintptr {
+	h := child("COMBOBOX", "", 0x010003, x, y, width, 130, id)
+	for _, name := range options {
+		p := ptr(name)
+		call("SendMessageW", h, 0x143, 0, uintptr(unsafe.Pointer(p)))
+		runtime.KeepAlive(p)
+	}
+	call("SendMessageW", h, 0x14e, 0, 0)
+	return h
+}
+func enable(value uintptr) {
+	for _, h := range append(fields[:], engine, location, button, test, start) {
+		call("EnableWindow", h, value)
+	}
+}
+func requestStop() {
+	if stop != nil {
+		close(stop)
+		stop = nil
+		call("EnableWindow", start, 0)
+		set(status, "Stopping monitoring…")
+	}
+}
+func begin(id uintptr) {
+	if id == 101 && busy {
+		requestStop()
+		return
+	}
+	if busy {
+		return
+	}
+	mode := map[uintptr]string{100: "connect", 101: "run", 102: "test"}[id]
+	if mode == "" {
+		return
+	}
+	target := []string{"Windows", "WSL", "Docker"}[call("SendMessageW", location, 0x147, 0, 0)]
+	db := []string{"postgresql", "mysql"}[call("SendMessageW", engine, 0x147, 0, 0)]
+	name := read(fields[0])
+	if !regexp.MustCompile("^[a-z0-9][a-z0-9_-]{0,31}$").MatchString(name) {
+		set(status, "Choose a short lowercase local profile name.")
+		return
+	}
+	values := []string{mode, target, db, name}
+	if mode != "run" {
+		for i, h := range fields[1:] {
+			if mode == "test" && i == 4 {
+				values = append(values, "")
+				break
+			}
+			v := read(h)
+			if v == "" {
+				set(status, "Complete the required fields.")
+				call("SetFocus", h)
+				return
+			}
+			values = append(values, v)
+		}
+	}
+	if mode == "connect" && !confirm("Install "+name+" and send one heartbeat and sample from "+target+" to https://"+host+"? Synthetic databases only.") {
+		return
+	}
+	if mode == "run" && !confirm("Start "+name+" at https://"+host+" every 15 seconds? Keep this window open. Select Stop monitoring to finish.") {
+		return
+	}
+	busy = true
+	enable(0)
+	if mode != "test" {
+		set(fields[4], "")
+		set(fields[5], "")
+	}
+	if mode == "run" {
+		stop = make(chan struct{})
+		set(start, "Stop monitoring")
+		call("EnableWindow", start, 1)
+		set(status, "Keep this window open. Check the dashboard for fresh samples.")
+	} else {
+		set(status, "Preparing the Agent and checking the database over TLS…")
+	}
+	cancel := stop
+	go func() { result := dispatch(values, cancel); call("PostMessageW", win, done, uintptr(result), id) }()
+}
+
 func proc(hwnd, msg, w, l uintptr) uintptr {
 	switch msg {
 	case 0x10: // WM_CLOSE
+		requestStop()
 		if !busy {
 			call("DestroyWindow", hwnd)
 		}
@@ -121,68 +225,39 @@ func proc(hwnd, msg, w, l uintptr) uintptr {
 	case 2:
 		call("PostQuitMessage", 0)
 		return 0
-	case done + 1:
-		call("EnableWindow", start, 1)
-		if w == 0 {
-			set(status, "Monitoring stopped.")
-		} else {
-			set(status, "Monitoring ended. Check the installed profile, TLS and observer permissions.")
-		}
-		return 0
 	case 0x111:
-		if w == 101 && !busy {
-			name := read(fields[0])
-			if !regexp.MustCompile("^[a-z0-9][a-z0-9_-]{0,31}$").MatchString(name) {
-				set(status, "Enter the installed local profile name.")
-				return 0
+		if w>>16 == 1 && !busy {
+			if l == engine || l == location {
+				if call("SendMessageW", location, 0x147, 0, 0) == 2 {
+					set(fields[1], "")
+				} else if call("SendMessageW", engine, 0x147, 0, 0) == 1 {
+					set(fields[1], "3306")
+				} else {
+					set(fields[1], "5432")
+				}
 			}
-			if confirm("Start ongoing 15-second collection for " + name + " at https://" + host + "? Stop with Ctrl+C in the new console.") {
-				call("EnableWindow", start, 0)
-				set(status, "Check the dashboard for fresh samples. Stop monitoring with Ctrl+C in the console.")
-				go monitor(name)
+			if l == location || l == engine {
+				for _, h := range fields[2:] {
+					set(h, "")
+				}
+				set(status, []string{"Windows localhost. Enter a Windows CA file path.", "Ubuntu 24.04 WSL2 localhost. Enter an absolute Linux CA path.", "Docker Desktop. Enter the port published on 127.0.0.1 and a Windows CA path."}[call("SendMessageW", location, 0x147, 0, 0)])
 			}
-			return 0
+		} else if w>>16 == 0 {
+			begin(w)
 		}
-		if w != 100 || busy {
-			return 0
-		}
-		values := make([]string, len(fields))
-		for i, h := range fields {
-			values[i] = read(h)
-			if values[i] == "" {
-				set(status, "Complete all fields before connecting.")
-				call("SetFocus", h)
-				return 0
-			}
-		}
-		if !confirm("Install locally and send one heartbeat and sample, including health and session aggregates, to https://" + host + "? Use synthetic data only.") {
-			return 0
-		}
-		busy = true
-		for _, h := range fields {
-			call("EnableWindow", h, 0)
-		}
-		set(fields[4], "")
-		set(fields[5], "")
-		call("EnableWindow", button, 0)
-		call("EnableWindow", start, 0)
-		set(status, "Installing in Ubuntu and checking permissions and TLS…")
-		go func() { result := install(values); call("PostMessageW", hwnd, done, uintptr(result), 0) }()
 		return 0
 	case done:
+		stop = nil
+		set(start, "Start monitoring")
 		busy = false
-		call("EnableWindow", start, 1)
+		enable(1)
 		if w == 0 {
-			set(status, "Sample submitted. Select Check first sample in the browser to verify receipt. Continuous monitoring is off.")
+			set(status, map[uintptr]string{100: "Sample submitted. Select Check first sample in the browser. Monitoring is off.", 101: "Monitoring stopped.", 102: "Database probe passed. No profile saved or telemetry sent. Enter the token to connect."}[l])
 			return 0
 		}
-		for _, h := range fields {
-			call("EnableWindow", h, 1)
-		}
-		call("EnableWindow", button, 1)
-		reason := map[uintptr]string{3: "Check the database, port, profile, code and Ubuntu CA path.", 4: "Profile exists. Use a new profile name. Existing data is unchanged.", 5: "Install or check failed. Check observer permissions and TLS. Use a new profile if retained.", 6: "Delivery unconfirmed. Check your dashboard and token before retrying."}[w]
+		reason := map[uintptr]string{3: "Check the fields, CA path and profile permissions.", 4: "Profile exists or does not match this target. Verify location and use a fresh name for setup.", 5: "Check the port, observer password and TLS certificate for localhost.", 6: "Delivery unconfirmed. Check the browser receipt and token before retrying.", 7: "Observer permissions rejected. Review grants. Do not use an admin login.", 8: "Unsupported version or missing statistics. Check the setup guide."}[w]
 		if reason == "" {
-			reason = "Check Ubuntu 24.04 WSL2, Python 3.12 and available disk space."
+			reason = "Check local runtime, available disk and OS permissions. WSL requires Ubuntu 24.04."
 		}
 		set(status, reason)
 		return 0
@@ -213,16 +288,18 @@ func main() {
 	if call("RegisterClassW", uintptr(unsafe.Pointer(&wc))) == 0 {
 		return
 	}
-	win = call("CreateWindowExW", 0, uintptr(unsafe.Pointer(wc.name)), uintptr(unsafe.Pointer(ptr("DIP  •  Private cloud setup"))), 0x00ca0000, 0x80000000, 0, 560, 565, 0, 0, instance, 0)
+	win = call("CreateWindowExW", 0, uintptr(unsafe.Pointer(wc.name)), uintptr(unsafe.Pointer(ptr("DIP  •  Private cloud setup"))), 0x00ca0000, 0x80000000, 0, 560, 607, 0, 0, instance, 0)
 	runtime.KeepAlive(wc)
 	if win == 0 {
 		return
 	}
-	child("STATIC", "DIP    /    CONNECT POSTGRESQL    ·    PRIVATE BETA", 0, 24, 20, 490, 20, 0)
+	child("STATIC", "DIP    /    CONNECT DATABASE    ·    PRIVATE BETA", 0, 24, 20, 490, 20, 0)
 	child("STATIC", "Check your invitation address: https://"+host, 0, 24, 46, 490, 46, 0)
-	child("STATIC", "Ubuntu 24.04 WSL2  ·  localhost  ·  read-only observer  ·  PostgreSQL 16 or 18", 0, 24, 96, 504, 26, 0)
-	for i, label := range []string{"Local profile", "PostgreSQL port", "Database name", "Public CA path in Ubuntu", "Observer password", "Installation token"} {
-		y := uintptr(126 + 39*i)
+	location = choice(24, 92, 228, 20, "Windows", "WSL2 · Ubuntu", "Docker Desktop")
+	engine = choice(264, 92, 246, 21, "PostgreSQL 16 / 17 / 18", "MySQL 8.4")
+	child("STATIC", "Localhost only   ·   Dedicated observer   ·   Verified TLS", 0, 24, 128, 486, 22, 0)
+	for i, label := range []string{"Local profile", "Local TCP port", "Database name", "Public CA file", "Observer password", "Installation token"} {
+		y := uintptr(157 + 39*i)
 		child("STATIC", label, 0, 24, y+5, 156, 25, 0)
 		flags := uintptr(0x810080)
 		if i >= 4 {
@@ -230,10 +307,11 @@ func main() {
 		}
 		fields[i] = child("EDIT", []string{"lab1", "5432", "", "", "", ""}[i], flags, 184, y, 326, 26, uintptr(i+1))
 	}
-	child("STATIC", "Database credentials stay on this PC. Only use a dedicated synthetic database.", 0, 24, 363, 502, 26, 0)
-	button = child("BUTTON", "Install and send first sample", 0x10001, 24, 395, 240, 39, 100)
-	start = child("BUTTON", "Start installed profile", 0x10000, 275, 395, 235, 39, 101)
-	status = child("STATIC", "Enter an absolute Linux path to the PostgreSQL CA certificate.", 0, 24, 451, 490, 58, 0)
+	child("STATIC", "Database credentials stay on this PC. Only use a dedicated synthetic database.", 0, 24, 396, 502, 26, 0)
+	button = child("BUTTON", "Install and connect", 0x10001, 183, 429, 162, 39, 100)
+	start = child("BUTTON", "Start monitoring", 0x10000, 354, 429, 156, 39, 101)
+	test = child("BUTTON", "Test connection", 0x10000, 24, 429, 150, 39, 102)
+	status = child("STATIC", "Windows localhost. Use a Windows CA path. No token needed to test.", 0, 24, 483, 490, 58, 0)
 	call("ShowWindow", win, 5)
 	call("SetFocus", fields[0])
 	var m message

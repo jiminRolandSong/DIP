@@ -120,8 +120,9 @@ def test_postgres_identity_boundaries():
     assert source_identity(160016, 42) == "42"
     assert source_identity(180007, 42) == source_identity(180001, 42)
     assert source_identity(180007, 42) != source_identity(160016, 42)
+    assert source_identity(170005, 42) == "17:42"
     with pytest.raises(ProbeError, match="unsupported"):
-        source_identity(170000, 42)
+        source_identity(190000, 42)
 
 
 def test_cloud_rejects_untrusted_ca_input(monkeypatch):

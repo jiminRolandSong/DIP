@@ -1,0 +1,118 @@
+"""Portable setup contract. Run on Windows as well to exercise real DPAPI and ACLs."""
+
+import os
+import secrets
+import ssl
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import Mock
+
+import pytest
+
+from dip.adapters.base import ProbeError
+from dip.remote import Settings
+from dip.spool import Spool
+from installer import desktop
+
+HOST = "workspace.example.org"
+TARGETS = ["Windows", "Docker"] if os.name == "nt" else ["WSL"]
+
+
+@pytest.fixture
+def setup(tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
+    for k in tuple(os.environ):
+        if k.startswith("PG") or k in {
+            "DATABASE_URL",
+            "OBSERVER_PASSWORD",
+            "DIP_AGENT_TOKEN",
+        }:
+            monkeypatch.delenv(k)
+    ca = tmp_path / "target.ca"
+    ca.write_text("SYNTHETIC PUBLIC CA")
+    adapter = Mock()
+    adapter.probe.return_value = SimpleNamespace(
+        transactions="available", source_id="synthetic"
+    )
+    factory = Mock(return_value=adapter)
+    monkeypatch.setattr(Settings, "adapter", factory)
+    monkeypatch.setattr(ssl, "create_default_context", Mock())
+    send = Mock(return_value=0)
+    monkeypatch.setattr(desktop, "run_v2", send)
+    monkeypatch.setattr(desktop.time, "sleep", lambda _: None)
+    return (
+        [str(ca), secrets.token_urlsafe(), secrets.token_urlsafe(32)],
+        adapter,
+        send,
+        factory,
+    )
+
+
+@pytest.mark.parametrize("target", TARGETS)
+@pytest.mark.parametrize(
+    ("engine", "port"), [("postgresql", "5432"), ("mysql", "3306")]
+)
+def test_desktop_lifecycle(setup, tmp_path, target, engine, port):
+    secrets_in, adapter, send, _ = setup
+    keys = [target, engine, "sample"]
+    fields = [*keys, port, "lab", *secrets_in]
+    assert desktop.desktop(HOST, ["test", *fields[:-1], ""]) == 0
+    assert not (tmp_path / ".dip-desktop").exists() and not send.called
+    assert desktop.desktop(HOST, ["connect", *fields]) == 0
+    path = desktop.profile_path("sample")
+    assert send.call_args.args[3:] == (path, True, engine)
+    assert send.call_args.kwargs["endpoint"] == (HOST, 443)
+    if os.name == "nt":
+        data = (path / "profile").read_bytes()
+        assert all(s.encode() not in data for s in secrets_in[1:])
+        assert secrets_in[1].encode() in desktop.protect(data, decrypt=True)
+        with pytest.raises(ValueError):
+            desktop.protect(data[:-1], decrypt=True)
+    else:
+        assert not path.stat().st_mode & 0o077
+    spool = Spool(path, secrets_in[-1])
+    assert spool.stats()[0] == 0
+    spool.db.close()
+    assert desktop.desktop(HOST, ["connect", *fields]) == 4
+    assert desktop.desktop("other.example.org", ["run", *keys]) == 4
+    if os.name == "nt":
+        assert (
+            desktop.desktop(
+                HOST, ["run", "Windows" if target == "Docker" else "Docker", *keys[1:]]
+            )
+            == 4
+        )
+    assert desktop.desktop(HOST, ["run", *keys]) == 0
+    assert send.call_args.args[4] is False
+    adapter.probe.return_value.source_id = "changed"
+    assert desktop.desktop(HOST, ["run", *keys]) == 4
+    (path / "target.crt").write_bytes(b"changed")
+    assert desktop.desktop(HOST, ["run", *keys]) == 4
+    assert send.call_count == 2
+
+
+def test_reject_before_send(setup):
+    values, adapter, send, factory = setup
+    fields = [TARGETS[0], "postgresql", "demo", "5432", "shop", *values]
+    for index, bad in (
+        (0, "Remote"),
+        (1, "mssql"),
+        (2, "../other"),
+        (3, "65536"),
+        (4, "bad uri"),
+        (7, "bad"),
+    ):
+        altered = fields.copy()
+        altered[index] = bad
+        with pytest.raises(ValueError):
+            desktop.desktop(HOST, ["connect", *altered])
+    assert not factory.called
+    adapter.probe.side_effect = ProbeError("denied")
+    with pytest.raises(ProbeError):
+        desktop.desktop(HOST, ["connect", *fields])
+    assert not desktop.profile_path("demo").exists()
+    Path(values[0]).write_text("PRIVATE KEY")
+    with pytest.raises(ValueError):
+        desktop.desktop(HOST, ["test", *fields])
+    assert not send.called

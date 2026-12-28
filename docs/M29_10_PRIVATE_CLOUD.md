@@ -1,5 +1,7 @@
 # M29.10 · Private cloud beta
 
+For the current wizard follow [M29.11 desktop setup](M29_11_DESKTOP.md). The first connection steps below document the earlier WSL-only build.
+
 **Implementation and isolated rehearsal only.** No private URL, released
 installer or public signup is available. [ADR 0038](adr/0038-private-cloud-first.md)
 sets the product direction. The [public demo](../README.md) stays synthetic.
@@ -101,7 +103,7 @@ The [Docker shop](M25_5_CLOUD.md) remains available for lab operators.
   raw 64-byte `DIP-Setup.sig` read-only under `/run/dip-release/`. Pin the
   32-byte public key as lowercase hex in `DIP_SETUP_PUBLIC_KEY`. The server
   verifies this detached signature at startup, not the Authenticode chain.
-  It retains the verified bytes in memory (32 MiB limit). An absent key
+  It retains the verified bytes in memory (64 MiB limit from M29.11). An absent key
   disables downloads. Invalid configured releases fail startup. The owner
   download path is `/download/DIP-Setup.exe`. Keep signing keys offline.
 - Check owner, viewer, unrelated tenant, stale data, first receipt and

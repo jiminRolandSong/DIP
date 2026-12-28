@@ -26,8 +26,8 @@ def source_identity(version: int, oid: int) -> str:
     major = version // 10000
     if major == 16:
         return str(oid)
-    if major == 18:
-        return f"18:{oid}"
+    if major in (17, 18):
+        return f"{major}:{oid}"
     raise ProbeError("unsupported")
 
 

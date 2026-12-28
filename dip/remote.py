@@ -1,7 +1,6 @@
 """Explicit outbound-only profile. Local agent defaults are independent."""
 
 import argparse
-import fcntl
 import hashlib
 import os
 import re
@@ -110,6 +109,8 @@ def load(root: Path) -> tuple[Settings, str, ssl.SSLContext, Adapter]:
 @contextmanager
 def installation(data: Path, config: Settings) -> Iterator[None]:
     """One writer per volume, bound to one destination and target."""
+    import fcntl
+
     if data.stat().st_mode & 0o077 or data.stat().st_uid != os.getuid():
         raise ValueError("private volume required")
     binding_file = data / "owner.lock"

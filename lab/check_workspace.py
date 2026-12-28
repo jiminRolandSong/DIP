@@ -23,10 +23,11 @@ from deploy.supabase import migrate
 from dip import onboard, receiver
 from dip.adapters.personal import HostedAccounts
 from dip.adapters.postgres import Postgres
+from dip.agent import run_v2
 from dip.counters import PATH
 from dip.telemetry import SAMPLES
 from dip.tenants import workspace_app
-from installer import setup_agent
+from installer import desktop, setup_agent
 
 root = Path(sys.argv[1])
 shop = root / "pc"
@@ -240,8 +241,36 @@ def second_owner(context, foreign, detail):
             ):
                 assert setup_agent.connect("localhost:8445", inputs) == 0
                 assert setup_agent.connect("localhost:8445", inputs) == 4
+            extra = other.post(
+                "/installations", data={"action": "register", "label": "desktop"}
+            )
+            inputs[-1] = re.search(r'value="([\w-]{43})"', extra.text)[1]
+
+            def loopback(
+                adapter, token, _context, path, once, engine, *, endpoint, shutdown
+            ):
+                assert endpoint == ("workspace.example.org", 443)
+                return run_v2(
+                    adapter,
+                    token,
+                    context,
+                    path,
+                    once,
+                    engine,
+                    endpoint=("localhost", 8445),
+                    shutdown=shutdown,
+                )
+
+            with patch.object(desktop, "run_v2", side_effect=loopback) as deliver:
+                fields = ["WSL", "postgresql", *inputs]
+                assert desktop.desktop("workspace.example.org", ["test", *fields]) == 0
+                assert not deliver.called
+                assert (
+                    desktop.desktop("workspace.example.org", ["connect", *fields]) == 0
+                )
+                assert deliver.call_count == 1
         live = other.get("/live")
-        assert live.text.count("Sample verified") == 2 and "second-lab" in live.text
+        assert live.text.count("Sample verified") == 3 and "second-lab" in live.text
         assert "private-shop" not in live.text and token not in live.text
 
 
@@ -472,12 +501,21 @@ def main():
             """).one()
             assert legacy < regular < full
             print(f"JSONB bytes legacy={legacy} health={regular} with_size={full}")
+            # These counters roll over separately for each tenant and channel
+            # at UTC minute boundaries. Observations are the durable delivery count.
             assert (
                 conn.exec_driver_sql(
-                    "SELECT sum(used) FROM tenancy.ingress_budget"
-                ).scalar()
-                == 6
+                    "SELECT count(*) FROM tenancy.observation"
+                ).scalar_one()
+                == 4
             )
+            budgets = conn.exec_driver_sql("""
+                SELECT heartbeat, array_agg(used ORDER BY used)
+                FROM tenancy.ingress_budget GROUP BY heartbeat
+            """).all()
+            assert len(budgets) == 2
+            for _, counts in budgets:
+                assert len(counts) == 2 and counts[0] == 1 and 1 <= counts[1] <= 3
             conn.exec_driver_sql(
                 "GRANT EXECUTE ON FUNCTION tenancy.push(text,boolean,jsonb) TO workspace"
             )

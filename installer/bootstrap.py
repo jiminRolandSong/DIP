@@ -66,7 +66,8 @@ def main():
         raise ValueError
     release = install(data)
     os.chdir(release)
-    os.execv(".venv/bin/python", [".venv/bin/python", "-IB", "setup_agent.py"])
+    script = "desktop.py" if sys.argv[3:] == ["desktop"] else "setup_agent.py"
+    os.execv(".venv/bin/python", [".venv/bin/python", "-IB", script])
 
 
 if __name__ == "__main__":
