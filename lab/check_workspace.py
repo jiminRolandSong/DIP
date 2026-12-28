@@ -230,6 +230,9 @@ def check(code):
             len(client.get(f"/api/v2/installations/{source}/metrics").json()["items"])
             == 1
         )
+        receipt = client.get(f"/connection/{source}")
+        assert receipt.status_code == 200 and "./dip-shop verify" in receipt.text
+        assert "./dip-workspace" not in receipt.text and token not in receipt.text
         session_path = f"/api/v2/installations/{source}/sessions"
         item = client.get(session_path).json()["items"][-1]
         assert item["quality"] == "visible" and item["max_direct_waiters"] == 1

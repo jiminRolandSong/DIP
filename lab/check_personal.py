@@ -11,8 +11,11 @@ import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from unittest.mock import patch
 
 import httpx2
+
+from dip import onboard
 
 URL = "https://localhost:8444"
 
@@ -112,12 +115,17 @@ def check(root):
     page = owner.get("/").text
     assert "Waiting for agent" in page and token not in page
     source = re.search(r'name="installation" value="([a-f0-9-]{36})"', page)[1]
+    receipt = f"/connection/{source}"
+    assert "Waiting for agent" in owner.get(receipt).text
+    assert viewer.get(receipt).status_code == 403
+    assert owner.get(receipt + "?extra=1").status_code == 400
     second = secrets.token_urlsafe(32)
     sql(
         f"INSERT INTO tenancy.invitation(digest) VALUES ('{hashlib.sha256(second.encode()).hexdigest()}')"
     )
     signup(other, second, "other", 303)
     assert "<h3>shop<" not in other.get("/").text
+    assert other.get(receipt).status_code == 404
     assert other.get(f"/history/{source}").status_code == 404
     assert other.get(f"/health/{source}").status_code == 404
     assert other.get(f"/sessions/{source}").status_code == 404
@@ -128,6 +136,9 @@ def check(root):
     subprocess.run(
         ["./dip-workspace", "connect"], input=token + "\n", text=True, check=True
     )
+    verified = owner.get(receipt)
+    assert "Sample verified" in verified.text and token not in verified.text
+    assert "no-store" in verified.headers["cache-control"]
     page = viewer.get("/").text
     assert "Recent" in page and "Manage token" not in page
     assert viewer.get(f"/history/{source}").status_code == 200
@@ -289,6 +300,64 @@ def resume(root, password, source):
         finally:
             agent.terminate()
             agent.wait(timeout=15)
+
+        def manage(**values):
+            response = client.post("/installations", data=values)
+            assert response.status_code == 200
+            return re.search(r'value="([\w-]{43})"', response.text)[1]
+
+        token = manage(action="register", label="guided")
+
+        def connect(profile, secret):
+            answers = ["55433", "shop", str(root / "shop/server.crt"), "CHECK", "SEND"]
+            with (
+                patch("builtins.input", side_effect=answers),
+                patch.object(
+                    onboard,
+                    "hidden",
+                    side_effect=[(root / "password").read_text(), secret],
+                ),
+            ):
+                assert onboard.attach(root, profile) == 0
+
+        connect("guided", token)
+        body = client.get("/").text
+        card = body.split("<h3>guided</h3>")[1].split("</article>")[0]
+        sid = re.search(r'name="installation" value="([a-f0-9-]{36})"', card)[1]
+        revision = re.search(r'name="revision" value="([a-f0-9-]{36})"', card)[1]
+        path = f"/connection/{sid}"
+        assert "Sample verified" in client.get(path).text
+        for command in ("pause", "resume", "verify"):
+            subprocess.run(["./dip-workspace", command, "guided"], check=True)
+            if command == "pause":
+                assert (
+                    subprocess.run(
+                        ["./dip-workspace", "verify", "guided"], check=False
+                    ).returncode
+                    == 2
+                )
+        new = manage(action="rotate", installation=sid, revision=revision)
+        assert "Waiting for agent" in client.get(path).text
+        time.sleep(16)
+        connect("rotated", new)
+        assert "Sample verified" in client.get(path).text
+        assert (
+            client.post(
+                "/installations",
+                data={"action": "revoke", "installation": sid, "revision": revision},
+            ).status_code
+            == 409
+        )
+        card = client.get("/").text.split("<h3>guided</h3>")[1].split("</article>")[0]
+        revision = re.search(r'name="revision" value="([a-f0-9-]{36})"', card)[1]
+        assert (
+            client.post(
+                "/installations",
+                data={"action": "revoke", "installation": sid, "revision": revision},
+            ).status_code
+            == 303
+        )
+        assert client.get(path).status_code == 404
     print("Personal workspace and restart passed")
 
 

@@ -1,5 +1,7 @@
 # Security boundary
 
+[ADR 0037](adr/0037-private-connection-check.md) limits discovery to local socket metadata. Never infer ownership from a socket or transmit connection details to the Workspace.
+
 [ADR 0036](adr/0036-scheduled-public-gauges.md) allows only a metrics write secret for the scheduled public probe. Keep all provider administration credentials out of the Worker.
 
 [ADR 0035](adr/0035-platform-export.md) restricts platform telemetry to bounded aggregates from staging. Use a dedicated read-only store identity and a separate metrics-only ingestion token.

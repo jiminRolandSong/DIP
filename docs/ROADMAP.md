@@ -1,5 +1,7 @@
 # Roadmap and acceptance gates
 
+[M29.9](M29_9_ONBOARDING.md) covers guided private onboarding before a separately approved reliability trial.
+
 [M29.6](M29_6_MEASURED.md) precedes M30. Validate synthetic measurement quality, cost and rollout safety before the extended stability trial.
 
 Proceed in order, one developer and one vertical slice at a time. [Test protocols](TEST_STRATEGY.md) define the measurements. R7 applies throughout.

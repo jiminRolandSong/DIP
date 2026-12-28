@@ -54,6 +54,8 @@ def card(
         header += f'<p><a href="/health/{item.id}">Database health →</a> · <a href="/sessions/{item.id}">Sessions &amp; locks →</a></p>'
     if weekly:
         header += f'<p><a href="/weekly/{item.id}">Weekly report →</a></p>'
+    if weekly and not readonly:
+        header += f'<p><a href="/connection/{item.id}">Check connection →</a></p>'
     if readonly:
         return (
             header
@@ -153,17 +155,21 @@ async def manage(r: Request, digest: str, values: dict[str, str]) -> Response:
         <label>Installation token<input readonly autocomplete="off" spellcheck="false" value="{token}"></label>
         <p>Paste only at the hidden prompt. Check the first sample, then use <code>./dip-shop run</code>.
         For rotation append a fresh profile name to both commands. Stop the old agent first.</p>
-        <a href="/">Check first sample →</a>""")
+        <a href="/connection/{result}">Check first sample →</a>""")
     if isinstance(accounts, PersonalAccounts):
         return page(f"""
         <h1>Connect your agent</h1>
         <p>Copy this installation token now. Rotate it if lost. Keep it private.</p>
         <label>Installation token<input readonly autocomplete="off" spellcheck="false" value="{token}"></label>
+        <h2>Choose a local target</h2>
+        <p>For a separate synthetic PostgreSQL instance, use <code>./dip-workspace attach lab1</code>.
+        Verify the port, database, dedicated observer and certificate on your PC. Never enter database credentials in this page.</p>
+        <h3>Or use the included shop</h3>
         <ol><li>Open a second terminal in DIP and run <code>./dip-workspace connect</code>.</li>
         <li>Paste the token at the hidden prompt to send one sample from the local shop.
         For a new profile after rotation use <code>./dip-workspace connect shop2</code>.</li>
         <li>Check for Recent below, then run <code>./dip-workspace run</code> with the same profile name for ongoing samples.</li></ol>
-        <a href="/">Check first sample →</a>""")
+        <a href="/connection/{result}">Check first sample →</a>""")
     return page(f"""
         <h1>Agent token</h1>
         <p>Installation {result}</p>

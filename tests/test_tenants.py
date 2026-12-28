@@ -108,3 +108,104 @@ def test_agent_freshness():
     assert "Recent" in card(point, 195)
     assert "Stale" in card(point, 196)
     assert "0 commits" in card(point, 195)
+
+
+def test_socket_candidates_are_passive_and_bounded(tmp_path):
+    import socket
+
+    from dip.onboard import candidates
+
+    with socket.socket(socket.AF_UNIX) as listener:
+        listener.bind(str(tmp_path / ".s.PGSQL.5432"))
+        (tmp_path / ".s.PGSQL.5433").symlink_to(tmp_path / ".s.PGSQL.5432")
+        (tmp_path / ".s.PGSQL.5434").touch()
+        (tmp_path / ".s.PGSQL.5432.lock").write_text("private")
+        assert candidates([tmp_path, tmp_path]) == ([5432], False)
+        assert candidates([tmp_path / "missing"]) == ([], False)
+        assert candidates([tmp_path / ".s.PGSQL.5434"]) == ([], True)
+
+
+def test_first_sample_requires_fresh_delivery_and_observation():
+    from dataclasses import replace
+    from datetime import UTC, datetime
+    from uuid import uuid4
+
+    from dip.adapters.accounts import Installation
+    from dip.personal import connection_state
+
+    item = Installation(uuid4(), "lab", uuid4(), 150, 0, 0)
+    stream = {
+        "beat_at": datetime.fromtimestamp(160, UTC).isoformat(),
+        "fresh_slot": 150,
+        "beat": {
+            "status": "available",
+            "storage_error": False,
+            "queued": 0,
+            "dropped": 0,
+        },
+    }
+    assert connection_state(item, stream, 170)[1] == "Sample verified"
+    assert connection_state(item, None, 170)[1] == "Waiting for agent"
+    assert connection_state(item, stream, 159)[1] == "Heartbeat stale"
+    assert connection_state(item, stream, 206)[1] == "Heartbeat stale"
+    assert connection_state(item, stream, 196)[1] == "Check sample freshness"
+    assert (
+        connection_state(item, dict(stream, fresh_slot=None), 170)[1]
+        == "Check sample freshness"
+    )
+    assert (
+        connection_state(replace(item, slot=None), stream, 170)[1]
+        == "Waiting for sample"
+    )
+    for change, state in [
+        ({"queued": 1}, "Delivery needs attention"),
+        ({"dropped": 1}, "Delivery needs attention"),
+        ({"status": "denied"}, "Observation unavailable"),
+        ({"status": "starting"}, "Agent starting"),
+        ({"storage_error": True}, "Storage error"),
+    ]:
+        assert (
+            connection_state(item, dict(stream, beat=stream["beat"] | change), 170)[1]
+            == state
+        )
+
+
+@pytest.mark.parametrize(
+    "choice,doctor,expected",
+    [
+        ("no", 0, []),
+        ("CHECK", 2, ["install", "doctor"]),
+        ("CHECK", 0, ["install", "doctor"]),
+    ],
+)
+def test_guided_setup_never_implicitly_sends(
+    tmp_path, monkeypatch, choice, doctor, expected
+):
+    from pathlib import Path
+    from types import SimpleNamespace
+
+    from dip import onboard
+
+    (tmp_path / "ready").touch()
+    ca = tmp_path / "target.crt"
+    ca.touch()
+    replies = iter(["5432", "demo", str(ca), choice, "skip"])
+    monkeypatch.setattr("builtins.input", lambda _: next(replies))
+    monkeypatch.setattr(onboard, "hidden", lambda _: "x" * 43)
+    monkeypatch.setattr(onboard, "discover", lambda: None)
+    calls = []
+
+    def command(argv, check):
+        assert "x" * 43 not in str(argv)
+        calls.append(argv[1])
+        if argv[1] == "install":
+            for flag in ("--token-file", "--password-file"):
+                assert Path(argv[argv.index(flag) + 1]).stat().st_mode & 0o077 == 0
+        return SimpleNamespace(returncode=doctor if argv[1] == "doctor" else 0)
+
+    monkeypatch.setattr(onboard.subprocess, "run", command)
+    onboard.attach(tmp_path, "demo")
+    assert calls == expected
+    assert {p.name for p in tmp_path.iterdir()} == {"ready", "target.crt"}
+    with pytest.raises(ValueError):
+        onboard.attach(tmp_path, "../bad")
