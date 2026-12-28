@@ -111,12 +111,19 @@ def encode(samples):
     return request.SerializeToString()
 
 
+# Pin the additional AWS routing label to the staging stack gateway.
+REGIONAL_GATEWAY = "otlp-gateway-prod-ap-northeast-1.aws-ap-northeast-2-0.grafana.net"
+
+
 def send(body):
     host = hostname(os.environ["DIP_OTLP_HOST"])
     user = os.environ["DIP_OTLP_INSTANCE"]
     token = os.environ["DIP_OTLP_TOKEN"]
     if (
-        not re.fullmatch(r"otlp-gateway-prod-[a-z0-9-]+\.grafana\.net", host)
+        (
+            host != REGIONAL_GATEWAY
+            and not re.fullmatch(r"otlp-gateway-prod-[a-z0-9-]+\.grafana\.net", host)
+        )
         or not re.fullmatch("[0-9]+", user)
         or not token
         or len(body) > 16384

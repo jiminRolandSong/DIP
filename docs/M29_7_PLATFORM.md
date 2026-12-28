@@ -59,9 +59,12 @@ user or workspace authorization. Project tokens cannot run these queries.
    total forecast below USD 13. Review stopping at USD 15. Do not change
    the bounded trial or add a scheduler. Verify service and workspace IDs.
 2. Obtain the stack's OpenTelemetry host and numeric instance ID in Grafana
-   Cloud. Supply DIP_OTLP_HOST (hostname only, otlp-gateway-prod-*.grafana.net),
+   Cloud. Supply DIP_OTLP_HOST (hostname only, remove https:// and /otlp),
    DIP_OTLP_INSTANCE and a short-lived DIP_OTLP_TOKEN with only metrics:write
-   for this stack. The Grafana dashboard connector cannot authorize ingestion.
+   for this stack. The exporter accepts single-label production gateways and
+   the pinned regional AWS hostname in REGIONAL_GATEWAY. Supply the raw token
+   through a secret manager. DIP builds the Basic header and appends the
+   metrics path automatically. The Grafana dashboard connector cannot authorize ingestion.
 3. Review a dry run. With explicit approval, append `--send` to the dry-run
    command for one POST to /otlp/v1/metrics. Optionally append `--cycles 5`
    for five foreground probes with a minute between them. An export failure

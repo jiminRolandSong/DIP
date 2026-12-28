@@ -158,9 +158,16 @@ def test_closed_wire(key, value):
         monitor.encode({key: value})
 
 
-def test_protobuf_transport_and_refusal():
+@pytest.mark.parametrize(
+    "host",
+    [
+        "otlp-gateway-prod-test.grafana.net",
+        "otlp-gateway-prod-ap-northeast-1.aws-ap-northeast-2-0.grafana.net",
+    ],
+)
+def test_protobuf_transport_and_refusal(host):
     os.environ.update(
-        DIP_OTLP_HOST="otlp-gateway-prod-test.grafana.net",
+        DIP_OTLP_HOST=host,
         DIP_OTLP_INSTANCE="123",
         DIP_OTLP_TOKEN="canary",
     )
@@ -180,7 +187,11 @@ def test_protobuf_transport_and_refusal():
     response.status = 302
     with pytest.raises(ValueError):
         monitor.send(body)
-    os.environ["DIP_OTLP_HOST"] += ".invalid"
+    monitor.HTTPSConnection.assert_called_with(host, timeout=8)
+    os.environ["DIP_OTLP_HOST"] = "otlp-gateway-prod-test.untrusted.grafana.net"
+    with pytest.raises(ValueError):
+        monitor.send(body)
+    os.environ["DIP_OTLP_HOST"] = host + ".invalid"
     with pytest.raises(ValueError):
         monitor.send(body)
     assert conn.request.call_count == 3
