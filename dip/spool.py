@@ -15,7 +15,11 @@ from dip.telemetry import Sample
 class Spool:
     def __init__(self, directory: Path, token: str):
         directory.mkdir(mode=0o700, parents=True, exist_ok=True)
-        if (
+        if os.name == "nt":
+            from dip.windows import check_directory
+
+            check_directory(directory)
+        elif (
             directory.is_symlink()
             or directory.stat().st_uid != os.getuid()
             or directory.stat().st_mode & 0o077

@@ -1,5 +1,7 @@
 # Security boundary
 
+[M29.11](M29_11_DESKTOP.md) requires explicit local endpoint selection, user-scoped Windows DPAPI or private Linux profiles, verified TLS and signed distribution. No Docker management permissions.
+
 [ADR 0038](adr/0038-private-cloud-first.md) binds an owner-only installer to the private workspace host by detached signature. Require independent Windows publisher verification. Keep secrets out of arguments, download URLs, packages and logs.
 
 [ADR 0037](adr/0037-private-connection-check.md) limits discovery to local socket metadata. Never infer ownership from a socket or transmit connection details to the Workspace.

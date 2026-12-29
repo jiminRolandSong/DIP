@@ -1,5 +1,7 @@
 # Session handoff
 
+After #70, [M29.11](M29_11_DESKTOP.md) adds a Windows runtime, Docker Desktop loopback and WSL2 choices. Verify the GUI on Windows 11 before signing or distribution. The private cloud remains undeployed.
+
 [M29.10](M29_10_PRIVATE_CLOUD.md) follows #69. The primary product is cloud SaaS with an outbound Agent. Next verify Windows setup and WSL2 transport on a synthetic fixture, then review signed distribution, isolation and total cost before requesting any rollout. No personal endpoint is live.
 
 After #66, [M29.9](M29_9_ONBOARDING.md) adds local setup and owner verification. No personal DB, hosted rollout or staging changes are included.

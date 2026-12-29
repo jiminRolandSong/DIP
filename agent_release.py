@@ -2,7 +2,6 @@
 
 import argparse
 import base64
-import fcntl
 import hashlib
 import json
 import os
@@ -167,6 +166,8 @@ def options(argv):
 
 
 def dispatch(argv):
+    import fcntl
+
     from dip import cli
 
     if not argv or argv[0] in ("--help", "-h"):
@@ -181,6 +182,7 @@ def dispatch(argv):
     root = args.directory
     for path in (root, root / "profile", root / "data"):
         cli.private(path)
+
     fd = os.open(root, os.O_DIRECTORY | os.O_NOFOLLOW)
     try:
         write = manage and (

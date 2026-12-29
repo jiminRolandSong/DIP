@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 umask 077
 major=${PG_MAJOR:-16}
 unset PG_MAJOR
-[[ $major == 16 || $major == 18 ]]
+[[ $major == 16 || $major == 17 || $major == 18 ]]
 [[ ${DOCKER_HOST:-unix://} == unix://* && $(docker context inspect --format '{{.Endpoints.docker.Host}}') == unix://* ]]
 tmp=$(mktemp -d)
 name=dip-preflight-$(openssl rand -hex 8)

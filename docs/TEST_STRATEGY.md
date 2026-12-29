@@ -1,5 +1,7 @@
 # Test strategy
 
+[Desktop acceptance](M29_11_DESKTOP.md#engineering-and-acceptance) covers native runtime packaging, protected profiles, loopback probes and foreground shutdown.
+
 [M29.10 tests](M29_10_PRIVATE_CLOUD.md#validation) separate installer packaging, Windows acceptance, synthetic multi-tenant TLS rehearsal and hosted acceptance.
 
 [M29.9](M29_9_ONBOARDING.md#validation) checks local discovery, owner-only delivery evidence, pause and rotation on synthetic profiles.

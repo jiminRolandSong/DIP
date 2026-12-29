@@ -58,7 +58,7 @@ def installer(host: str, folder=Path("/run/dip-release")) -> tuple[str, bytes] |
     if (
         path.is_symlink()
         or not path.is_file()
-        or not 0 < path.stat().st_size <= 32 * 1024 * 1024
+        or not 0 < path.stat().st_size <= 64 * 1024 * 1024
     ):
         raise ValueError("Invalid installer")
     data = path.read_bytes()

@@ -1,5 +1,9 @@
 # Execution plan
 
+## M29.11 · Desktop locations
+
+[One setup package](docs/M29_11_DESKTOP.md) for Windows, Ubuntu WSL2 and Docker Desktop. Test probes separately from enrollment and verify profile isolation.
+
 ## M29.10 · Cloud-first private beta
 
 [Agent-only onboarding](docs/M29_10_PRIVATE_CLOUD.md) with invitation signup, Windows setup for Ubuntu WSL2, verified first receipt and tenant-scoped live monitoring. Validate with synthetic data. Keep hosted rollout on hold.

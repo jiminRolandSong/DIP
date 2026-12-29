@@ -150,22 +150,24 @@ async def manage(r: Request, digest: str, values: dict[str, str]) -> Response:
         release = r.app.state.installer
         download = (
             f"""<a class="watch" href="/download/DIP-Setup.exe" download>Download for Windows x64</a>
-        <p>Requires Ubuntu 24.04 on WSL2. Verify the publisher and open DIP-Setup.exe.
-        Enter the port, database, Ubuntu CA path, observer password and token in the installer.
-        Confirm the destination and first sample in the window.</p>
+        <p>Verify the publisher and open DIP-Setup.exe. Choose Windows, WSL2 (Ubuntu 24.04) or Docker Desktop.
+        For Docker, verify the port published on Windows loopback. Choose the engine and enter the local port, database,
+        public CA path and observer password. Use a Windows path unless you selected WSL2.</p>
+        <p>Select <strong>Test connection</strong> before copying the token. Confirm the destination
+        and select <strong>Install and connect</strong> to send the first sample.</p>
         <details><summary>Installer SHA-256</summary><code>{release[0]}</code></details>"""
             if release
             else "<p>Windows installer unavailable for this workspace. Use the terminal instructions below.</p>"
         )
         return page(f"""
-        <h1>Connect PostgreSQL</h1>
-        <p>Private cloud beta · Linux or WSL2 · Synthetic PostgreSQL 16 or 18</p>
+        <h1>Connect a database</h1>
+        <p>Private cloud beta · Synthetic PostgreSQL 16–18 or MySQL 8.4</p>
         <article class="connect"><h2>1. Verify the destination</h2>
         <p>Compare <strong>https://{host}</strong> with the address supplied privately by your operator.
         Stop on any mismatch. Keep the database password and CA file on your PC.</p>
         <h2>2. Set up the Agent on your PC</h2>
         {download}
-        <details {"" if release else "open"}><summary>Linux or WSL2 terminal setup</summary>
+        <details {"" if release else "open"}><summary>PostgreSQL terminal setup on Linux or WSL2</summary>
         <p>Open a trusted DIP checkout with Python 3.12 and uv. Use a dedicated read-only observer
         and a server certificate valid for localhost. Choose a new local profile on rotation.</p>
         <code class="command">uv sync --locked</code>
@@ -176,11 +178,11 @@ async def manage(r: Request, digest: str, values: dict[str, str]) -> Response:
         <p>Copy only to the setup window or hidden terminal prompt. Rotate if lost.</p>
         <label>Installation token<input readonly autocomplete="off" spellcheck="false" value="{token}"></label>
         </details>
-        <p>The first sample includes health and session aggregates.
+        <p>PostgreSQL samples include health and session aggregates. MySQL reports server commit and rollback commands and schema query aggregates.
         Keep this page open until the Agent accepts your input.</p>
         <h2>3. Confirm delivery</h2>
         <a href="/connection/{result}">Check first sample →</a>
-        <p>In Windows, select <strong>Start installed profile</strong> for ongoing monitoring. Stop with Ctrl+C in the new console.</p>
+        <p>In Windows, select <strong>Start monitoring</strong> to keep collecting and <strong>Stop monitoring</strong> to finish.</p>
         <p>For terminal installs run <code>./dip-cloud run lab1</code> in the foreground for ongoing collection.</p></article>
         <details><summary>Optional Docker shop</summary>
         <p>For the included fixture use <code>./dip-shop start</code> and
