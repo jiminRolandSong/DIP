@@ -28,7 +28,7 @@ var user = syscall.NewLazyDLL("user32.dll")
 var kernel = syscall.NewLazyDLL("kernel32.dll")
 var win, button, check, status, start, test, engine, location uintptr
 var fields [6]uintptr
-var busy bool
+var busy, tested bool
 var stop chan struct{}
 
 const done = 0x8001
@@ -155,6 +155,12 @@ func requestStop() {
 		set(status, "Stopping monitoring…")
 	}
 }
+// Token entry follows the local probe and must not invalidate it.
+func targetChanged(id, notification uintptr) bool {
+	return (notification == 0x300 && id >= 1 && id <= 5) ||
+		(notification == 1 && (id == 20 || id == 21))
+}
+
 func begin(id uintptr) {
 	if id == 101 && busy {
 		requestStop()
@@ -165,6 +171,10 @@ func begin(id uintptr) {
 	}
 	mode := map[uintptr]string{100: "connect", 101: "run", 102: "test", 103: "listen"}[id]
 	if mode == "" {
+		return
+	}
+	if mode == "connect" && !tested {
+		set(status, "Test connection first. Enter the installation token after the test passes.")
 		return
 	}
 	target := []string{"Windows", "WSL", "Docker"}[call("SendMessageW", location, 0x147, 0, 0)]
@@ -193,11 +203,14 @@ func begin(id uintptr) {
 			values = append(values, v)
 		}
 	}
-	if mode == "connect" && !confirm("Install "+name+" and send one heartbeat and sample from "+target+" to https://"+host+"? Synthetic databases only.") {
+	if mode == "connect" && !confirm("Install "+name+" and send one heartbeat and sample from "+target+" ("+db+", localhost:"+values[4]+") to https://"+host+"? Synthetic databases only.") {
 		return
 	}
-	if mode == "run" && !confirm("Start "+name+" at https://"+host+" every 15 seconds? Keep this window open. Select Stop monitoring to finish.") {
+	if mode == "run" && !confirm("Start saved profile "+name+" (ignores form fields) at https://"+host+" every 15 seconds? Keep this window open. Select Stop monitoring to finish.") {
 		return
+	}
+	if mode != "listen" {
+		tested = false
 	}
 	busy = true
 	enable(0)
@@ -231,6 +244,11 @@ func proc(hwnd, msg, w, l uintptr) uintptr {
 		call("PostQuitMessage", 0)
 		return 0
 	case 0x111:
+		if !busy && tested && targetChanged(w&0xffff, w>>16) {
+			tested = false
+			set(fields[5], "")
+			set(status, "Settings changed. Test connection again before installing.")
+		}
 		if w>>16 == 1 && !busy {
 			if l == engine || l == location {
 				if call("SendMessageW", location, 0x147, 0, 0) == 2 {
@@ -252,12 +270,15 @@ func proc(hwnd, msg, w, l uintptr) uintptr {
 		}
 		return 0
 	case done:
+		if l == 102 {
+			tested = w == 0
+		}
 		stop = nil
 		set(start, "Start monitoring")
 		busy = false
 		enable(1)
 		if w == 0 && l != 103 {
-			set(status, map[uintptr]string{100: "Sample submitted. Select Check first sample in the browser. Monitoring is off.", 101: "Monitoring stopped.", 102: "Database probe passed. No profile saved or telemetry sent. Enter the token to connect."}[l])
+			set(status, map[uintptr]string{100: "Sample submitted. Select Check first sample in the browser. Monitoring is off.", 101: "Monitoring stopped. Profile saved. Restart manually or revoke access in the Workspace.", 102: "Database probe passed. No profile saved or telemetry sent. Enter the token to connect."}[l])
 			return 0
 		}
 		if l == 103 {
@@ -268,7 +289,7 @@ func proc(hwnd, msg, w, l uintptr) uintptr {
 			set(status, hint)
 			return 0
 		}
-		reason := map[uintptr]string{9: "Remove inherited PostgreSQL and database credential environment variables before starting.", 10: "Check the local application data directory, path and permissions.", 3: "Check the fields, CA path and profile permissions.", 4: "Profile exists or does not match this target. Verify location and use a fresh name for setup.", 5: "Check the port, observer password and TLS certificate for localhost.", 6: "Delivery unconfirmed. Check the browser receipt and token before retrying.", 7: "Observer permissions rejected. Review grants. Do not use an admin login.", 8: "Unsupported version or missing statistics. Check the setup guide."}[w]
+		reason := map[uintptr]string{14: "Use a readable public PEM CA file for this location. Never supply a private key.", 9: "Remove inherited PostgreSQL and database credential environment variables before starting.", 10: "Check the local application data directory, path and permissions.", 3: "Check the fields, CA path and profile permissions.", 4: "Profile exists or does not match this target. Verify location and use a fresh name for setup.", 5: "Check the port, observer password and TLS certificate for localhost.", 6: "Profile saved. Check browser receipt and network. Retry with Start monitoring.", 7: "Observer permissions rejected. Review grants. Do not use an admin login.", 8: "Unsupported version or missing statistics. Check the setup guide."}[w]
 		if reason == "" {
 			reason = "Check local runtime, available disk and OS permissions. WSL requires Ubuntu 24.04."
 		}

@@ -1,5 +1,7 @@
 # Roadmap and acceptance gates
 
+[M29.13 Windows validation](M29_13_WINDOWS.md) · Rehearse onboarding and recovery with synthetic fixtures. Private enrollment remains on hold.
+
 [M29.11](M29_11_DESKTOP.md) adds native Windows setup alongside Ubuntu WSL2 and Docker Desktop. Verify real Windows user journeys before release.
 
 [M29.10](M29_10_PRIVATE_CLOUD.md) prioritizes Agent-only cloud SaaS onboarding. Gate M30 on private beta acceptance, actual cost and security review.

@@ -229,7 +229,7 @@ def connection_state(item, stream, now):
         return (
             progress,
             "Heartbeat stale",
-            "Check the Agent process and network. Stored history may still be available.",
+            "One sample does not start monitoring. Reopen the saved profile and select Start monitoring. Check the network and PC clock.",
         )
     if beat["status"] == "starting":
         return (
@@ -308,10 +308,14 @@ def download_guide(release: tuple[str, bytes] | None) -> Response:
     <ul><li>Windows · Use the local port and Windows CA file path.</li>
     <li>Ubuntu 24.04 on WSL2 · Use the port inside Ubuntu and an absolute Linux CA path.</li>
     <li>Docker Desktop · Use a port published only on 127.0.0.1 and a Windows CA file path.</li></ul>
-    <p>Check port gives a listener hint only. Choose Test connection to verify TLS and permissions before entering a token.</p></article>
+    <p>Check port gives a listener hint only. Test connection must pass again after edits. Use a public PEM CA, never a private key.
+    Ask your DBA for a dedicated observer without admin rights. PostgreSQL requires read-only defaults and
+    restricted inherited privileges. MySQL requires TLS and limited Performance Schema column grants.</p></article>
     <article><h2>3 · Confirm delivery</h2>
     <p>Register a new alias once. Enter the token shown once in the installer and confirm Install and connect.
-    Choose Check first sample in the browser. After Sample verified, Start monitoring keeps sending while the window stays open.</p>
+    Choose Check first sample in the browser. After Sample verified, Start monitoring keeps sending while the window stays open.
+    Stop monitoring keeps the profile. To resume, select the same location, engine and profile.
+    To permanently block delivery, revoke the token in the Workspace.</p>
     <a href="/#register">Register a database →</a> · <a href="/#databases">Check existing connections</a></article>""")
 
 

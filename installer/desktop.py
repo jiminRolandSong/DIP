@@ -69,7 +69,11 @@ def protect(data, *, decrypt=False):
     return data
 
 
-def probe(config, password, cert):
+class InvalidCA(ValueError):
+    pass
+
+
+def read_ca(cert):
     if NATIVE:
         from dip.windows import local_path
 
@@ -85,6 +89,14 @@ def probe(config, password, cert):
     if b"PRIVATE KEY" in pem:
         raise ValueError
     ssl.create_default_context(cadata=pem.decode("ascii"))
+    return pem
+
+
+def probe(config, password, cert):
+    try:
+        pem = read_ca(cert)
+    except (ValueError, OSError) as exc:
+        raise InvalidCA from exc
     adapter = config.adapter(password, str(cert))
     try:
         capabilities = adapter.probe()
@@ -273,6 +285,8 @@ def main():
         return desktop(
             Path(__file__).with_name("workspace.host").read_text(), request, shutdown
         )
+    except InvalidCA:
+        return 14
     except ProbeError as exc:
         return {"denied": 7, "unsupported": 8}.get(exc.reason, 5)
     except KeyboardInterrupt:

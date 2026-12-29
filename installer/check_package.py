@@ -55,7 +55,7 @@ def main():
             capture_output=True,
             timeout=60,
         )
-        assert desktop.returncode == 3 and not desktop.stdout and not desktop.stderr
+        assert desktop.returncode == 14 and not desktop.stdout and not desktop.stderr
         assert not (home / ".dip-desktop").exists()
         release = home / (".dip-agent-" + digest[:16])
         assert not (home / ".dip-cloud").exists()

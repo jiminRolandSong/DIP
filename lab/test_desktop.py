@@ -153,3 +153,29 @@ def test_listener_filter(monkeypatch):
     )
     assert desktop.listener(5432)
     assert not desktop.listener(3306)
+
+
+def test_failed_delivery_resumes_saved_profile(setup):
+    values, adapter, send, _ = setup
+    keys = [TARGETS[0], "postgresql", "resume"]
+    request = ["connect", *keys, "5432", "lab", *values]
+    send.side_effect = [1, 0]
+    assert desktop.desktop(HOST, request) == 6
+    assert desktop.desktop(HOST, request) == 4
+    assert send.call_count == 1
+    assert desktop.desktop(HOST, ["run", *keys]) == 0
+    first, retry = send.call_args_list
+    assert first.args[1] == retry.args[1]
+    assert first.args[3] == retry.args[3]
+    assert first.args[4] and not retry.args[4]
+    assert adapter.close.call_count == 2
+
+
+def test_bad_ca_stops_before_adapter(setup):
+    values, _, send, factory = setup
+    Path(values[0]).write_text("PRIVATE KEY")
+    with pytest.raises(desktop.InvalidCA):
+        desktop.desktop(
+            HOST, ["test", TARGETS[0], "mysql", "demo", "3306", "lab", *values]
+        )
+    assert not factory.called and not send.called

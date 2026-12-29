@@ -1,5 +1,7 @@
 # Execution plan
 
+[M29.13 Windows validation](docs/M29_13_WINDOWS.md) · Rehearse onboarding and recovery with synthetic fixtures. Private enrollment remains on hold.
+
 [M29.12](docs/M29_12_BETA.md) · After #71, connect invitation login, owner setup, passive port checks, scoped delivery status and offline cost and release checks. Rehearse before requesting rollout.
 
 ## M29.11 · Desktop locations

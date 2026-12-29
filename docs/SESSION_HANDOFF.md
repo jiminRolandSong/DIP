@@ -1,5 +1,7 @@
 # Session handoff
 
+[M29.13 Windows validation](M29_13_WINDOWS.md) · Rehearse onboarding and recovery with synthetic fixtures. Private enrollment remains on hold.
+
 [M29.12](M29_12_BETA.md) · After #71, rehearse the signed-download path and bounded beta offline. Next verify Windows 11 with synthetic targets, confirm trial shutdown and review total cost. No private rollout yet.
 
 After #70, [M29.11](M29_11_DESKTOP.md) adds a Windows runtime, Docker Desktop loopback and WSL2 choices. Verify the GUI on Windows 11 before signing or distribution. The private cloud remains undeployed.
