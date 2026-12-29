@@ -282,6 +282,9 @@ def check(code):
         trust_env=False,
         headers={"Origin": origin, "X-Forwarded-Proto": "https"},
     ) as client:
+        assert "Invitation only" in client.get("/").text
+        assert "Sign in" in client.get("/login").text
+        assert client.get("/download").status_code == 401
         assert client.get("/", headers={"Host": "invalid"}).status_code == 403
         assert client.get("/", headers={"X-Forwarded-Proto": "http"}).status_code == 403
         assert (
@@ -303,6 +306,7 @@ def check(code):
             ).status_code
             == 303
         )
+        assert "Signed download unavailable" in client.get("/download").text
         invite = client.post("/team", data={"action": "invite"})
         assert origin + "/signup" in invite.text
         invitation = re.search(r'value="([\w-]{43})"', invite.text)[1]
@@ -327,6 +331,8 @@ def check(code):
                 check=True,
             )
         page = client.get("/").text
+        assert "Fresh &amp; verified" in page and "Download Agent" in page
+        assert "Agent · " in page
         assert "Recent" in page and token not in page
         source = re.search(r'name="installation" value="([a-f0-9-]{36})"', page)[1]
         revision = re.search(r'name="revision" value="([a-f0-9-]{36})"', page)[1]
@@ -382,6 +388,8 @@ def check(code):
                 == 303
             )
             assert "private-shop" in viewer.get("/").text
+            assert "Download Agent" not in viewer.get("/").text
+            assert viewer.get("/download").status_code == 403
             view = viewer.get("/live")
             assert "private-shop" in view.text and "Manage token" not in view.text
             assert viewer.get(f"/connection/{source}").status_code == 403

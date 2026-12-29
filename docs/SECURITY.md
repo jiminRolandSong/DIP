@@ -1,5 +1,7 @@
 # Security boundary
 
+[M29.12](M29_12_BETA.md) · Reject the demo destination, scope downloads to owners and verify publisher trust independently.
+
 [M29.11](M29_11_DESKTOP.md) requires explicit local endpoint selection, user-scoped Windows DPAPI or private Linux profiles, verified TLS and signed distribution. No Docker management permissions.
 
 [ADR 0038](adr/0038-private-cloud-first.md) binds an owner-only installer to the private workspace host by detached signature. Require independent Windows publisher verification. Keep secrets out of arguments, download URLs, packages and logs.

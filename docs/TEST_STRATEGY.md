@@ -1,5 +1,7 @@
 # Test strategy
 
+[M29.12](M29_12_BETA.md) · Rehearse the owner and viewer paths, private download gate, listener hints and budget holds.
+
 [Desktop acceptance](M29_11_DESKTOP.md#engineering-and-acceptance) covers native runtime packaging, protected profiles, loopback probes and foreground shutdown.
 
 [M29.10 tests](M29_10_PRIVATE_CLOUD.md#validation) separate installer packaging, Windows acceptance, synthetic multi-tenant TLS rehearsal and hosted acceptance.

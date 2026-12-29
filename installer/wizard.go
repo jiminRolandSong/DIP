@@ -26,7 +26,7 @@ var bootstrap []byte
 var host string
 var user = syscall.NewLazyDLL("user32.dll")
 var kernel = syscall.NewLazyDLL("kernel32.dll")
-var win, button, status, start, test, engine, location uintptr
+var win, button, check, status, start, test, engine, location uintptr
 var fields [6]uintptr
 var busy bool
 var stop chan struct{}
@@ -143,7 +143,7 @@ func choice(x, y, width, id uintptr, options ...string) uintptr {
 	return h
 }
 func enable(value uintptr) {
-	for _, h := range append(fields[:], engine, location, button, test, start) {
+	for _, h := range append(fields[:], engine, location, button, check, test, start) {
 		call("EnableWindow", h, value)
 	}
 }
@@ -163,19 +163,22 @@ func begin(id uintptr) {
 	if busy {
 		return
 	}
-	mode := map[uintptr]string{100: "connect", 101: "run", 102: "test"}[id]
+	mode := map[uintptr]string{100: "connect", 101: "run", 102: "test", 103: "listen"}[id]
 	if mode == "" {
 		return
 	}
 	target := []string{"Windows", "WSL", "Docker"}[call("SendMessageW", location, 0x147, 0, 0)]
 	db := []string{"postgresql", "mysql"}[call("SendMessageW", engine, 0x147, 0, 0)]
 	name := read(fields[0])
-	if !regexp.MustCompile("^[a-z0-9][a-z0-9_-]{0,31}$").MatchString(name) {
+	if mode == "listen" {
+		name = read(fields[1])
+	}
+	if mode != "listen" && !regexp.MustCompile("^[a-z0-9][a-z0-9_-]{0,31}$").MatchString(name) {
 		set(status, "Choose a short lowercase local profile name.")
 		return
 	}
 	values := []string{mode, target, db, name}
-	if mode != "run" {
+	if mode != "run" && mode != "listen" {
 		for i, h := range fields[1:] {
 			if mode == "test" && i == 4 {
 				values = append(values, "")
@@ -198,7 +201,7 @@ func begin(id uintptr) {
 	}
 	busy = true
 	enable(0)
-	if mode != "test" {
+	if mode != "test" && mode != "listen" {
 		set(fields[4], "")
 		set(fields[5], "")
 	}
@@ -207,6 +210,8 @@ func begin(id uintptr) {
 		set(start, "Stop monitoring")
 		call("EnableWindow", start, 1)
 		set(status, "Keep this window open. Check the dashboard for fresh samples.")
+	} else if mode == "listen" {
+		set(status, "Checking the local IPv4 listener table…")
 	} else {
 		set(status, "Preparing the Agent and checking the database over TLS…")
 	}
@@ -251,8 +256,16 @@ func proc(hwnd, msg, w, l uintptr) uintptr {
 		set(start, "Start monitoring")
 		busy = false
 		enable(1)
-		if w == 0 {
+		if w == 0 && l != 103 {
 			set(status, map[uintptr]string{100: "Sample submitted. Select Check first sample in the browser. Monitoring is off.", 101: "Monitoring stopped.", 102: "Database probe passed. No profile saved or telemetry sent. Enter the token to connect."}[l])
+			return 0
+		}
+		if l == 103 {
+			hint := map[uintptr]string{11: "Loopback listener found. Verify the database and use Test connection.", 12: "No exact 127.0.0.1 listener seen. Verify port and binding. IPv6 and wildcard binds are excluded.", 3: "Enter a valid local port."}[w]
+			if hint == "" {
+				hint = "Listener check unavailable. Verify location and port manually."
+			}
+			set(status, hint)
 			return 0
 		}
 		reason := map[uintptr]string{9: "Remove inherited PostgreSQL and database credential environment variables before starting.", 10: "Check the local application data directory, path and permissions.", 3: "Check the fields, CA path and profile permissions.", 4: "Profile exists or does not match this target. Verify location and use a fresh name for setup.", 5: "Check the port, observer password and TLS certificate for localhost.", 6: "Delivery unconfirmed. Check the browser receipt and token before retrying.", 7: "Observer permissions rejected. Review grants. Do not use an admin login.", 8: "Unsupported version or missing statistics. Check the setup guide."}[w]
@@ -305,7 +318,12 @@ func main() {
 		if i >= 4 {
 			flags |= 0x20
 		}
-		fields[i] = child("EDIT", []string{"lab1", "5432", "", "", "", ""}[i], flags, 184, y, 326, 26, uintptr(i+1))
+		width := uintptr(326)
+		if i == 1 {
+			width = 160
+			check = child("BUTTON", "Check port", 0x10000, 354, y, 156, 26, 103)
+		}
+		fields[i] = child("EDIT", []string{"lab1", "5432", "", "", "", ""}[i], flags, 184, y, width, 26, uintptr(i+1))
 	}
 	child("STATIC", "Database credentials stay on this PC. Only use a dedicated synthetic database.", 0, 24, 396, 502, 26, 0)
 	button = child("BUTTON", "Install and connect", 0x10001, 183, 429, 162, 39, 100)

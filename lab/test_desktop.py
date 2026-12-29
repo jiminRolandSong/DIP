@@ -116,3 +116,40 @@ def test_reject_before_send(setup):
     with pytest.raises(ValueError):
         desktop.desktop(HOST, ["test", *fields])
     assert not send.called
+
+
+@pytest.mark.parametrize("target", TARGETS)
+def test_passive_port_hint(setup, target, monkeypatch):
+    check = Mock(return_value=True)
+    monkeypatch.setattr(desktop, "listener", check)
+    request = ["listen", target, "postgresql"]
+    for bad in ("0", "65536", "55432", "8444", "localhost:5432"):
+        assert desktop.desktop(HOST, request + [bad]) == 3
+    check.assert_not_called()
+    assert desktop.desktop(HOST, request + ["5432"]) == 11
+    check.assert_called_once_with(5432)
+    check.return_value = False
+    assert desktop.desktop(HOST, request + ["5432"]) == 12
+    check.side_effect = OSError
+    assert desktop.desktop(HOST, request + ["5432"]) == 13
+
+
+def test_listener_filter(monkeypatch):
+    from io import StringIO
+
+    table = bytes.fromhex("01000000 02000000 7f000001 15380000 00000000 00000000")
+    assert desktop.windows_listener(table, 5432)
+    assert not desktop.windows_listener(table, 3306)
+    assert not desktop.windows_listener(table.replace(b"\x7f", b"\x00"), 5432)
+    with pytest.raises(ValueError):
+        desktop.windows_listener(table[:-1], 5432)
+    monkeypatch.setattr(desktop, "NATIVE", False)
+    monkeypatch.setattr(
+        Path,
+        "open",
+        lambda *a, **kw: StringIO(
+            "0: 0100007F:1538 remote 0A\n1: 00000000:0CEA remote 0A\n"
+        ),
+    )
+    assert desktop.listener(5432)
+    assert not desktop.listener(3306)

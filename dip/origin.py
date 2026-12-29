@@ -19,10 +19,15 @@ def destination(url: str) -> tuple[str, int]:
     return hostname(match[1]), int(match[2] or 443)
 
 
+DEMO_HOST = "dip-ingress.dip-staging-741e6515.workers.dev"
+
+
 def public_host(value: str) -> str:
     host = hostname(value)
-    if not re.fullmatch(r".+\.[a-z]{2,63}", host) or host.endswith(
-        (".internal", ".localhost", ".local")
+    if (
+        host == DEMO_HOST
+        or not re.fullmatch(r".+\.[a-z]{2,63}", host)
+        or host.endswith((".internal", ".localhost", ".local"))
     ):
         raise ValueError("Expected a public DNS hostname")
     return host

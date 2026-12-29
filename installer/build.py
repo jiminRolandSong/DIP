@@ -132,6 +132,10 @@ def main():
         folder = Path(tmp)
         package(folder, host)
         native(folder, host)
+        for bundle in ("agent.zip", "windows.zip"):
+            with ZipFile(folder / bundle) as runtime:
+                if runtime.read("workspace.host") != host.encode("ascii"):
+                    raise ValueError("Mismatched runtime destination")
         for name in ("bootstrap.py", "wizard.go", "native.go"):
             shutil.copyfile(Path("installer") / name, folder / name)
         subprocess.run(

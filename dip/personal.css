@@ -53,3 +53,8 @@ svg.plot {display:block;float:none;margin:12px 0;padding:0;width:100%;background
   .locks li {grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
   .health {grid-template-columns:1fr}
 }
+.intro {background:#132d42;color:white;padding:clamp(18px,5vw,42px)}
+.intro h1 {font-size:clamp(2rem,5vw,3rem);max-width:19ch}
+.intro p {color:#d0dfe9;max-width:54ch;margin-bottom:28px}
+.intro a:not(.watch) {color:#7ffadd}
+.links {display:flex;flex-wrap:wrap;gap:10px 20px;padding:12px 0;border-block:1px solid #c7d8df}

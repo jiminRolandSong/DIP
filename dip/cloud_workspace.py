@@ -47,13 +47,7 @@ def validate():
     )
 
 
-def installer(host: str, folder=Path("/run/dip-release")) -> tuple[str, bytes] | None:
-    """Verify once and serve exactly the verified bytes from a read-only release mount."""
-    key = os.environ.get("DIP_SETUP_PUBLIC_KEY")
-    if key is None:
-        return None
-    if not re.fullmatch("[a-f0-9]{64}", key):
-        raise ValueError("Invalid installer verification key")
+def release_content(folder: Path) -> tuple[str, bytes]:
     path = folder / "DIP-Setup.exe"
     if (
         path.is_symlink()
@@ -63,9 +57,31 @@ def installer(host: str, folder=Path("/run/dip-release")) -> tuple[str, bytes] |
         raise ValueError("Invalid installer")
     data = path.read_bytes()
     digest = hashlib.sha256(data).hexdigest()
-    message = f"DIP-Setup-v1\n{host}\n{digest}\n".encode("ascii")
+    return digest, data
+
+
+def release_message(host: str, digest: str) -> bytes:
+    return f"DIP-Setup-v1\n{public_host(host)}\n{digest}\n".encode("ascii")
+
+
+def installer(host: str, folder=Path("/run/dip-release")) -> tuple[str, bytes] | None:
+    """Verify once and serve exactly the verified bytes from a read-only release mount."""
+    key = os.environ.get("DIP_SETUP_PUBLIC_KEY")
+    if key is None:
+        return None
+    if not re.fullmatch("[a-f0-9]{64}", key):
+        raise ValueError("Invalid installer verification key")
+    digest, data = release_content(folder)
+    message = release_message(host, digest)
+    signature = folder / "DIP-Setup.sig"
+    if (
+        signature.is_symlink()
+        or not signature.is_file()
+        or signature.stat().st_size != 64
+    ):
+        raise ValueError("Invalid signature file")
     Ed25519PublicKey.from_public_bytes(bytes.fromhex(key)).verify(
-        (folder / "DIP-Setup.sig").read_bytes(), message
+        signature.read_bytes(), message
     )
     return digest, data
 

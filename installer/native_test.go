@@ -14,6 +14,9 @@ func TestNativeRuntime(t *testing.T) {
 	defer os.RemoveAll(home)
 	t.Setenv("LOCALAPPDATA", home)
 	for _, location := range []string{"Windows", "Docker"} {
+		if status := dispatch([]string{"listen", location, "postgresql", "5432"}, nil); status != 11 && status != 12 {
+			t.Fatalf("port check returned %d", status)
+		}
 		// Unknown profile must reach the bundled Agent, without opening a DB.
 		if status := dispatch([]string{"run", location, "postgresql", "absent"}, nil); status != 4 {
 			t.Fatalf("%s runtime returned %d", location, status)

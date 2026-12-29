@@ -99,6 +99,45 @@ def probe(config, password, cert):
         raise
 
 
+def windows_listener(table: bytes, port: int) -> bool:
+    # MIB_TCPTABLE has a DWORD count followed by 20-byte MIB_TCPROWs.
+    count = int.from_bytes(table[:4], "little")
+    if len(table) < 4 + count * 20:
+        raise ValueError
+    for i in range(4, 4 + count * 20, 20):
+        if (
+            int.from_bytes(table[i : i + 4], "little") == 2
+            and table[i + 4 : i + 8] == b"\x7f\x00\x00\x01"
+            and int.from_bytes(table[i + 8 : i + 10], "big") == port
+        ):
+            return True
+    return False
+
+
+def listener(port: int) -> bool:
+    if not NATIVE:
+        with Path("/proc/net/tcp").open(encoding="ascii") as rows:
+            return any(
+                len(fields := row.split()) >= 4
+                and fields[3] == "0A"
+                and fields[1] == f"0100007F:{port:04X}"
+                for row in rows
+            )
+    import ctypes
+
+    size = ctypes.c_uint32()
+    read = ctypes.WinDLL("iphlpapi.dll", winmode=0x800).GetTcpTable
+    if (
+        read(None, ctypes.byref(size), False) != 122
+        or not 4 <= size.value <= 8 * 1024 * 1024
+    ):
+        raise OSError
+    table = ctypes.create_string_buffer(size.value)
+    if read(table, ctypes.byref(size), False):
+        raise OSError
+    return windows_listener(table.raw, port)
+
+
 def desktop(host, request, shutdown=None):
     if not isinstance(request, list) or not all(isinstance(v, str) for v in request):
         raise ValueError
@@ -112,6 +151,18 @@ def desktop(host, request, shutdown=None):
         for k in os.environ
     ):
         return 9
+    if action == "listen":
+        if (
+            inputs
+            or not re.fullmatch("[0-9]{1,5}", name)
+            or not 1 <= int(name) <= 65535
+            or int(name) in (55432, 8444)
+        ):
+            return 3
+        try:
+            return 11 if listener(int(name)) else 12
+        except OSError:
+            return 13
     if action == "run" and not inputs:
         try:
             path = profile_path(name)
