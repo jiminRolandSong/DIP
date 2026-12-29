@@ -63,6 +63,7 @@ def form(signup: bool, error: bool = False, invited: bool = False) -> HTMLRespon
     )
     if invited:
         if signup:
+            link = '<a href="/login">Sign in instead</a>'
             title = "Join workspace"
             organization = '<label>Owner or invitation code<input type="password" name="invitation" minlength="43" maxlength="43" autocomplete="off" required></label>'
         else:
@@ -216,7 +217,9 @@ class Gate(BrowserGate):
                 ROOT / ("personal.css" if invited else "static/style.css")
             )
         user = await to_thread.run_sync(accounts.identity, digest) if digest else None
-        if path in ("/", "/signup"):
+        if path in ("/", "/signup", "/login"):
+            if path == "/" and not user and r.app.state.relay is not None:
+                return personal.landing()
             if not user:
                 return form(path == "/signup", invited=invited)
             if invited:
@@ -379,6 +382,14 @@ def workspace_app(
         return request.app.state.accounts.alerts(request.state.digest)
 
     if trust:
+
+        @app.get("/download")
+        def guide(request: Request):
+            if request.scope["query_string"]:
+                return Response(status_code=400)
+            if not request.app.state.accounts.owner(request.state.digest):
+                return Response(status_code=403)
+            return personal.download_guide(request.app.state.installer)
 
         @app.get("/download/DIP-Setup.exe")
         def download(request: Request):

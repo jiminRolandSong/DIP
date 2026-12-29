@@ -14,6 +14,7 @@ from dip.adapters.accounts import Identity
 from dip.adapters.personal import PersonalAccounts
 from dip.alerts import inbox
 from dip.enrollment import card, page
+from dip.origin import DEMO_HOST
 from dip.portal import fingerprint
 
 
@@ -63,7 +64,7 @@ def settings(team: dict, name: str) -> str:
     {control("cancel", i["id"], "Cancel invitation")}</div>"""
         for i in team["pending"]
     )
-    return f"""<article><h2>Members</h2>{members}
+    return f"""<article id="members"><h2>Members</h2>{members}
     <p>Viewers can read all database metrics in this workspace. Disabling a viewer is permanent.</p>
     {invites}<form method="post" action="/team">
     <button name="action" value="invite">Invite viewer</button></form></article>
@@ -80,14 +81,23 @@ async def dashboard(
     name = escape(user.organization)
     alerts = await to_thread.run_sync(accounts.alerts, digest)
     now = time()
-    cards = "".join(
-        card(i, now, alerts["streams"].get(str(i.id)), readonly=not owner, weekly=True)
-        for i in items
-    )
+    cards = []
+    states = []
+    for item in items:
+        stream = alerts["streams"].get(str(item.id))
+        if hosted:
+            if stream and stream.get("revision") != str(item.revision):
+                states.append("Installation changed")
+                cards.append("<p>Installation changed. Refresh the workspace.</p>")
+                continue
+            state = connection_state(item, stream, now)[1]
+            states.append(state)
+            cards.append(f'<div class="snapshot">Agent · {state}</div>')
+        cards.append(card(item, now, stream, readonly=not owner, weekly=True))
     setup = ""
     if owner:
         guide = (
-            "Private cloud beta · PostgreSQL 16–18 or MySQL 8.4. Choose Windows, WSL2 or Docker Desktop in the installer. Use an isolated synthetic database and a non-sensitive alias."
+            "<a href='/download'>Download and test the Agent first</a> · Private cloud beta · PostgreSQL 16–18 or MySQL 8.4. Choose Windows, WSL2 or Docker Desktop in the installer. Use an isolated synthetic database and a non-sensitive alias."
             if hosted
             else "Use the included shop or run <code>./dip-workspace discover</code> on this PC to find local PostgreSQL candidates. Only use synthetic data."
         )
@@ -105,12 +115,12 @@ async def dashboard(
     return page(f"""<div class="row">@{escape(user.handle)} · {"Owner" if owner else "Viewer"}
     <form method="post" action="/logout"><button class="secondary">Sign out</button></form></div>
     <h1>{name}</h1>
-    {'<p><a class="watch" href="/live">Open live dashboard →</a></p>' if hosted else ""}
+    {overview(states, owner) if hosted else ""}
     {'<a href="#register">Register a database ↓</a>' if owner else "<p>Viewer access · An owner manages connections.</p>"}
     <div class="row"><a href="/incidents">Notification center · Incident replay</a><small>{sum(not i["closed"] and not i["acknowledged"] for i in alerts["incidents"])} awaiting attention</small></div>
     {inbox(alerts) if owner else ""}
-    <div class="row"><h2>Databases · {len(items)}</h2><a href="/">Refresh</a></div>
-    {cards or "<p>Waiting for the first database.</p>"}{setup}""")
+    <div class="row"><h2 id="databases">Databases · {len(items)}</h2><a href="/">Refresh</a></div>
+    {"".join(cards) or "<p>Waiting for the first database.</p>"}{setup}""")
 
 
 def live(accounts: PersonalAccounts, user: Identity, digest: str) -> Response:
@@ -143,7 +153,7 @@ def live(accounts: PersonalAccounts, user: Identity, digest: str) -> Response:
     <div class="row"><strong>Private cloud · Live</strong><a href="/">Stop live view</a></div>
     <h1>{escape(user.organization)}</h1>
     <p>Updated {stamp} · Refreshes every 15 seconds while open</p>
-    <div class="row"><h2>Databases · {len(items)}</h2>
+    <div class="row"><h2 id="databases">Databases · {len(items)}</h2>
     <a href="/incidents">Incidents · {pending} awaiting attention</a></div>
     {"".join(cards) or '<p>Waiting for registration. <a href="/">Return to workspace</a></p>'}""")
     response.headers["Refresh"] = "15"
@@ -256,3 +266,65 @@ def connection_state(item, stream, now):
         "Sample verified",
         "The Workspace received a fresh observation. Start the Agent for ongoing collection.",
     )
+
+
+def landing() -> Response:
+    return page(f"""
+    <div class="row"><strong>Private beta · Invitation only</strong><a href="/login">Sign in</a></div>
+    <article class="intro">
+    <h1>See what changed in your database.</h1>
+    <p>Follow performance over time, investigate incidents and check delivery from a private Workspace.</p>
+    <div class="row"><a class="watch" href="/signup">Join with a code</a>
+    <a rel="noreferrer" href="https://{DEMO_HOST}/">Public synthetic demo ↗</a></div>
+    </article>
+    <h2>How it works</h2>
+    <ol class="steps"><li><strong>Join</strong><br>Use an owner code or accept a viewer invitation.</li>
+    <li><strong>Connect</strong><br>Owners run the Agent beside an isolated test database. Credentials stay on the PC.</li>
+    <li><strong>Verify</strong><br>Check the first sample, then start monitoring when ready.</li></ol>
+    <article><h2>Features</h2>
+    <p>Review PostgreSQL 16–18 health, sessions and lock waits when permissions allow.
+    Explore query performance, incident history and weekly evidence for supported sources, including MySQL 8.4.</p>
+    <p>Windows x64 setup requires a signed release. Sign in as an owner for download availability.</p>
+    <a rel="noreferrer" href="https://github.com/jiminRolandSong/DIP/blob/main/docs/M29_11_DESKTOP.md">Agent setup guide ↗</a></article>""")
+
+
+def download_guide(release: tuple[str, bytes] | None) -> Response:
+    package = (
+        f'<a class="watch" href="/download/DIP-Setup.exe" download>Download for Windows x64</a>'
+        f"<p>SHA-256 <code>{release[0]}</code></p>"
+        if release
+        else '<p role="status">Signed download unavailable. Wait for an approved release.</p>'
+    )
+    return page(f"""
+    <a href="/">← Workspace</a>
+    <h1>Set up your Agent</h1>
+    <article class="connect"><h2>1 · Verify the package</h2>
+    {package}
+    <p>Compare the checksum with <code>Get-FileHash .\\DIP-Setup.exe</code>.
+    Verify the Windows signature and expected publisher independently before opening.
+    Stop if the Workspace address differs.</p></article>
+    <article><h2>2 · Test locally</h2>
+    <p>Use an isolated synthetic PostgreSQL 16–18 or MySQL 8.4 target with a restricted observer and TLS for localhost.</p>
+    <ul><li>Windows · Use the local port and Windows CA file path.</li>
+    <li>Ubuntu 24.04 on WSL2 · Use the port inside Ubuntu and an absolute Linux CA path.</li>
+    <li>Docker Desktop · Use a port published only on 127.0.0.1 and a Windows CA file path.</li></ul>
+    <p>Check port gives a listener hint only. Choose Test connection to verify TLS and permissions before entering a token.</p></article>
+    <article><h2>3 · Confirm delivery</h2>
+    <p>Register a new alias once. Enter the token shown once in the installer and confirm Install and connect.
+    Choose Check first sample in the browser. After Sample verified, Start monitoring keeps sending while the window stays open.</p>
+    <a href="/#register">Register a database →</a> · <a href="/#databases">Check existing connections</a></article>""")
+
+
+def overview(states: list[str], owner: bool) -> str:
+    verified = states.count("Sample verified")
+    waiting = states.count("Waiting for agent")
+    controls = (
+        '<a href="/download">Download Agent</a><a href="#members">Team &amp; settings</a>'
+        if owner
+        else ""
+    )
+    return f"""<nav class="links" aria-label="Workspace"><a href="#databases">Databases &amp; Agents</a>
+    <a href="/live">Live dashboard</a><a href="/incidents">Incidents</a>{controls}</nav>
+    <dl class="health"><div><dt>Fresh &amp; verified</dt><dd>{verified}</dd></div>
+    <div><dt>Waiting for Agent</dt><dd>{waiting}</dd></div>
+    <div><dt>Needs checking</dt><dd>{len(states) - verified - waiting}</dd></div></dl>"""

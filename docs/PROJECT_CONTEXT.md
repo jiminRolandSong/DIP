@@ -1,5 +1,7 @@
 # DIP project context
 
+[M29.12](M29_12_BETA.md) · Private onboarding starts at the invitation landing. Keep the public synthetic demo separate.
+
 [M29.11](M29_11_DESKTOP.md) targets Windows x64, WSL2 and Docker Desktop with a shared outbound Agent. WSL is optional for Windows-hosted databases.
 
 The owner chose cloud SaaS as the primary product. Users join a hosted private Workspace and install only the Agent locally. Keep the full local stack for optional synthetic tests. See [ADR 0038](adr/0038-private-cloud-first.md).

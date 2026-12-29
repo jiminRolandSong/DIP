@@ -43,6 +43,7 @@ def isolated(monkeypatch):
 @pytest.mark.parametrize(
     "bad",
     [
+        "dip-ingress.dip-staging-741e6515.workers.dev",
         "localhost",
         "127.0.0.1",
         "a.local",
@@ -132,13 +133,24 @@ def test_release_bound_to_host_and_owner(isolated, monkeypatch, tmp_path):
         app, base_url=origin, headers={"X-Forwarded-Proto": "https", "Origin": origin}
     )
     route = "/download/DIP-Setup.exe"
+    home = client.get("/")
+    assert "Join with a code" in home.text and "Public synthetic demo" in home.text
+    assert "no-store" in home.headers["cache-control"]
+    assert client.get("/download").status_code == 401
     assert client.get(route).status_code == 401
     client.cookies.set(COOKIE, secrets.token_urlsafe(32))
     accounts.owner.return_value = True
+    assert "Signed download unavailable" in client.get("/download").text
     assert client.get(route).status_code == 404
     monkeypatch.setenv(
         "DIP_SETUP_PUBLIC_KEY", key.public_key().public_bytes_raw().hex()
     )
+    import sys
+
+    from installer import release
+
+    monkeypatch.setattr(sys, "argv", ["release", "verify", host, str(tmp_path)])
+    release.main()
     app.state.installer = installer(host, tmp_path)
     with pytest.raises(InvalidSignature):
         installer("other.example.org", tmp_path)
@@ -148,10 +160,14 @@ def test_release_bound_to_host_and_owner(isolated, monkeypatch, tmp_path):
     accounts.manage.return_value = uuid4()
     page = client.post("/installations", data={"action": "register", "label": "demo"})
     assert digest in page.text and route in page.text
+    guide = client.get("/download")
+    assert digest in guide.text and route in guide.text and "Check port" in guide.text
+    assert client.get("/download?x=1").status_code == 400
     response = client.get(route)
     assert response.content == data and "no-store" in response.headers["cache-control"]
     assert client.get(route + "?token=x").status_code == 400
     accounts.owner.return_value = False
+    assert client.get("/download").status_code == 403
     assert client.get(route).status_code == 403
 
 
@@ -224,3 +240,65 @@ def test_window_input_never_in_arguments(tmp_path, monkeypatch):
     (tmp_path / ".dip-cloud/agent-lab1").mkdir()
     assert setup_agent.connect("workspace.example.org", fields) == 4
     assert calls == ["install", "doctor", "run"]
+
+
+def test_beta_estimate():
+    from deploy.beta import GATES, review
+
+    plan = dict.fromkeys(GATES, True) | {
+        "host": "workspace.example.org",
+        "railway_cents": 900,
+        "other_cents": 200,
+        "additional_cents": 100,
+        "used_bytes": 0,
+        "quota_bytes": 500_000_000,
+        "daily_bytes_per_agent": 25_000_000,
+        "agents": 1,
+        "days": 7,
+    }
+    result = review(plan)
+    assert result["decision"] == "ready_for_owner_review"
+    assert result["agents_below_storage_warning"] == 1
+    assert result["expected_slots"] == 40320
+    assert review(plan | {"agents": 2, "additional_cents": 200})["issues"] == [
+        "budget_review",
+        "storage_review",
+    ]
+    assert review(plan | {"used_bytes": 225_000_000, "other_cents": 500})["issues"] == [
+        "budget_stop",
+        "storage_stop",
+    ]
+    assert review(plan | {"quota_bytes": 200_000_000})["issues"] == ["storage_stop"]
+    for key in GATES:
+        assert review(plan | {key: False})["decision"] == "hold"
+        with pytest.raises(ValueError):
+            review({k: v for k, v in plan.items() if k != key})
+    for bad in (
+        {"days": 8},
+        {"agents": True},
+        {"railway_cents": None},
+        {"other_cents": -1},
+        {"host": "localhost"},
+        {"trial_ended": "yes"},
+        {"daily_bytes_per_agent": 0},
+    ):
+        with pytest.raises(ValueError):
+            review(plan | bad)
+
+
+def test_aggregate_separates_waiting_and_changed_revisions():
+    from dip.personal import overview
+
+    result = overview(
+        [
+            "Sample verified",
+            "Heartbeat stale",
+            "Installation changed",
+            "Waiting for agent",
+        ],
+        False,
+    )
+    assert "Fresh &amp; verified</dt><dd>1" in result
+    assert "Waiting for Agent</dt><dd>1" in result
+    assert "Needs checking</dt><dd>2" in result
+    assert "Download Agent" not in result

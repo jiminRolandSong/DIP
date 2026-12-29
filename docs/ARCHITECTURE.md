@@ -1,5 +1,7 @@
 # System architecture
 
+[M29.12](M29_12_BETA.md) · See [ADR 0040](adr/0040-private-beta-readiness.md) for the private entry point and local checks.
+
 [ADR 0039](adr/0039-desktop-locations.md) selects the Agent runtime by database location. The same v2 payloads, queue and private receiver serve both operating systems.
 
 [Cloud-first private beta](M29_10_PRIVATE_CLOUD.md) uses a PC Agent, dedicated HTTPS Workspace, private Receiver and isolated managed tenant store. The public demo and local lab remain separate.
