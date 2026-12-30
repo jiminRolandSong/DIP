@@ -70,6 +70,18 @@ jobs:
       - run: uv sync --locked
       - run: uv run --no-sync pytest -q lab/test_desktop.py
       - run: uv run --no-sync python -m installer.check_windows
+      - name: Reject unsigned Windows candidates
+        shell: pwsh
+        run: |
+          $path = Join-Path $env:RUNNER_TEMP 'DIP-Setup.exe'
+          Set-Content -LiteralPath $path -Value 'synthetic unsigned fixture'
+          $hash = (Get-FileHash -LiteralPath $path).Hash
+          try {
+            ./installer/verify_windows.ps1 -Path $path -FileSha256 $hash -CertificateSha256 ('0' * 64)
+            throw 'Unsigned candidate accepted'
+          } catch {
+            if ($_.Exception.Message -ne 'Windows publisher verification failed.') { throw }
+          }
   private-workspace:
     runs-on: ubuntu-latest
     timeout-minutes: 10

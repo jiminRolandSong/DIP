@@ -30,3 +30,14 @@ func TestNativeRuntime(t *testing.T) {
 		t.Fatal("unexpected profile")
 	}
 }
+
+func TestProbeInvalidation(t *testing.T) {
+	for id := uintptr(1); id <= 6; id++ {
+		if targetChanged(id, 0x300) != (id != 6) {
+			t.Fatalf("unexpected edit handling for %d", id)
+		}
+	}
+	if !targetChanged(20, 1) || !targetChanged(21, 1) || targetChanged(103, 0) {
+		t.Fatal("only selection changes should invalidate the probe here")
+	}
+}
