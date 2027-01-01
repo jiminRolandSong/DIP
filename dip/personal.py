@@ -336,9 +336,9 @@ def download_guide(release: tuple[str, bytes] | None) -> Response:
     Stop if the Workspace address differs.</p></article>
     <article><h2>2 · Test locally</h2>
     <p>Use an isolated synthetic PostgreSQL 16–18 or MySQL 8.4 target with a restricted observer and TLS for localhost.</p>
-    <ul><li>Windows · Use the local port and Windows CA file path.</li>
-    <li>Ubuntu 24.04 on WSL2 · Use the port inside Ubuntu and an absolute Linux CA path.</li>
-    <li>Docker Desktop · Use a port published only on 127.0.0.1 and a Windows CA file path.</li></ul>
+    <ul><li>Windows · Enter the local port and choose Browse to select the public CA file.</li>
+    <li>Ubuntu 24.04 on WSL2 · Enter the port inside Ubuntu and an absolute Linux CA path. Browse is disabled.</li>
+    <li>Docker Desktop · Use a port published only on 127.0.0.1 and Browse for the public CA on Windows.</li></ul>
     <p>Check port gives a listener hint only. Test connection must pass again after edits. Use a public PEM CA, never a private key.
     Ask your DBA for a dedicated observer without admin rights. PostgreSQL requires read-only defaults and
     restricted inherited privileges. MySQL requires TLS and limited Performance Schema column grants.</p></article>

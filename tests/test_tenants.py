@@ -1,3 +1,6 @@
+import os
+import socket
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -110,9 +113,10 @@ def test_agent_freshness():
     assert "0 commits" in card(point, 195)
 
 
+@pytest.mark.skipif(
+    not hasattr(socket, "AF_UNIX"), reason="Requires Unix domain sockets"
+)
 def test_socket_candidates_are_passive_and_bounded(tmp_path):
-    import socket
-
     from dip.onboard import candidates
 
     with socket.socket(socket.AF_UNIX) as listener:
@@ -177,6 +181,9 @@ def test_first_sample_requires_fresh_delivery_and_observation():
         ("CHECK", 2, ["install", "doctor"]),
         ("CHECK", 0, ["install", "doctor"]),
     ],
+)
+@pytest.mark.skipif(
+    os.name != "posix", reason="Terminal setup checks POSIX file ownership"
 )
 def test_guided_setup_never_implicitly_sends(
     tmp_path, monkeypatch, choice, doctor, expected

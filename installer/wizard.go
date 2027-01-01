@@ -14,6 +14,7 @@ import (
 	"regexp"
 	"runtime"
 	"syscall"
+	"unicode/utf16"
 	"unsafe"
 )
 
@@ -26,7 +27,7 @@ var bootstrap []byte
 var host string
 var user = syscall.NewLazyDLL("user32.dll")
 var kernel = syscall.NewLazyDLL("kernel32.dll")
-var win, button, check, status, start, test, engine, location uintptr
+var win, button, browse, check, status, start, test, engine, location uintptr
 var fields [6]uintptr
 var busy, tested bool
 var stop chan struct{}
@@ -63,13 +64,55 @@ func child(class, label string, flags, x, y, w, h, id uintptr) uintptr {
 	call("SendMessageW", handle, 0x30, font, 1)
 	return handle
 }
-func wsl() string {
+func systemFile(name string) string {
 	var dir [261]uint16
 	n, _, _ := kernel.NewProc("GetSystemDirectoryW").Call(uintptr(unsafe.Pointer(&dir[0])), uintptr(len(dir)))
 	if n == 0 || n >= uintptr(len(dir)) {
 		return ""
 	}
-	return syscall.UTF16ToString(dir[:]) + "\\wsl.exe"
+	return syscall.UTF16ToString(dir[:]) + "\\" + name
+}
+
+// OPENFILENAMEW for the Windows x64 common file picker.
+type openFileName struct {
+	size                           uint32
+	owner, instance                uintptr
+	filter, custom                 *uint16
+	maxCustom, index               uint32
+	file                           *uint16
+	maxFile                        uint32
+	fileTitle                      *uint16
+	maxTitle                       uint32
+	initial, title                 *uint16
+	flags                          uint32
+	offset, extension              uint16
+	defaultExt                     *uint16
+	data, hook, template, reserved uintptr
+	reservedFlags, flagsEx         uint32
+}
+
+func chooseCA() {
+	dll := systemFile("comdlg32.dll")
+	if dll == "" {
+		set(status, "Enter the local public CA file path manually.")
+		return
+	}
+	var path [4097]uint16
+	filter := utf16.Encode([]rune("Public CA certificates (*.pem, *.crt, *.cer)\x00*.pem;*.crt;*.cer\x00All files\x00*.*\x00\x00"))
+	dialog := openFileName{
+		size: uint32(unsafe.Sizeof(openFileName{})), owner: win,
+		filter: &filter[0], index: 1, file: &path[0], maxFile: uint32(len(path)),
+		title: ptr("Select a local public PEM certificate"),
+		// Explorer, existing file/path, hide read-only, no recent files,
+		// no directory changes and no shortcut dereferencing.
+		flags: 0x80000 | 0x1000 | 0x800 | 0x4 | 0x2000000 | 0x8 | 0x100000,
+	}
+	ok, _, _ := syscall.NewLazyDLL(dll).NewProc("GetOpenFileNameW").Call(uintptr(unsafe.Pointer(&dialog)))
+	runtime.KeepAlive(dialog)
+	if ok != 0 {
+		set(fields[3], syscall.UTF16ToString(path[:]))
+		call("SetFocus", fields[4])
+	}
 }
 
 func confirm(text string) bool {
@@ -127,7 +170,7 @@ func dispatch(values []string, cancel <-chan struct{}) int {
 		return native(data, cancel)
 	}
 	code := "import base64;exec(base64.b64decode('" + base64.StdEncoding.EncodeToString(bootstrap) + "'))"
-	cmd := exec.Command(wsl(), "--distribution", "Ubuntu", "--cd", "~", "--exec", "/usr/bin/python3", "-IB", "-c", code, fmt.Sprint(len(bundle)), fmt.Sprintf("%x", sha256.Sum256(bundle)), "desktop")
+	cmd := exec.Command(systemFile("wsl.exe"), "--distribution", "Ubuntu", "--cd", "~", "--exec", "/usr/bin/python3", "-IB", "-c", code, fmt.Sprint(len(bundle)), fmt.Sprintf("%x", sha256.Sum256(bundle)), "desktop")
 	cmd.Stdin = io.MultiReader(bytes.NewReader(bundle), bytes.NewReader(data))
 	return execute(cmd, cancel)
 }
@@ -142,9 +185,24 @@ func choice(x, y, width, id uintptr, options ...string) uintptr {
 	call("SendMessageW", h, 0x14e, 0, 0)
 	return h
 }
+func available(id, selected uintptr, passed bool) bool {
+	switch id {
+	case 104:
+		return selected == 0 || selected == 2
+	case 6, 100:
+		return passed
+	}
+	return true
+}
+
 func enable(value uintptr) {
-	for _, h := range append(fields[:], engine, location, button, check, test, start) {
-		call("EnableWindow", h, value)
+	selected := call("SendMessageW", location, 0x147, 0, 0)
+	for _, h := range append(fields[:], engine, location, button, check, test, start, browse) {
+		on := value
+		if !available(call("GetDlgCtrlID", h), selected, tested) {
+			on = 0
+		}
+		call("EnableWindow", h, on)
 	}
 }
 func requestStop() {
@@ -155,6 +213,7 @@ func requestStop() {
 		set(status, "Stopping monitoring…")
 	}
 }
+
 // Token entry follows the local probe and must not invalidate it.
 func targetChanged(id, notification uintptr) bool {
 	return (notification == 0x300 && id >= 1 && id <= 5) ||
@@ -167,6 +226,12 @@ func begin(id uintptr) {
 		return
 	}
 	if busy {
+		return
+	}
+	if id == 104 {
+		if available(id, call("SendMessageW", location, 0x147, 0, 0), tested) {
+			chooseCA()
+		}
 		return
 	}
 	mode := map[uintptr]string{100: "connect", 101: "run", 102: "test", 103: "listen"}[id]
@@ -214,9 +279,11 @@ func begin(id uintptr) {
 	}
 	busy = true
 	enable(0)
-	if mode != "test" && mode != "listen" {
-		set(fields[4], "")
+	if mode != "listen" {
 		set(fields[5], "")
+		if mode != "test" {
+			set(fields[4], "")
+		}
 	}
 	if mode == "run" {
 		stop = make(chan struct{})
@@ -247,6 +314,7 @@ func proc(hwnd, msg, w, l uintptr) uintptr {
 		if !busy && tested && targetChanged(w&0xffff, w>>16) {
 			tested = false
 			set(fields[5], "")
+			enable(1)
 			set(status, "Settings changed. Test connection again before installing.")
 		}
 		if w>>16 == 1 && !busy {
@@ -263,6 +331,7 @@ func proc(hwnd, msg, w, l uintptr) uintptr {
 				for _, h := range fields[2:] {
 					set(h, "")
 				}
+				enable(1)
 				set(status, []string{"Windows localhost. Enter a Windows CA file path.", "Ubuntu 24.04 WSL2 localhost. Enter an absolute Linux CA path.", "Docker Desktop. Enter the port published on 127.0.0.1 and a Windows CA path."}[call("SendMessageW", location, 0x147, 0, 0)])
 			}
 		} else if w>>16 == 0 {
@@ -277,8 +346,11 @@ func proc(hwnd, msg, w, l uintptr) uintptr {
 		set(start, "Start monitoring")
 		busy = false
 		enable(1)
+		if l == 102 && tested {
+			call("SetFocus", fields[5])
+		}
 		if w == 0 && l != 103 {
-			set(status, map[uintptr]string{100: "Sample submitted. Select Check first sample in the browser. Monitoring is off.", 101: "Monitoring stopped. Profile saved. Restart manually or revoke access in the Workspace.", 102: "Database probe passed. No profile saved or telemetry sent. Enter the token to connect."}[l])
+			set(status, map[uintptr]string{100: "Sample submitted. Select Check first sample in the browser. Monitoring is off.", 101: "Monitoring stopped. Profile saved. Restart manually or revoke access in the Workspace.", 102: "Test passed. Register an alias in your Workspace, then paste the token here."}[l])
 			return 0
 		}
 		if l == 103 {
@@ -340,17 +412,23 @@ func main() {
 			flags |= 0x20
 		}
 		width := uintptr(326)
-		if i == 1 {
+		if i == 1 || i == 3 {
 			width = 160
-			check = child("BUTTON", "Check port", 0x10000, 354, y, 156, 26, 103)
 		}
 		fields[i] = child("EDIT", []string{"lab1", "5432", "", "", "", ""}[i], flags, 184, y, width, 26, uintptr(i+1))
+		if i == 1 {
+			check = child("BUTTON", "Check port", 0x10000, 354, y, 156, 26, 103)
+		}
+		if i == 3 {
+			browse = child("BUTTON", "Browse…", 0x10000, 354, y, 156, 26, 104)
+		}
 	}
 	child("STATIC", "Database credentials stay on this PC. Only use a dedicated synthetic database.", 0, 24, 396, 502, 26, 0)
+	test = child("BUTTON", "Test connection", 0x10000, 24, 429, 150, 39, 102)
 	button = child("BUTTON", "Install and connect", 0x10001, 183, 429, 162, 39, 100)
 	start = child("BUTTON", "Start monitoring", 0x10000, 354, 429, 156, 39, 101)
-	test = child("BUTTON", "Test connection", 0x10000, 24, 429, 150, 39, 102)
-	status = child("STATIC", "Windows localhost. Use a Windows CA path. No token needed to test.", 0, 24, 483, 490, 58, 0)
+	status = child("STATIC", "Choose the public CA file and Test connection first. Token entry unlocks after a successful test.", 0, 24, 483, 490, 58, 0)
+	enable(1)
 	call("ShowWindow", win, 5)
 	call("SetFocus", fields[0])
 	var m message

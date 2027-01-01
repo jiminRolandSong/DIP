@@ -86,20 +86,26 @@ SYSTEM_CA = Path("/etc/ssl/certs/ca-certificates.crt")
 
 
 def attach(root: Path, name: str, *, origin: str | None = None):
-    profile = profile_path(root, name)
     cloud_ca = root / "web/server.crt"
     if origin is not None:
         from dip.origin import public_host
 
         host = public_host(origin.removeprefix("https://"))
-        if origin != "https://" + host or not SYSTEM_CA.is_file():
+        if origin != "https://" + host:
             raise ValueError
         print(f"Private destination: {origin}")
         if input("Enter the hostname from your independent operator invite: ") != host:
             print("Destination mismatch. Nothing installed or sent.")
             return 2
+        if os.name != "posix":
+            print("Use the Windows Agent or run the terminal installer inside Ubuntu.")
+            return 2
+        if not SYSTEM_CA.is_file():
+            raise ValueError
+        root.mkdir(mode=0o700, exist_ok=True)
         cloud_ca = SYSTEM_CA
-    elif not (root / "ready").is_file():
+    profile = profile_path(root, name)
+    if origin is None and not (root / "ready").is_file():
         raise ValueError
     if os.path.lexists(profile):
         print("Profile exists. Use verify or choose a fresh profile name.")
@@ -205,7 +211,6 @@ def cloud_main(args):
             return 0
         root = Path.home() / ".dip-cloud"
         if len(args) == 3 and args[0] == "connect":
-            root.mkdir(mode=0o700, exist_ok=True)
             return attach(root, args[2], origin=args[1])
         actions = {
             "verify": "doctor",

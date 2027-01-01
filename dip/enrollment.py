@@ -104,7 +104,8 @@ async def manage(r: Request, digest: str, values: dict[str, str]) -> Response:
     accounts: Accounts = r.app.state.accounts
     action = values.get("action")
     label = values.get("label")
-    if action == "windows":
+    windows = action == "windows"
+    if windows:
         if (
             set(values) != {"action", "label", "release"}
             or getattr(r.app.state, "relay", None) is None
@@ -163,6 +164,34 @@ async def manage(r: Request, digest: str, values: dict[str, str]) -> Response:
     if getattr(r.app.state, "relay", None) is not None:
         host = escape(r.app.state.authority)
         release = r.app.state.installer
+        token_panel = f"""
+        <details><summary>Show installation token</summary>
+        <p>Copy only to the setup window or hidden terminal prompt. Rotate if lost.</p>
+        <label>Installation token<input readonly autocomplete="off" spellcheck="false" value="{token}"></label>
+        </details>
+        """
+        if windows:
+            return page(f"""
+            <h1>Finish connecting {escape(label)}</h1>
+            <article class="connect"><h2>Return to your tested Agent</h2>
+            <p>Confirm the installer shows <strong>https://{host}</strong>.
+            Stop if the address differs. Keep your database credentials on your PC.</p>
+            <p>This token is shown only here. Keep the page open until the Agent accepts it.</p>
+            {token_panel}
+            <p>Paste it into <strong>Installation token</strong>. If the field is locked,
+            select <strong>Test connection</strong> again. Choose <strong>Install and connect</strong>
+            and approve one heartbeat and sample.</p>
+            <p>PostgreSQL includes health and session aggregates. MySQL includes commit,
+            rollback and schema query aggregates.</p></article>
+            <article><h2>Confirm the first sample</h2>
+            <p>Wait for Sample submitted in the installer before leaving this page.</p>
+            <a class="watch" href="/connection/{result}">Check first sample →</a>
+            <p>After Sample verified, select <strong>Start monitoring</strong> in the installer.
+            Keep it open. Stop monitoring preserves your profile for later.</p>
+            <details><summary>Installer details</summary>
+            <p>SHA-256 <code>{release[0]}</code></p>
+            <a href="/download/DIP-Setup.exe" download>Download Windows installer again</a>
+            <p>Verify the publisher and checksum before opening a new copy.</p></details></article>""")
         download = (
             f"""<a class="watch" href="/download/DIP-Setup.exe" download>Download for Windows x64</a>
         <p>Verify the publisher and open DIP-Setup.exe. Choose Windows, WSL2 (Ubuntu 24.04) or Docker Desktop.
@@ -189,10 +218,7 @@ async def manage(r: Request, digest: str, values: dict[str, str]) -> Response:
         <code class="command">./dip-cloud connect https://{host} lab1</code>
         <p>Enter the verified hostname and target details in the terminal. CHECK installs and probes.
         SEND submits one heartbeat and sample.</p></details>
-        <details><summary>Show installation token</summary>
-        <p>Copy only to the setup window or hidden terminal prompt. Rotate if lost.</p>
-        <label>Installation token<input readonly autocomplete="off" spellcheck="false" value="{token}"></label>
-        </details>
+        {token_panel}
         <p>PostgreSQL samples include health and session aggregates. MySQL reports server commit and rollback commands and schema query aggregates.
         Keep this page open until the Agent accepts your input.</p>
         <h2>3. Confirm delivery</h2>
