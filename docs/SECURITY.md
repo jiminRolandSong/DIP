@@ -1,5 +1,7 @@
 # Security boundary
 
+[M29.15 desktop HTTPS rehearsal](M29_15_HTTPS_LAB.md) · Use a dedicated loopback lab to verify first delivery and TLS recovery. Keep live enrollment on hold.
+
 [M29.12](M29_12_BETA.md) · Reject the demo destination, scope downloads to owners and verify publisher trust independently.
 
 [M29.11](M29_11_DESKTOP.md) requires explicit local endpoint selection, user-scoped Windows DPAPI or private Linux profiles, verified TLS and signed distribution. No Docker management permissions.

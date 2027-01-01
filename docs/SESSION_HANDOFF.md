@@ -1,5 +1,7 @@
 # Session handoff
 
+[M29.15 desktop HTTPS rehearsal](M29_15_HTTPS_LAB.md) · Use a dedicated loopback lab to verify first delivery and TLS recovery. Keep live enrollment on hold.
+
 [M29.14 private beta](M29_14_PRIVATE_BETA.md) · Verify the Windows release before registration and review the exact candidate offline. Live enrollment remains on hold.
 
 [M29.13 Windows validation](M29_13_WINDOWS.md) · Rehearse onboarding and recovery with synthetic fixtures. Private enrollment remains on hold.

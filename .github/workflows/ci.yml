@@ -97,6 +97,7 @@ jobs:
       - run: uv run pytest -q lab/test_cloud_workspace.py lab/test_desktop.py
       - run: docker build -f Dockerfile.workspace -t dip-workspace-check .
       - run: bash lab/check-managed.sh workspace
+      - run: bash lab/check-managed.sh desktop-ci
   hosted-demo:
     # Real pgbench, agent, Worker, gateway, receiver and store on one host.
     strategy:

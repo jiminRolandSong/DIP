@@ -1,5 +1,7 @@
 # Requirements
 
+[M29.15 desktop HTTPS rehearsal](M29_15_HTTPS_LAB.md) · Use a dedicated loopback lab to verify first delivery and TLS recovery. Keep live enrollment on hold.
+
 [M29.12](M29_12_BETA.md) · Check a selected loopback listener without network probes. Count fresh samples only for matching revisions.
 
 [M29.11](M29_11_DESKTOP.md) separates a local probe, first submission and ongoing monitoring. Never switch operating systems automatically.

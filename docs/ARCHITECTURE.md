@@ -1,5 +1,7 @@
 # System architecture
 
+[M29.15 desktop HTTPS rehearsal](M29_15_HTTPS_LAB.md) · Use a dedicated loopback lab to verify first delivery and TLS recovery. Keep live enrollment on hold.
+
 [M29.12](M29_12_BETA.md) · See [ADR 0040](adr/0040-private-beta-readiness.md) for the private entry point and local checks.
 
 [ADR 0039](adr/0039-desktop-locations.md) selects the Agent runtime by database location. The same v2 payloads, queue and private receiver serve both operating systems.
