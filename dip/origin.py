@@ -19,6 +19,7 @@ def destination(url: str) -> tuple[str, int]:
     return hostname(match[1]), int(match[2] or 443)
 
 
+WORKSPACE_HOST = "app.dipcloud.dev"
 DEMO_HOST = "dip-ingress.dip-staging-741e6515.workers.dev"
 
 
@@ -26,6 +27,8 @@ def public_host(value: str) -> str:
     host = hostname(value)
     if (
         host == DEMO_HOST
+        or host == "dipcloud.dev"
+        or (host.endswith(".dipcloud.dev") and host != WORKSPACE_HOST)
         or not re.fullmatch(r".+\.[a-z]{2,63}", host)
         or host.endswith((".internal", ".localhost", ".local"))
     ):

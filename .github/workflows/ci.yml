@@ -158,6 +158,8 @@ jobs:
       - run: npm run check --prefix worker
       - run: npm test --prefix worker
       - run: cd web && npx playwright install --with-deps chromium
+      - run: node web/check-home.cjs
+      - run: worker/node_modules/.bin/wrangler deploy --dry-run --config homepage/wrangler.template.jsonc
       - run: npm run test:live --prefix worker
   dashboard:
     runs-on: ubuntu-latest

@@ -1,5 +1,7 @@
 # Execution plan
 
+[DIP Cloud release checks](docs/DIPCLOUD.md) · Review the homepage separately from private enrollment.
+
 [M29.16 first owner setup](docs/M29_13_WINDOWS.md#m2916--first-owner-acceptance) · Test the local connection before token entry. Windows 11 acceptance and release approval remain open.
 
 [M29.15 desktop HTTPS rehearsal](docs/M29_15_HTTPS_LAB.md) · Use a dedicated loopback lab to verify first delivery and TLS recovery. Keep live enrollment on hold.
