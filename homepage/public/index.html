@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>DIP Cloud · Database Intelligence Platform</title>
+    <meta
+      name="description"
+      content="DIP Cloud · PostgreSQL 및 MySQL의 성능 변화를 추적하고 장애 시점을 다시 살펴보세요."
+    />
+    <link rel="stylesheet" href="./home.css" />
+    <script defer src="./home.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap bar">
+        <a class="brand" href="./" aria-label="DIP Cloud"
+          ><svg viewBox="0 0 36 36" width="35" height="35" aria-hidden="true">
+            <rect width="36" height="36" rx="10" fill="#04463e" />
+            <path
+              d="M9 23V13m6 15V8m6 16V12m6 9v-6"
+              stroke="#abf9cc"
+              stroke-width="3"
+              stroke-linecap="round"
+            /></svg
+          >DIP<span>Cloud</span></a
+        >
+        <nav>
+          <a href="#how" data-en="How it works">작동 방식</a
+          ><a href="#beta" data-en="Private beta">비공개 베타</a
+          ><button id="lang" lang="en">English</button>
+        </nav>
+      </div>
+    </header>
+    <main>
+      <section class="wrap hero">
+        <div>
+          <p class="eyebrow">DATABASE INTELLIGENCE PLATFORM</p>
+          <h1>
+            <span data-en="What slowed">느려진 DB,</span><br /><em
+              data-en="your database?"
+              >원인을 한눈에.</em
+            >
+          </h1>
+          <p
+            class="intro"
+            data-en="Compare query load, response time and lock waits. Replay a PostgreSQL incident to see what changed first."
+          >
+            쿼리 부하와 응답 시간, 잠금 대기를 함께 비교하세요. PostgreSQL에서
+            장애가 시작된 순간으로 돌아가 무엇이 먼저 달라졌는지 확인할 수
+            있어요.
+          </p>
+          <div class="actions">
+            <a
+              class="primary"
+              href="https://dip-ingress.dip-staging-741e6515.workers.dev/"
+              rel="noreferrer"
+              ><span data-en="Explore synthetic demo">합성 데모 보기</span> ↗</a
+            ><a href="#how"
+              ><span data-en="How it works">작동 방식 보기</span> ↓</a
+            >
+          </div>
+          <p
+            class="small"
+            data-en="The public demo uses synthetic data. No account needed."
+          >
+            공개 데모는 합성 데이터만 사용하며 로그인 없이 볼 수 있어요.
+          </p>
+        </div>
+        <article class="console" aria-label="PostgreSQL">
+          <div class="row">
+            <strong>shop <span class="version">/ PostgreSQL 18</span></strong
+            ><span class="badge" data-en="Illustration">예시 데이터</span>
+          </div>
+          <div class="switch">
+            <button aria-pressed="true" data-en="Query time">쿼리 시간</button
+            ><button aria-pressed="false" data-en="Lock waits">잠금 대기</button
+            ><button aria-pressed="false" data-en="Calls">호출 수</button>
+          </div>
+          <div aria-live="polite">
+            <div class="value">
+              <b id="peak">486</b> <span id="unit">ms</span
+              ><span class="at" data-en="Peak at 14:32">14:32 최댓값</span>
+            </div>
+            <svg class="plot" viewBox="0 0 440 154" aria-hidden="true">
+              <defs>
+                <linearGradient id="fade" x2="0" y2="1">
+                  <stop stop-color="#69fabe" stop-opacity=".35" />
+                  <stop offset="1" stop-color="#69fabe" stop-opacity="0" />
+                </linearGradient>
+              </defs>
+              <path
+                d="M0 20H440M0 60H440M0 100H440M0 140H440"
+                stroke="#31514c"
+                stroke-dasharray="3 4"
+              />
+              <path id="area" fill="url(#fade)" />
+              <path
+                id="trace"
+                fill="none"
+                stroke="#79f6be"
+                stroke-width="3"
+                stroke-linejoin="round"
+              />
+              <path d="M264 15V140" stroke="#ffc780" stroke-dasharray="4 4" />
+              <circle cx="264" cy="15" r="5" fill="#ffc780" />
+            </svg>
+            <div class="ticks">
+              <span>14:20</span><span>14:25</span><span>14:30</span
+              ><span>14:35</span><span>14:40</span>
+            </div>
+            <p class="note">
+              <strong>14:32</strong
+              ><span id="insight"
+                >평균 쿼리 시간이 42 ms에서 486 ms로 늘었어요.</span
+              >
+            </p>
+          </div>
+        </article>
+      </section>
+      <section id="how">
+        <div class="wrap">
+          <p class="eyebrow">01 / WORKFLOW</p>
+          <h2 data-en="From a local check to a private dashboard">
+            연결 테스트부터 비공개 대시보드까지
+          </h2>
+          <div class="steps">
+            <article>
+              <b>01</b>
+              <h3 data-en="Test on your PC">내 PC에서 연결 테스트</h3>
+              <p
+                data-en="Select Windows, Ubuntu on WSL2 or Docker Desktop. Test the observer and TLS locally before sending a sample."
+              >
+                Windows, WSL2 Ubuntu, Docker Desktop 중 하나를 선택하고 읽기
+                전용 계정과 TLS 연결을 먼저 확인해요.
+              </p>
+            </article>
+            <article>
+              <b>02</b>
+              <h3 data-en="Approve one sample">첫 샘플 전송 승인</h3>
+              <p
+                data-en="The database password stays on your PC. The Agent sends limited measurements over HTTPS with your approval."
+              >
+                DB 비밀번호는 PC에 보관해요. 승인하면 Agent가 HTTPS로 제한된
+                관측 지표를 전송해요.
+              </p>
+            </article>
+            <article>
+              <b>03</b>
+              <h3 data-en="Check the receipt">수신 확인 후 모니터링</h3>
+              <p
+                data-en="Check the first sample in your private Workspace. Start monitoring for updates every 15 seconds while the Agent stays open."
+              >
+                비공개 Workspace에서 첫 데이터를 확인하세요. 모니터링을 시작하면
+                Agent가 열린 동안 15초마다 수집해요.
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+      <section id="beta" class="wrap">
+        <div>
+          <p class="eyebrow">02 / PRIVATE BETA</p>
+          <h2 data-en="Private beta is coming soon">
+            비공개 베타를 준비하고 있어요
+          </h2>
+        </div>
+        <p
+          data-en="Signups and Agent downloads are closed. The first release will support PostgreSQL 16–18 and MySQL 8.4. Session and lock analysis is specific to PostgreSQL."
+        >
+          아직 가입과 Agent 다운로드는 열리지 않았어요. PostgreSQL 16–18과 MySQL
+          8.4를 지원할 예정이며 세션·잠금 분석은 PostgreSQL에서 제공해요.
+        </p>
+      </section>
+    </main>
+    <footer class="wrap row">
+      DIP Cloud<a href="#" data-en="Back to top ↑">맨 위로 ↑</a>
+    </footer>
+  </body>
+</html>

@@ -432,3 +432,23 @@ def test_candidate_review_requires_exact_signed_release(tmp_path, monkeypatch):
     exe.write_bytes(data + b"changed")
     with pytest.raises(InvalidSignature):
         check()
+
+
+@pytest.mark.parametrize(
+    "host",
+    [
+        "dipcloud.dev",
+        "www.dipcloud.dev",
+        "demo.dipcloud.dev",
+        "docs.dipcloud.dev",
+        "other.app.dipcloud.dev",
+    ],
+)
+def test_dipcloud_private_authority(isolated, monkeypatch, host):
+    from dip.origin import WORKSPACE_HOST
+
+    monkeypatch.setenv("DIP_WORKSPACE_HOST", host)
+    with pytest.raises(ValueError):
+        validate()
+    monkeypatch.setenv("DIP_WORKSPACE_HOST", WORKSPACE_HOST)
+    assert validate()[0] == "app.dipcloud.dev"

@@ -1,5 +1,7 @@
 # System architecture
 
+[ADR 0042](adr/0042-dipcloud-origins.md) · Keep the static homepage isolated. Only app.dipcloud.dev may serve as a Workspace host within the zone.
+
 [M29.15 desktop HTTPS rehearsal](M29_15_HTTPS_LAB.md) · Use a dedicated loopback lab to verify first delivery and TLS recovery. Keep live enrollment on hold.
 
 [M29.12](M29_12_BETA.md) · See [ADR 0040](adr/0040-private-beta-readiness.md) for the private entry point and local checks.
