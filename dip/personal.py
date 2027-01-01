@@ -74,7 +74,11 @@ def settings(team: dict, name: str) -> str:
 
 
 async def dashboard(
-    accounts: PersonalAccounts, user: Identity, digest: str, hosted: bool = False
+    accounts: PersonalAccounts,
+    user: Identity,
+    digest: str,
+    hosted: bool = False,
+    available: bool = False,
 ) -> Response:
     owner = await to_thread.run_sync(accounts.owner, digest)
     items = await to_thread.run_sync(accounts.inventory, digest)
@@ -96,27 +100,37 @@ async def dashboard(
         cards.append(card(item, now, stream, readonly=not owner, weekly=True))
     setup = ""
     if owner:
-        guide = (
-            "<a href='/download'>Download and test the Agent first</a> · Private cloud beta · PostgreSQL 16–18 or MySQL 8.4. Choose Windows, WSL2 or Docker Desktop in the installer. Use an isolated synthetic database and a non-sensitive alias."
-            if hosted
-            else "Use the included shop or run <code>./dip-workspace discover</code> on this PC to find local PostgreSQL candidates. Only use synthetic data."
-        )
-        setup = (
-            """<article id="register"><h2>Connect a database</h2><p>"""
-            + guide
-            + """</p>
-        <p>Register an alias, copy the token and send your first sample.
-        Database credentials stay with the agent.</p>
-        <form method="post" action="/installations">
-        <label>Database alias<input name="label" pattern="[A-Za-z0-9][A-Za-z0-9_\\-]{0,47}" placeholder="shop" required></label>
-        <button name="action" value="register">Register database</button></form></article>"""
-        )
+        if hosted:
+            availability = (
+                "Windows x64 installer available. Verify the publisher and test locally before registering."
+                if available
+                else "Signed download unavailable. Wait for the approved installer before registering a Windows Agent."
+            )
+            setup = f"""<article id="register"><h2>Connect a database</h2>
+            <p>{availability}</p><a class="watch" href="/download">Windows setup guide</a>
+            <details><summary>Advanced · Terminal setup for a synthetic lab</summary>
+            <p>Use only with the reviewed CLI. Database credentials stay on this PC.</p>
+            {registration()}</details></article>"""
+        else:
+            setup = f"""<article id="register"><h2>Connect a database</h2>
+            <p>Use the included shop or run <code>./dip-workspace discover</code> on this PC to find local PostgreSQL candidates. Only use synthetic data.</p>
+            <p>Register an alias, copy the token and send your first sample. Database credentials stay with the agent.</p>
+            {registration()}</article>"""
         setup += settings(await to_thread.run_sync(accounts.team, digest), name)
+    action = '<a href="#register">Register a database ↓</a>'
+    if hosted:
+        action = '<a href="#register">Connect a database ↓</a>'
+        if owner and not items:
+            action = f"""<article class="connect"><h2>Your private Workspace is ready</h2>
+            <p>Keep this name or <a href="#members">rename the Workspace in settings</a>.
+            Only invite viewers who should see all database metrics.</p>
+            <a class="watch" href="/download">{"Set up Windows Agent" if available else "Check installer availability"}</a>
+            <a href="#register">Other setup options</a></article>"""
     return page(f"""<div class="row">@{escape(user.handle)} · {"Owner" if owner else "Viewer"}
     <form method="post" action="/logout"><button class="secondary">Sign out</button></form></div>
     <h1>{name}</h1>
     {overview(states, owner) if hosted else ""}
-    {'<a href="#register">Register a database ↓</a>' if owner else "<p>Viewer access · An owner manages connections.</p>"}
+    {action if owner else "<p>Viewer access · An owner manages connections.</p>"}
     <div class="row"><a href="/incidents">Notification center · Incident replay</a><small>{sum(not i["closed"] and not i["acknowledged"] for i in alerts["incidents"])} awaiting attention</small></div>
     {inbox(alerts) if owner else ""}
     <div class="row"><h2 id="databases">Databases · {len(items)}</h2><a href="/">Refresh</a></div>
@@ -288,6 +302,19 @@ def landing() -> Response:
     <a rel="noreferrer" href="https://github.com/jiminRolandSong/DIP/blob/main/docs/M29_11_DESKTOP.md">Agent setup guide ↗</a></article>""")
 
 
+def registration(digest: str | None = None) -> str:
+    confirmation = (
+        f'<label><input type="checkbox" name="release" value="{digest}" required> '
+        "I verified the publisher and Workspace address and Test connection passed.</label>"
+        if digest
+        else ""
+    )
+    return f"""<form method="post" action="/installations">
+    <label>Database alias<input name="label" pattern="[A-Za-z0-9][A-Za-z0-9_\\-]{{0,47}}" placeholder="shop" required></label>
+    {confirmation}
+    <button name="action" value="{"windows" if digest else "register"}">Register database</button></form>"""
+
+
 def download_guide(release: tuple[str, bytes] | None) -> Response:
     package = (
         f'<a class="watch" href="/download/DIP-Setup.exe" download>Download for Windows x64</a>'
@@ -295,6 +322,10 @@ def download_guide(release: tuple[str, bytes] | None) -> Response:
         if release
         else '<p role="status">Signed download unavailable. Wait for an approved release.</p>'
     )
+    if not release:
+        return page(f"""<a href="/">← Workspace</a><h1>Set up your Agent</h1>
+        <article>{package}<p>No Windows token is needed yet. Do not use an installer from the public demo.</p>
+        <a href="/download">Check again</a> · <a href="/#databases">Check existing connections</a></article>""")
     return page(f"""
     <a href="/">← Workspace</a>
     <h1>Set up your Agent</h1>
@@ -311,12 +342,15 @@ def download_guide(release: tuple[str, bytes] | None) -> Response:
     <p>Check port gives a listener hint only. Test connection must pass again after edits. Use a public PEM CA, never a private key.
     Ask your DBA for a dedicated observer without admin rights. PostgreSQL requires read-only defaults and
     restricted inherited privileges. MySQL requires TLS and limited Performance Schema column grants.</p></article>
-    <article><h2>3 · Confirm delivery</h2>
+    <article><h2>3 · Register this Agent</h2>
+    <p>Use a non-sensitive alias. Never enter a host, database password or token here.</p>
+    {registration(release[0])}</article>
+    <article><h2>4 · Confirm delivery</h2>
     <p>Register a new alias once. Enter the token shown once in the installer and confirm Install and connect.
     Choose Check first sample in the browser. After Sample verified, Start monitoring keeps sending while the window stays open.
     Stop monitoring keeps the profile. To resume, select the same location, engine and profile.
     To permanently block delivery, revoke the token in the Workspace.</p>
-    <a href="/#register">Register a database →</a> · <a href="/#databases">Check existing connections</a></article>""")
+    <a href="/#databases">Check existing connections</a></article>""")
 
 
 def overview(states: list[str], owner: bool) -> str:

@@ -104,6 +104,21 @@ async def manage(r: Request, digest: str, values: dict[str, str]) -> Response:
     accounts: Accounts = r.app.state.accounts
     action = values.get("action")
     label = values.get("label")
+    if action == "windows":
+        if (
+            set(values) != {"action", "label", "release"}
+            or getattr(r.app.state, "relay", None) is None
+        ):
+            return Response(status_code=400)
+        release = r.app.state.installer
+        if not release or values["release"] != release[0]:
+            return page(
+                '<p role="alert">Installer unavailable or changed. No token issued.</p>'
+                '<a href="/download">Verify the current installer and test again</a>',
+                409,
+            )
+        action = "register"
+        values = {"action": action, "label": label}
     installation = revision = None
     if action == "register" and set(values) == {"action", "label"}:
         if not label or not re.fullmatch("[A-Za-z0-9][A-Za-z0-9_-]{0,47}", label):

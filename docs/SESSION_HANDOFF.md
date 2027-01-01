@@ -1,5 +1,7 @@
 # Session handoff
 
+[M29.14 private beta](M29_14_PRIVATE_BETA.md) · Verify the Windows release before registration and review the exact candidate offline. Live enrollment remains on hold.
+
 [M29.13 Windows validation](M29_13_WINDOWS.md) · Rehearse onboarding and recovery with synthetic fixtures. Private enrollment remains on hold.
 
 [M29.12](M29_12_BETA.md) · After #71, rehearse the signed-download path and bounded beta offline. Next verify Windows 11 with synthetic targets, confirm trial shutdown and review total cost. No private rollout yet.

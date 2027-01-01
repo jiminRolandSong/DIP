@@ -73,6 +73,12 @@ def form(signup: bool, error: bool = False, invited: bool = False) -> HTMLRespon
         if signup
         else ""
     )
+    if signup and invited:
+        hint += (
+            "<p>Your single-use code determines your Workspace and role. "
+            "Owners can rename their Workspace in settings and connect Agents. "
+            "Viewers join an existing team. Never enter a database password here.</p>"
+        )
     alert = (
         '<p role="alert">Unable to continue. Check your details and try again.</p>'
         if error
@@ -224,7 +230,11 @@ class Gate(BrowserGate):
                 return form(path == "/signup", invited=invited)
             if invited:
                 return await personal.dashboard(
-                    accounts, user, digest, r.app.state.relay is not None
+                    accounts,
+                    user,
+                    digest,
+                    r.app.state.relay is not None,
+                    r.app.state.installer is not None,
                 )
             return workspace(
                 user,
