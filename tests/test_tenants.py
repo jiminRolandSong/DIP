@@ -11,6 +11,15 @@ ORIGIN = f"https://{HOST}"
 
 @pytest.fixture
 def local(monkeypatch):
+    # Hosted runners can inherit PostgreSQL credentials. Only the negative
+    # tests below should introduce conflicting settings into this fixture.
+    for key in tuple(os.environ):
+        if (
+            key.startswith(("RAILWAY_", "DIP_", "PG"))
+            or key.endswith("_PASSWORD")
+            or key == "DATABASE_URL"
+        ):
+            monkeypatch.delenv(key)
     monkeypatch.setenv("DIP_CLOUD", "1")
     monkeypatch.setenv("STORE_HOST", "localhost")
 
@@ -24,6 +33,8 @@ def local(monkeypatch):
         "RUNTIME_PASSWORD",
         "OBSERVER_PASSWORD",
         "DATABASE_URL",
+        "PGPASSWORD",
+        "POSTGRES_PASSWORD",
         "DIP_DASHBOARD_SHA256",
         "DIP_AGENT_TOKEN",
     ],
