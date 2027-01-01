@@ -3,6 +3,34 @@
 **Hold private enrollment.** Baseline bde88b1 includes #72. No live checks,
 new automation, hosted changes, signing or distribution in this milestone.
 
+## M29.16 · First owner acceptance
+
+In Windows and Docker Desktop modes choose **Browse** to select a public
+PEM certificate on a local fixed disk. A path may also be entered by hand.
+Cancel must preserve existing fields. WSL2 requires an absolute path inside
+Ubuntu and disables Browse. Never supply a private key.
+
+Confirm that the token and Install and connect controls are disabled until
+Test connection passes. A successful test moves focus to the token field.
+Register once on the owner download page. Keep the resulting one-time token
+page open until submission. Changing the target must clear and lock the
+token. Starting an existing profile must remain available without entering
+new credentials. Repeat at 125% and 150% scaling, using Tab and Shift+Tab.
+
+Run the same focused suite in Ubuntu and on Windows from a reviewed checkout.
+
+```sh
+uv run pytest -q -rs lab/test_desktop.py lab/test_cloud_workspace.py tests/test_tenants.py tests/test_performance.py
+```
+
+Windows CI also runs `uv run python -m installer.check_windows`. The
+Workspace fixture generates a temporary test CA in memory. Leave machine
+trust and SSL_CERT_FILE unchanged. Invalid origins and mismatched
+confirmations must leave no profile directory. POSIX ownership and Unix
+socket tests still run on Linux. The optional model test needs its own lab.
+Use [the HTTPS rehearsal](M29_15_HTTPS_LAB.md) for first receipt and recovery.
+CI cannot establish actual picker behavior or signed Windows acceptance.
+
 ## Journey audit and scope
 
 1. The private landing, invitation signup and login use existing Workspace

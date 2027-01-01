@@ -2,8 +2,7 @@
 
 import os
 import secrets
-import ssl
-from pathlib import Path
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -12,8 +11,32 @@ from dip.cloud_workspace import create_app, public_host, validate
 from dip.telemetry import HEARTBEAT
 
 
+@pytest.fixture(scope="module")
+def synthetic_ca():
+    # One small in-memory CA works without a system bundle or a Windows env override.
+    from cryptography import x509
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import ec
+
+    key = ec.generate_private_key(ec.SECP256R1())
+    name = x509.Name([x509.NameAttribute(x509.NameOID.COMMON_NAME, "DIP fixture")])
+    now = datetime.now(UTC)
+    cert = (
+        x509.CertificateBuilder()
+        .issuer_name(name)
+        .subject_name(name)
+        .public_key(key.public_key())
+        .serial_number(x509.random_serial_number())
+        .not_valid_before(now - timedelta(minutes=1))
+        .not_valid_after(now + timedelta(hours=1))
+        .add_extension(x509.BasicConstraints(ca=True, path_length=0), critical=True)
+        .sign(key, hashes.SHA256())
+    )
+    return cert.public_bytes(serialization.Encoding.PEM).decode("ascii")
+
+
 @pytest.fixture
-def isolated(monkeypatch):
+def isolated(monkeypatch, synthetic_ca):
     for name in tuple(os.environ):
         if (
             name.startswith(("PG", "DIP_", "RAILWAY_", "TARGET_", "OBSERVER_"))
@@ -21,7 +44,7 @@ def isolated(monkeypatch):
             or name == "DATABASE_URL"
         ):
             monkeypatch.delenv(name)
-    pem = Path(ssl.get_default_verify_paths().cafile).read_text()
+    pem = synthetic_ca
     ref = "a" * 20
     for k, v in {
         "DIP_CLOUD": "1",
@@ -182,9 +205,15 @@ def test_release_bound_to_host_and_owner(isolated, monkeypatch, tmp_path):
     accounts.manage.assert_called_once()
     assert accounts.manage.call_args.args[1:3] == ("register", "demo")
     assert digest in page.text and route in page.text
+    assert "Finish connecting demo" in page.text and host in page.text
+    assert page.text.count("Show installation token") == 1
+    assert f"/connection/{accounts.manage.return_value}" in page.text
+    assert "./dip-cloud" not in page.text and "./dip-shop" not in page.text
+    assert "no-store" in page.headers["cache-control"]
     guide = client.get("/download")
     assert 'name="release" value="' + digest + '" required' in guide.text
     assert 'value="windows"' in guide.text
+    assert "Browse is disabled" in guide.text
     assert digest in guide.text and route in guide.text and "Check port" in guide.text
     assert client.get("/download?x=1").status_code == 400
     response = client.get(route)
@@ -213,22 +242,32 @@ def test_release_bound_to_host_and_owner(isolated, monkeypatch, tmp_path):
 def test_cloud_setup_rejects_untrusted_origins(endpoint, tmp_path, monkeypatch):
     from dip import onboard
 
-    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setattr(onboard.Path, "home", lambda: tmp_path)
     assert onboard.cloud_main(["connect", endpoint, "lab1"]) == 2
-    assert not list((tmp_path / ".dip-cloud").iterdir())
+    assert not (tmp_path / ".dip-cloud").exists()
 
 
 def test_origin_confirmation_before_secrets(tmp_path, monkeypatch):
     from dip import onboard
 
-    monkeypatch.setenv("HOME", str(tmp_path))
-    monkeypatch.setattr("builtins.input", lambda _: "different.example.org")
+    monkeypatch.setattr(onboard.Path, "home", lambda: tmp_path)
+    prompts = []
+
+    def mismatch(prompt):
+        prompts.append(prompt)
+        return "different.example.org"
+
+    monkeypatch.setattr("builtins.input", mismatch)
     assert (
         onboard.cloud_main(["connect", "https://workspace.example.org", "trial"]) == 2
     )
-    assert not list((tmp_path / ".dip-cloud").iterdir())
+    assert not (tmp_path / ".dip-cloud").exists()
+    assert len(prompts) == 1 and "hostname" in prompts[0]
 
 
+@pytest.mark.skipif(
+    os.name != "posix", reason="WSL bootstrap checks POSIX file ownership"
+)
 def test_window_input_never_in_arguments(tmp_path, monkeypatch):
     from types import SimpleNamespace
 

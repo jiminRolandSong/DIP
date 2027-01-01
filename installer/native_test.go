@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"unsafe"
 )
 
 func TestNativeRuntime(t *testing.T) {
@@ -39,5 +40,24 @@ func TestProbeInvalidation(t *testing.T) {
 	}
 	if !targetChanged(20, 1) || !targetChanged(21, 1) || targetChanged(103, 0) {
 		t.Fatal("only selection changes should invalidate the probe here")
+	}
+}
+
+func TestSetupControls(t *testing.T) {
+	if unsafe.Sizeof(openFileName{}) != 152 || unsafe.Offsetof(openFileName{}.flags) != 96 {
+		t.Fatal("unexpected Windows x64 file dialog layout")
+	}
+	for _, location := range []uintptr{0, 1, 2} {
+		for _, passed := range []bool{false, true} {
+			if available(104, location, passed) != (location != 1) {
+				t.Fatal("Windows file picker must stay disabled for WSL")
+			}
+			if available(6, location, passed) != passed || available(100, location, passed) != passed {
+				t.Fatal("token and connect must follow the local probe")
+			}
+			if !available(101, location, passed) || !available(102, location, passed) {
+				t.Fatal("resume and test must remain available")
+			}
+		}
 	}
 }
