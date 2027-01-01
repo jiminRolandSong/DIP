@@ -28,6 +28,7 @@ from dip.counters import PATH
 from dip.telemetry import SAMPLES
 from dip.tenants import workspace_app
 from installer import desktop, setup_agent
+from lab import desktop_https
 
 root = Path(sys.argv[1])
 shop = root / "pc"
@@ -466,9 +467,19 @@ def main():
         check=True,
     )
     trust = ssl.create_default_context(cafile=cert)
-    web = workspace_app(
-        invited=True, host="localhost:8445", url=url("workspace"), trust=trust
+    mode = sys.argv[4] if len(sys.argv) == 5 else "workspace"
+    gui = mode in ("desktop-ci", "desktop-gui")
+    authority = desktop_https.HOST if gui else "localhost:8445"
+    pair = (
+        desktop_https.certificate(root)
+        if gui
+        else (root / "server.crt", root / "server.key")
     )
+    web = workspace_app(invited=True, host=authority, url=url("workspace"), trust=trust)
+    if mode == "desktop-ci":
+        # Inert bytes for the owner download flow. Never serve these in GUI mode.
+        fixture = b"synthetic desktop fixture"
+        web.state.installer = hashlib.sha256(fixture).hexdigest(), fixture
     resolve = socket.getaddrinfo
 
     def local(host, *args, **kwargs):
@@ -496,8 +507,12 @@ def main():
             patch.object(receiver, "database", side_effect=url),
             patch.object(socket, "getaddrinfo", local),
             serve(receiver.create_app(), 9443, cert, key),
-            serve(tunnel, 8445, root / "server.crt", root / "server.key"),
+            serve(tunnel, 443 if mode == "desktop-gui" else 8445, *pair),
         ):
+            if mode == "desktop-ci":
+                return desktop_https.exercise(root, code)
+            if mode == "desktop-gui":
+                return desktop_https.interactive(root, code)
             check(code)
         with sa.create_engine(url("migrator")).begin() as conn:
             overhead = conn.exec_driver_sql("""

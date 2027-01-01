@@ -3,6 +3,18 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 umask 077
+if [[ ${1:-} == desktop-ci || ${1:-} == desktop-gui ]]; then
+  [[ -z ${PYTHONOPTIMIZE:-} && -z ${PG_MAJOR:-} ]] || exit 2
+  [[ ${DOCKER_HOST:-unix://} == unix://* && $(docker context inspect --format '{{.Endpoints.docker.Host}}') == unix://* ]] || exit 2
+fi
+if [[ ${1:-} == desktop-gui ]]; then
+  [[ -t 0 && -t 1 && $# == 2 && $2 == --disposable-lab ]] || exit 2
+  .venv/bin/python - <<'PYTHON'
+import socket
+with socket.create_server(("127.0.0.1", 443)), socket.create_server(("127.0.0.1", 9443)), socket.create_server(("127.0.0.1", 55433)):
+    pass
+PYTHON
+fi
 tmp=$(mktemp -d)
 name=dip-managed-$(openssl rand -hex 8)
 cleanup() {
@@ -38,9 +50,9 @@ for role in workspace migrator receiver dip_maintenance; do
   printf %s "$key" > "$tmp/$role"
 done
 port=$(docker port "$name" 5432/tcp)
-if [[ ${1:-} == workspace ]]; then
+if [[ ${1:-} == workspace || ${1:-} == desktop-ci || ${1:-} == desktop-gui ]]; then
   unset PG_MAJOR
-  .venv/bin/python -m lab.check_workspace "$tmp" "${port##*:}" "$name"
+  .venv/bin/python -m lab.check_workspace "$tmp" "${port##*:}" "$name" "$1"
   exit 0
 fi
 .venv/bin/python -m lab.check_managed "$tmp" "${port##*:}"
