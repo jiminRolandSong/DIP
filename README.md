@@ -10,24 +10,20 @@ agent-based observability platform for PostgreSQL and MySQL. It ranks query
 groups by execution load, detects changes and links each finding to its
 measurements without collecting raw SQL.
 
-[M29.17 demo clock investigation](docs/M29_17_CLOCK.md) · Local rate checks and rollout plan.
+[DIP Cloud](https://dipcloud.dev/) · [Public demo](https://dip-ingress.dip-staging-741e6515.workers.dev/) · [Interactive walkthrough](https://jiminrolandsong.github.io/DIP/) · [Quick start](#quick-start) · [Documentation](#documentation)
 
-[DIP Cloud release checks](docs/DIPCLOUD.md) · Homepage and private Workspace deployment are pending.
+## Explore DIP
 
-**Product direction** · [Private cloud SaaS](docs/M29_10_PRIVATE_CLOUD.md) with an outbound Agent on the database host. Invitation onboarding and [Windows, WSL2 and Docker Desktop setup](docs/M29_11_DESKTOP.md) are under test. See [private beta readiness](docs/M29_12_BETA.md). The public demo remains separate.
+| Where to start | What you can do |
+| --- | --- |
+| **DIP Cloud** | Explore an example chart in English or Korean. Private signup and Agent downloads are closed. |
+| **Public demo** | Follow a dedicated synthetic PostgreSQL 18 database during a trial. The dashboard refreshes every 15 seconds while visible. |
+| **Interactive walkthrough** | Replay a slowdown with fixed examples at any time, including between trials. No account or installation is required. |
 
-[M29.16 first owner setup](docs/M29_13_WINDOWS.md#m2916--first-owner-acceptance) · Test the local connection before token entry. Windows 11 acceptance and release approval remain open.
-
-[M29.15 desktop HTTPS rehearsal](docs/M29_15_HTTPS_LAB.md) · Use a dedicated loopback lab to verify first delivery and TLS recovery. Keep live enrollment on hold.
-
-[M29.14 private beta](docs/M29_14_PRIVATE_BETA.md) · Verify the Windows release before registration and review the exact candidate offline. Live enrollment remains on hold.
-
-[M29.13 Windows validation](docs/M29_13_WINDOWS.md) · Rehearse onboarding and recovery with synthetic fixtures. Private enrollment remains on hold.
-
-[Cloud staging demo](https://dip-ingress.dip-staging-741e6515.workers.dev/) ·
-[Interactive walkthrough](https://jiminrolandsong.github.io/DIP/) ·
-[Quick start](#quick-start) · [Documentation](#documentation) ·
-[Grafana · operators only](https://orangehallway460.grafana.net/d/avv9lz?var-environment=staging&from=now-6h&to=now)
+**Reading a gap in the demo.** A fresh heartbeat confirms Agent contact.
+Transaction rates and mean statement times can still be missing when clocks
+diverge. A blank chart does not imply zero activity. See the
+[clock investigation](docs/M29_17_CLOCK.md) for the evidence and rollout plan.
 
 ![DIP overview with transaction rate, statement time, sessions and lock waits on the same timeline](docs/screenshots/overview.png)
 
@@ -112,7 +108,11 @@ a production SLA, general diagnostic accuracy or sustained capacity.
 
 ## Quick start
 
-For the browser-only walkthrough, use Node 24, npm and Python 3.12 from the repository root.
+Open the [hosted walkthrough](https://jiminrolandsong.github.io/DIP/) to try DIP without installing anything.
+
+### Optional local walkthrough
+
+For development and validation, use Node 24, npm and Python 3.12 from the repository root.
 
 ```sh
 npm ci --prefix web
@@ -131,12 +131,20 @@ Open [localhost:8080](http://127.0.0.1:8080/). No database, account or AI key is
 
 ## Development status and roadmap
 
-DIP is under active development. The public site combines a bounded synthetic
-PostgreSQL feed with explicitly labelled examples. MySQL validation, team
-management, the index lab and model experiments have separate local or
-simulated scopes. The private workspace has been rehearsed locally.
-Hosted personal onboarding, longer reliability validation and production
-release remain gated. See the [roadmap](docs/ROADMAP.md) and [execution plan](PLANS.md).
+**Public release status · January 1, 2027.** The [homepage](https://dipcloud.dev/)
+is live. [PR #78](https://github.com/jiminRolandSong/DIP/pull/78) merged the
+M29.17 clock warning and local rate checks. Demo rollout and recovery checks
+are pending confirmation that the seven-day trial has ended. The change
+keeps strict timing checks for incident analysis and private history.
+
+**Private beta.** The [hosted Workspace](docs/M29_10_PRIVATE_CLOUD.md) is
+separate from the public demo. Users will install an outbound Agent near
+their database and keep database credentials there. The
+[HTTPS rehearsal](docs/M29_15_HTTPS_LAB.md) covered first delivery and
+recovery in an isolated lab. [Windows 11 acceptance](docs/M29_13_WINDOWS.md#m2916--first-owner-acceptance),
+installer signing and hosted enrollment remain open.
+
+See the [roadmap](docs/ROADMAP.md) and [execution plan](PLANS.md).
 
 **Stack** · Python 3.12, FastAPI, PostgreSQL, MySQL 8.4, SQLite, React,
 TypeScript, Playwright, Docker Compose, Railway, Cloudflare Workers,
@@ -144,6 +152,8 @@ Supabase and Grafana Cloud.
 
 ## Documentation
 
+- [Cloud release checks](docs/DIPCLOUD.md) · [Desktop setup](docs/M29_11_DESKTOP.md) · [Beta readiness](docs/M29_12_BETA.md) · [Windows release checks](docs/M29_14_PRIVATE_BETA.md)
+- [Windows validation](docs/M29_13_WINDOWS.md) · [Grafana for operators](https://orangehallway460.grafana.net/d/avv9lz?var-environment=staging&from=now-6h&to=now)
 - [Product tour](docs/TOUR.md) · [Telemetry diagrams](docs/TELEMETRY.md) · [Runbook](docs/RUNBOOK.md)
 - [Database health](docs/M26_HEALTH.md) · [Sessions and locks](docs/M27_SESSIONS.md) · [Incident replay](docs/M28_REPLAY.md)
 - [Private workspace rehearsal](docs/M25_5_CLOUD.md) · [Public measurements](docs/M29_6_MEASURED.md) · [Feature tour](docs/M29_5_SHOWCASE.md)
