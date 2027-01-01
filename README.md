@@ -10,6 +10,8 @@ agent-based observability platform for PostgreSQL and MySQL. It ranks query
 groups by execution load, detects changes and links each finding to its
 measurements without collecting raw SQL.
 
+[M29.17 demo clock investigation](docs/M29_17_CLOCK.md) · Local rate checks and rollout plan.
+
 [DIP Cloud release checks](docs/DIPCLOUD.md) · Homepage and private Workspace deployment are pending.
 
 **Product direction** · [Private cloud SaaS](docs/M29_10_PRIVATE_CLOUD.md) with an outbound Agent on the database host. Invitation onboarding and [Windows, WSL2 and Docker Desktop setup](docs/M29_11_DESKTOP.md) are under test. See [private beta readiness](docs/M29_12_BETA.md). The public demo remains separate.

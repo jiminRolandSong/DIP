@@ -551,3 +551,85 @@ def test_measured_budget_preserves_newest_window_and_graph():
     assert view["limited"] and len(gateway.JSONResponse(view).body) <= 8192
     assert view["details"][0][0] == view["incidents"][0][0] == 0
     assert len(view["measured"]["links"]) == 16
+
+
+def drift(i, offset=6, **changes):
+    slot = START + i * 15
+    return counters(slot, i, target_time=slot + 1 + offset, **changes)
+
+
+@pytest.mark.parametrize("offset", [6, -6, 30])
+def test_relative_rates_do_not_restore_incidents_or_change_strict_history(offset):
+    feed = feed_of([drift(i, offset) for i in range(25)])
+    now = START + 362
+    view = feed.snapshot(now)
+    assert view["clock"] == "relative"
+    assert view["points"][1][3] is None
+    assert all(p[3:] == [2.0, 0.0, 5.0, None] for p in view["points"][2:])
+    assert view["queries"][0][1:4] == [2.0, 10.0, 5.0]
+    assert not view["incidents"]
+    assert "clock" not in feed.snapshot(now + 45)
+    strict = gateway.history([dict(row) for row in feed.rows.values()])
+    assert all(r["commits_per_s"] is None for r in strict)
+    assert strict[-1]["rate_reason"] == "clock"
+    assert not any("rate_reason" in row for row in feed.rows.values())
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"epoch": uuid4()},
+        {"restart": 100},
+        {"reset": 20},
+        {"scope": "observer"},
+        {"tick": START + 33},
+        {"commits": 1},
+        {"offset": 9},
+    ],
+)
+def test_skew_never_masks_a_discontinuity(change):
+    feed = feed_of([drift(0), drift(1), drift(2, **change)])
+    view = feed.snapshot(START + 32)
+    assert view["clock"] == "unstable"
+    assert view["points"][-1][3:6] == [None] * 3
+
+
+def test_clock_gap_and_late_arrival():
+    feed = feed_of([drift(0), drift(2), drift(3)])
+    assert feed.snapshot(START + 47)["clock"] == "unstable"
+    feed.record(drift(1))
+    assert feed.snapshot(START + 47)["clock"] == "relative"
+    feed.record(drift(4, 0))
+    assert feed.snapshot(START + 62)["clock"] == "unstable"
+    feed.record(drift(5, 0))
+    assert "clock" not in feed.snapshot(START + 77)
+
+
+def test_skewed_ranking_needs_valid_statement_counters():
+    samples = [drift(i) for i in range(7)]
+    samples[-1] = drift(
+        6, queries=samples[-1].queries.model_copy(update={"truncated": True})
+    )
+    view = feed_of(samples).snapshot(START + 92)
+    assert view["points"][-1][3:6] == [2.0, 0.0, None]
+    assert not view["queries"]
+
+
+def test_quantized_drift_uses_actual_elapsed_seconds():
+    samples = [
+        drift(i, offset, tick=15.001 * i, calls=3000)
+        for i, offset in enumerate([6, 7, 6])
+    ]
+    view = feed_of(samples).snapshot(START + 32)
+    assert view["clock"] == "relative"
+    assert view["points"][-1][3] == round(3000 / 15.001, 2)
+
+
+def test_mid_window_statement_reset_blocks_relative_ranking():
+    samples = [drift(i) for i in range(7)]
+    samples[4] = drift(
+        4, queries=samples[4].queries.model_copy(update={"evictions": 2})
+    )
+    view = feed_of(samples).snapshot(START + 92)
+    assert not view["queries"]
+    assert view["points"][-1][5] == 5.0

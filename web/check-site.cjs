@@ -227,6 +227,20 @@ async function screen(browser, width) {
     });
   await livePages(page, width);
   assert.equal(reads, 2); // Changing pages costs no request.
+  for (const clock of ["relative", "unstable"]) {
+    snapshot = { ...full(), clock };
+    await page.clock.fastForward(15100);
+    await text("signal", "Database and Agent clocks differ");
+    assert.match(
+      await page.locator("#reason").innerText(),
+      clock === "relative" ? /elapsed time/ : /Rates are paused/,
+    );
+    assert.ok(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    );
+  }
   for (const [data, status, mean] of [
     [{ heartbeat: 2, points: [[46, 7, 0, 1, 0, 1, []]] }, "Stale sample", "—"],
     [

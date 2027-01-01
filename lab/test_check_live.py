@@ -97,3 +97,9 @@ def test_reject_redirect_cache_and_unmarked_error(monkeypatch, status):
     with pytest.raises(ValueError):
         live.read(HOST, "/live.json", 404 if status == 404 else 200, "application/json")
     connection.return_value.close.assert_called_once()
+
+
+def test_clock_notice_is_bounded():
+    live.latest(feed(clock="relative"))
+    with pytest.raises(ValueError, match="Unexpected clock state"):
+        live.latest(feed(clock="unexpected"))

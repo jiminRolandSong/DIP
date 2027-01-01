@@ -1,5 +1,7 @@
 # System architecture
 
+[ADR 0043](adr/0043-demo-clock.md) · Only the public synthetic projection can recover local rates during clock divergence. Preserve strict incident and private checks.
+
 [ADR 0042](adr/0042-dipcloud-origins.md) · Keep the static homepage isolated. Only app.dipcloud.dev may serve as a Workspace host within the zone.
 
 [M29.15 desktop HTTPS rehearsal](M29_15_HTTPS_LAB.md) · Use a dedicated loopback lab to verify first delivery and TLS recovery. Keep live enrollment on hold.
