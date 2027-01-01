@@ -85,11 +85,14 @@ const path = require("node:path");
           ),
           fullPage: true,
         });
+      snapshot = { ...snapshot, clock: "relative" };
+      await page.clock.fastForward(15100);
+      await page
+        .getByText("Database and Agent clocks differ")
+        .waitFor({ timeout: 5000 });
+      assert.match(await page.locator("#reason").innerText(), /elapsed time/);
       for (const [data, status] of [
-        [
-          { heartbeat: 2, points: [[46, 7, 0, 1, 0, 1, []]] },
-          "Stale sample",
-        ],
+        [{ heartbeat: 2, points: [[46, 7, 0, 1, 0, 1, []]] }, "Stale sample"],
         [
           { heartbeat: 3, points: [[6, null, null, null, null, null, null]] },
           "Activity unavailable",

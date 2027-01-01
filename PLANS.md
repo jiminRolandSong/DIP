@@ -1,5 +1,7 @@
 # Execution plan
 
+[M29.17 demo clock investigation](docs/M29_17_CLOCK.md) · Keep the live trial unchanged.
+
 [DIP Cloud release checks](docs/DIPCLOUD.md) · Review the homepage separately from private enrollment.
 
 [M29.16 first owner setup](docs/M29_13_WINDOWS.md#m2916--first-owner-acceptance) · Test the local connection before token entry. Windows 11 acceptance and release approval remain open.

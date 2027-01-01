@@ -46,7 +46,8 @@ def latest(data: bytes) -> tuple[int, int]:
     view = json.loads(data)
     require(
         isinstance(view, dict)
-        and set(view) - {"limited", "review", "week", "measured", "comparisons"}
+        and set(view)
+        - {"clock", "limited", "review", "week", "measured", "comparisons"}
         == {"heartbeat", "agent", "points", "schedule", "since", *LOGS},
         "Unexpected feed fields",
     )
@@ -54,6 +55,8 @@ def latest(data: bytes) -> tuple[int, int]:
         all(isinstance(view[k], list) and len(view[k]) <= n for k, n in LOGS.items()),
         "Unexpected log size",
     )
+    if "clock" in view:
+        require(view["clock"] in ("relative", "unstable"), "Unexpected clock state")
     since = view["since"]
     require(type(since) is int and since >= 0, "Missing log start")
     beat, agent, points = view["heartbeat"], view["agent"], view["points"]

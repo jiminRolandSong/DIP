@@ -77,7 +77,10 @@ function chart(id, points, series, empty) {
   el(id + "-empty").textContent = known.length ? "" : empty;
 }
 
-function render({ heartbeat, agent, points, schedule }, offline = false) {
+function render(
+  { heartbeat, agent, points, schedule, clock },
+  offline = false,
+) {
   const latest = points.at(-1);
   const recent = latest && latest[0] < 45;
   const beating = heartbeat !== null && heartbeat < 45;
@@ -101,7 +104,8 @@ function render({ heartbeat, agent, points, schedule }, offline = false) {
   el("active").textContent = number(active);
   el("waits").textContent = number(waits);
   el("mean").textContent =
-    number(mean, mean < 100 ? 1 : 0) + (mean >= 0 && mean !== null ? " ms" : "");
+    number(mean, mean < 100 ? 1 : 0) +
+    (mean >= 0 && mean !== null ? " ms" : "");
   const signal = recent ? signalOf(codes) : "unknown";
   el("finding").dataset.signal = signal;
   el("signal").textContent = latest
@@ -110,6 +114,13 @@ function render({ heartbeat, agent, points, schedule }, offline = false) {
       : "No current samples"
     : "Waiting for samples";
   el("reason").textContent = recent ? FINDINGS[signal][1] : "";
+  if (recent && !offline && clock) {
+    el("signal").textContent = "Database and Agent clocks differ";
+    el("reason").textContent =
+      clock === "relative"
+        ? "Local rates use elapsed time. Incident analysis is paused until the clocks agree."
+        : "Rates are paused. Waiting for stable sample intervals.";
+  }
   el("calendar").hidden = !schedule;
   if (schedule) {
     el("phase").textContent = PHASES[schedule[0]] ?? "Unknown";

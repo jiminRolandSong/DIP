@@ -1,5 +1,7 @@
 # Session handoff
 
+[M29.17 demo clock investigation](M29_17_CLOCK.md) · Offline fix only. Host diagnosis and rollout are pending.
+
 [DIP Cloud release checks](DIPCLOUD.md) · Homepage prepared offline. Private enrollment and Windows acceptance remain pending.
 
 [M29.16 first owner setup](M29_13_WINDOWS.md#m2916--first-owner-acceptance) · Test the local connection before token entry. Windows 11 acceptance and release approval remain open.

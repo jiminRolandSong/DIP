@@ -38,6 +38,7 @@ export type Incident = [
 // Seconds since the heartbeats around a silence, samples recovered, expected.
 export type Outage = [number, number, number, number];
 export type View = import("./measured").Extra & {
+  clock?: "relative" | "unstable";
   heartbeat: number | null;
   agent: [string, number, number, boolean] | null;
   points: Point[];
@@ -574,7 +575,17 @@ export function Live({ reading }: { reading: Reading }) {
   const past = chosen === null ? undefined : points[chosen];
   const shown = past ?? recent;
   const tone = recent ? toneOf(recent[6]) : "unknown";
-  const finding = FINDINGS[tone];
+  const finding =
+    recent && !offline && view.clock
+      ? {
+          title: "Database and Agent clocks differ",
+          why:
+            view.clock === "relative"
+              ? "Local rates use elapsed time. Incident analysis is paused until the clocks agree."
+              : "Rates are paused. Waiting for stable sample intervals.",
+          next: "Check time synchronization on both hosts.",
+        }
+      : FINDINGS[tone];
   const empty = offline
     ? "Reconnecting…"
     : latest

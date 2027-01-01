@@ -10,6 +10,7 @@ import os
 import re
 import ssl
 from collections import deque
+from itertools import pairwise
 from pathlib import Path
 from time import monotonic, time
 
@@ -55,14 +56,75 @@ TRACE_BYTES = 3500  # Their share of the Worker's 8192-byte limit.
 LOST = 60  # Seconds without a heartbeat before the agent counts as lost.
 
 
-def mean_ms(previous: dict, current: dict) -> float | None:
-    """Mean time of tracked statements that finished between two samples."""
-    a, b = (p.get("queries") or {} for p in (previous, current))
+def demo_rates(rows: list[dict]) -> str | None:
+    """Recover local deltas only in the disposable public projection.
+
+    Never change raw samples or feed these rates back into incident detection.
+    Require two consecutive intervals with independently advancing clocks.
+    """
+    stable = 0
+    previous = None
+    warning = None
+    for row in rows:
+        p = row["payload"]
+        warning = None
+        if p["status"] != "available":
+            previous = None
+            stable = 0
+            continue
+        offset = p["target_time"] - p["observed"]
+        if abs(offset) > 5:
+            warning = "unstable"
+        if previous is not None:
+            dt = p["tick"] - previous["tick"]
+            old_offset = previous["target_time"] - previous["observed"]
+            comparable = (
+                p["engine"] == "postgresql"
+                and p["observed"] // 15 == previous["observed"] // 15 + 1
+                and all(
+                    p[k] == previous[k]
+                    for k in ("engine", "epoch", "restart", "reset", "scope")
+                )
+                and all(p[k] >= previous[k] for k in ("commits", "rollbacks"))
+                # Wall timestamps are whole seconds. Do not compare a
+                # quantized 14 s step directly to e.g. a 15.001 s tick.
+                and abs(dt - 15) <= 0.5
+                and abs(offset - old_offset) <= 1
+                and all(
+                    abs(p[k] - previous[k] - 15) <= 1
+                    for k in ("observed", "target_time")
+                )
+            )
+            stable = stable + 1 if comparable else 0
+            if row["rate_reason"] == "clock" and max(abs(offset), abs(old_offset)) > 5:
+                warning = "unstable"
+                if stable >= 2:
+                    for k in ("commits", "rollbacks"):
+                        row[k + "_per_s"] = (p[k] - previous[k]) / dt
+                    warning = "relative"
+        previous = p
+    return warning
+
+
+def statement_pair(a: dict, b: dict) -> bool:
     if (
         any(q.get("status") != "available" or q["truncated"] for q in (a, b))
         or a["reset_us"] != b["reset_us"]
         or a["evictions"] != b["evictions"]
     ):
+        return False
+    after = {g["group"]: g for g in b["groups"]}
+    return all(
+        g["group"] in after
+        and all(after[g["group"]][k] >= g[k] for k in ("calls", "execution_us"))
+        for g in a["groups"]
+    )
+
+
+def mean_ms(previous: dict, current: dict) -> float | None:
+    """Mean time of tracked statements that finished between two samples."""
+    a, b = (p.get("queries") or {} for p in (previous, current))
+    if not statement_pair(a, b):
         return None
     before = {g["group"]: g for g in a["groups"]}
     calls = time_us = 0
@@ -82,11 +144,8 @@ def ranked(rows: list[dict], labels: dict[str, int]) -> list[list]:
     """
     first, last = rows[0], rows[-1]
     a, b = first.get("queries") or {}, last.get("queries") or {}
-    if (
-        any(q.get("status") != "available" or q["truncated"] for q in (a, b))
-        or a["reset_us"] != b["reset_us"]
-        or a["evictions"] != b["evictions"]
-    ):
+    statements = [r.get("queries") or {} for r in rows]
+    if not all(statement_pair(x, y) for x, y in pairwise(statements)):
         return []
     seconds = last["tick"] - first["tick"]
     before = {g["group"]: g for g in a["groups"]}
@@ -178,6 +237,7 @@ class Feed:
         self.rows: dict[int, dict] = {}
         self.signals: dict[int, list[str] | None] = {}
         self.points: list[tuple] = []
+        self.clock_warning: str | None = None
         self.labels: dict[str, int] = {}
         self.queries: list[list] = []
         self.since: int | None = None
@@ -282,6 +342,7 @@ class Feed:
         points = []
         previous = None
         rows = history([dict(self.rows[s]) for s in sorted(self.rows)])
+        self.clock_warning = demo_rates(rows)
         recent = rows[-MINUTE - 1 :]
         comparable = len(recent) > MINUTE and all(
             r["commits_per_s"] is not None for r in recent[1:]
@@ -315,6 +376,8 @@ class Feed:
     def snapshot(self, now: int) -> dict:
         beat = self.beat if self.beat and self.beat.observed > now - 600 else None
         extra = {}
+        if self.clock_warning and self.points and 0 <= now - self.points[-1][0] < 45:
+            extra["clock"] = self.clock_warning
         if self.coverage:
             days = self.coverage.report(now)
             extra["week"] = days
