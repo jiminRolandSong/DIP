@@ -1,5 +1,7 @@
 # Session handoff
 
+[M29.18 and M29.19](M29_18_19.md) · Private deployment, Windows GUI acceptance and signing remain pending.
+
 [M29.17 demo clock investigation](M29_17_CLOCK.md) · Offline fix only. Host diagnosis and rollout are pending.
 
 [DIP Cloud release checks](DIPCLOUD.md) · Homepage prepared offline. Private enrollment and Windows acceptance remain pending.

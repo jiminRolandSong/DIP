@@ -333,7 +333,12 @@ def download_guide(release: tuple[str, bytes] | None) -> Response:
     {package}
     <p>Compare the checksum with <code>Get-FileHash .\\DIP-Setup.exe</code>.
     Verify the Windows signature and expected publisher independently before opening.
-    Stop if the Workspace address differs.</p></article>
+    Stop if the Workspace address differs.</p>
+    <details><summary>Manual update</summary>
+    <p>Stop monitoring. Download the replacement here and verify its new SHA-256 and
+    Authenticode publisher before opening it. Keep the previous verified package.
+    Select the same location, engine and profile and choose Start monitoring.
+    Do not register the profile again. Check the latest sample before retiring the old package.</p></details></article>
     <article><h2>2 · Test locally</h2>
     <p>Use an isolated synthetic PostgreSQL 16–18 or MySQL 8.4 target with a restricted observer and TLS for localhost.</p>
     <ul><li>Windows · Enter the local port and choose Browse to select the public CA file.</li>
@@ -344,6 +349,16 @@ def download_guide(release: tuple[str, bytes] | None) -> Response:
     restricted inherited privileges. MySQL requires TLS and limited Performance Schema column grants.</p></article>
     <article><h2>3 · Register this Agent</h2>
     <p>Use a non-sensitive alias. Never enter a host, database password or token here.</p>
+    <details lang="ko"><summary>한국어 설치 및 복구 안내</summary>
+    <p>DB 위치를 먼저 선택하세요. Windows와 Docker Desktop은 찾기로 공개 CA를 선택하고,
+    WSL2는 Ubuntu 내부의 절대 경로를 입력하세요. Docker 포트는 127.0.0.1에만 공개하세요.</p>
+    <p>관리자 계정을 사용하지 마세요. PostgreSQL은 읽기 전용 관측 계정,
+    MySQL은 필요한 Performance Schema 열만 허용하세요. TLS 오류가 나면
+    CA와 인증서의 localhost 이름을 확인하세요. 인증서 검증을 끄지 마세요.</p>
+    <p>연결 테스트 후 아래에 별칭을 등록하세요. 설치 토큰은 Agent에만 입력하세요.
+    설치 및 연결 후 Check first sample에서 수신을 확인하고 모니터링 시작을 누르세요.
+    수신 실패 시 같은 위치와 DB 종류, 프로필을 선택해 다시 시작하세요.
+    모니터링 중지는 프로필을 유지합니다. 접근을 차단하려면 Workspace에서 토큰을 폐기하세요.</p></details>
     {registration(release[0])}</article>
     <article><h2>4 · Confirm delivery</h2>
     <p>Register a new alias once. Enter the token shown once in the installer and confirm Install and connect.

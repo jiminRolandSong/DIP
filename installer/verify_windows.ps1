@@ -14,13 +14,19 @@ if ($file.Name -ne 'DIP-Setup.exe' -or $file.PSIsContainer -or
     $file.Length -lt 1 -or $file.Length -gt 64MB) {
     throw 'Invalid installer file.'
 }
-$hash = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash
-if ($hash -ne $FileSha256) { throw 'Release hash mismatch.' }
-$signature = Get-AuthenticodeSignature -LiteralPath $file.FullName
-if ($signature.Status -ne 'Valid' -or $signature.SignatureType -ne 'Authenticode' -or
-    $null -eq $signature.SignerCertificate) {
-    throw 'Windows publisher verification failed.'
+# Keep the candidate read-only throughout both checks. Never launch it here.
+$stream = [System.IO.File]::Open($file.FullName, 'Open', 'Read', 'Read')
+try {
+    $hash = (Get-FileHash -InputStream $stream -Algorithm SHA256).Hash
+    if ($hash -ne $FileSha256) { throw 'Release hash mismatch.' }
+    $signature = Get-AuthenticodeSignature -LiteralPath $file.FullName
+    if ($signature.Status -ne 'Valid' -or $signature.SignatureType -ne 'Authenticode' -or
+        $null -eq $signature.SignerCertificate) {
+        throw 'Windows publisher verification failed.'
+    }
+    $pin = $signature.SignerCertificate.GetCertHashString([Security.Cryptography.HashAlgorithmName]::SHA256)
+    if ($pin -ne $CertificateSha256) { throw 'Publisher certificate mismatch.' }
+} finally {
+    $stream.Dispose()
 }
-$pin = $signature.SignerCertificate.GetCertHashString([Security.Cryptography.HashAlgorithmName]::SHA256)
-if ($pin -ne $CertificateSha256) { throw 'Publisher certificate mismatch.' }
 'Windows signature and both SHA-256 pins matched. Check the detached release separately.'

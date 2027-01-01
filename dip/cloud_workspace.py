@@ -13,7 +13,20 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
 from dip.config import managed_store
 from dip.gateway import receiver_trust
-from dip.origin import public_host
+from dip.origin import WORKSPACE_HOST, public_host
+
+
+def check_store_assignment(private: str, demo: str, configured: str) -> None:
+    """Compare independently reviewed project references before connecting."""
+    if (
+        not all(
+            isinstance(v, str) and re.fullmatch("[a-z0-9]{20}", v)
+            for v in (private, demo)
+        )
+        or private == demo
+        or private != configured
+    ):
+        raise ValueError("Private store assignment mismatch")
 
 
 def validate():
@@ -40,8 +53,24 @@ def validate():
         or any(k.startswith(("TARGET_", "PG", "OBSERVER_")) for k in env)
     ):
         raise ValueError("Expected an isolated private staging workspace")
+    host = public_host(env["DIP_WORKSPACE_HOST"])
+    if host != WORKSPACE_HOST and any(
+        k in env
+        for k in (
+            "DIP_PRIVATE_STORE_REF",
+            "DIP_DEMO_STORE_REF",
+            "DIP_APPROVED_SETUP_SHA256",
+        )
+    ):
+        raise ValueError("Private assignments require the approved Workspace host")
+    if host == WORKSPACE_HOST:
+        check_store_assignment(
+            env.get("DIP_PRIVATE_STORE_REF", ""),
+            env.get("DIP_DEMO_STORE_REF", ""),
+            env.get("DIP_SUPABASE_REF", ""),
+        )
     return (
-        public_host(env["DIP_WORKSPACE_HOST"]),
+        host,
         managed_store("workspace"),
         receiver_trust(env["DIP_RECEIVER_CA_PEM"]),
     )
@@ -90,8 +119,13 @@ def create_app():
     from dip.tenants import workspace_app
 
     host, url, trust = validate()
+    release = installer(host)
+    if host == WORKSPACE_HOST and (release[0] if release else None) != os.getenv(
+        "DIP_APPROVED_SETUP_SHA256"
+    ):
+        raise ValueError("Private release assignment mismatch")
     app = workspace_app(invited=True, host=host, url=url, trust=trust)
-    app.state.installer = installer(host)
+    app.state.installer = release
     return app
 
 

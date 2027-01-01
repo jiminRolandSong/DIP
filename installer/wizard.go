@@ -25,6 +25,17 @@ var bundle []byte
 var bootstrap []byte
 
 var host string
+var korean bool
+
+func tr(en, ko string) string {
+	if korean {
+		return ko
+	}
+	return en
+}
+
+func validTarget(loc, db uintptr) bool { return loc < 3 && db < 2 }
+
 var user = syscall.NewLazyDLL("user32.dll")
 var kernel = syscall.NewLazyDLL("kernel32.dll")
 var win, button, browse, check, status, start, test, engine, location uintptr
@@ -94,7 +105,7 @@ type openFileName struct {
 func chooseCA() {
 	dll := systemFile("comdlg32.dll")
 	if dll == "" {
-		set(status, "Enter the local public CA file path manually.")
+		set(status, tr("Enter the local public CA file path manually.", "공개 CA 파일의 로컬 경로를 직접 입력하세요."))
 		return
 	}
 	var path [4097]uint16
@@ -102,7 +113,7 @@ func chooseCA() {
 	dialog := openFileName{
 		size: uint32(unsafe.Sizeof(openFileName{})), owner: win,
 		filter: &filter[0], index: 1, file: &path[0], maxFile: uint32(len(path)),
-		title: ptr("Select a local public PEM certificate"),
+		title: ptr(tr("Select a local public PEM certificate", "공개 PEM 인증서 선택")),
 		// Explorer, existing file/path, hide read-only, no recent files,
 		// no directory changes and no shortcut dereferencing.
 		flags: 0x80000 | 0x1000 | 0x800 | 0x4 | 0x2000000 | 0x8 | 0x100000,
@@ -116,7 +127,7 @@ func chooseCA() {
 }
 
 func confirm(text string) bool {
-	a, b := ptr(text), ptr("Confirm private workspace")
+	a, b := ptr(text), ptr(tr("Confirm private workspace", "비공개 Workspace 확인"))
 	result := call("MessageBoxW", win, uintptr(unsafe.Pointer(a)), uintptr(unsafe.Pointer(b)), 0x124)
 	runtime.KeepAlive(a)
 	runtime.KeepAlive(b)
@@ -182,10 +193,15 @@ func choice(x, y, width, id uintptr, options ...string) uintptr {
 		call("SendMessageW", h, 0x143, 0, uintptr(unsafe.Pointer(p)))
 		runtime.KeepAlive(p)
 	}
-	call("SendMessageW", h, 0x14e, 0, 0)
+	if id == 21 {
+		call("SendMessageW", h, 0x14e, 0, 0)
+	}
 	return h
 }
 func available(id, selected uintptr, passed bool) bool {
+	if selected >= 3 && id != 20 && id != 21 {
+		return false
+	}
 	switch id {
 	case 104:
 		return selected == 0 || selected == 2
@@ -210,7 +226,7 @@ func requestStop() {
 		close(stop)
 		stop = nil
 		call("EnableWindow", start, 0)
-		set(status, "Stopping monitoring…")
+		set(status, tr("Stopping monitoring…", "모니터링 중지 중…"))
 	}
 }
 
@@ -239,17 +255,22 @@ func begin(id uintptr) {
 		return
 	}
 	if mode == "connect" && !tested {
-		set(status, "Test connection first. Enter the installation token after the test passes.")
+		set(status, tr("Test connection first. Enter the installation token after the test passes.", "연결 테스트를 통과한 뒤 설치 토큰을 입력하세요."))
 		return
 	}
-	target := []string{"Windows", "WSL", "Docker"}[call("SendMessageW", location, 0x147, 0, 0)]
-	db := []string{"postgresql", "mysql"}[call("SendMessageW", engine, 0x147, 0, 0)]
+	loc := call("SendMessageW", location, 0x147, 0, 0)
+	dbIndex := call("SendMessageW", engine, 0x147, 0, 0)
+	if !validTarget(loc, dbIndex) {
+		return
+	}
+	target := []string{"Windows", "WSL", "Docker"}[loc]
+	db := []string{"postgresql", "mysql"}[dbIndex]
 	name := read(fields[0])
 	if mode == "listen" {
 		name = read(fields[1])
 	}
 	if mode != "listen" && !regexp.MustCompile("^[a-z0-9][a-z0-9_-]{0,31}$").MatchString(name) {
-		set(status, "Choose a short lowercase local profile name.")
+		set(status, tr("Choose a short lowercase local profile name.", "프로필은 영문 소문자와 숫자로 시작하고 32자 이내로 입력하세요."))
 		return
 	}
 	values := []string{mode, target, db, name}
@@ -261,17 +282,17 @@ func begin(id uintptr) {
 			}
 			v := read(h)
 			if v == "" {
-				set(status, "Complete the required fields.")
+				set(status, tr("Complete the required fields.", "필수 항목을 입력하세요."))
 				call("SetFocus", h)
 				return
 			}
 			values = append(values, v)
 		}
 	}
-	if mode == "connect" && !confirm("Install "+name+" and send one heartbeat and sample from "+target+" ("+db+", localhost:"+values[4]+") to https://"+host+"? Synthetic databases only.") {
+	if mode == "connect" && !confirm(tr("Install "+name+" and send one heartbeat and sample from "+target+" ("+db+", localhost:"+values[4]+") to https://"+host+"? Synthetic databases only.", name+" 설치 후 "+target+" ("+db+", localhost:"+values[4]+")에서 https://"+host+" 주소로 상태와 첫 샘플을 한 번 전송할까요? 합성 DB 전용입니다.")) {
 		return
 	}
-	if mode == "run" && !confirm("Start saved profile "+name+" (ignores form fields) at https://"+host+" every 15 seconds? Keep this window open. Select Stop monitoring to finish.") {
+	if mode == "run" && !confirm(tr("Start saved profile "+name+" (ignores form fields) at https://"+host+" every 15 seconds? Keep this window open. Select Stop monitoring to finish.", "입력값 대신 저장된 "+name+" 프로필로 https://"+host+" 주소에 15초마다 전송할까요? 창을 열어 두고 종료 시 모니터링 중지를 누르세요.")) {
 		return
 	}
 	if mode != "listen" {
@@ -287,13 +308,13 @@ func begin(id uintptr) {
 	}
 	if mode == "run" {
 		stop = make(chan struct{})
-		set(start, "Stop monitoring")
+		set(start, tr("Stop monitoring", "모니터링 중지"))
 		call("EnableWindow", start, 1)
-		set(status, "Keep this window open. Check the dashboard for fresh samples.")
+		set(status, tr("Keep this window open. Check the dashboard for fresh samples.", "창을 열어 두세요. 대시보드에서 최근 샘플을 확인하세요."))
 	} else if mode == "listen" {
-		set(status, "Checking the local IPv4 listener table…")
+		set(status, tr("Checking the local IPv4 listener table…", "로컬 IPv4 포트를 확인하고 있어요."))
 	} else {
-		set(status, "Preparing the Agent and checking the database over TLS…")
+		set(status, tr("Preparing the Agent and checking the database over TLS…", "Agent를 준비하고 TLS 연결을 확인하고 있어요."))
 	}
 	cancel := stop
 	go func() { result := dispatch(values, cancel); call("PostMessageW", win, done, uintptr(result), id) }()
@@ -315,9 +336,13 @@ func proc(hwnd, msg, w, l uintptr) uintptr {
 			tested = false
 			set(fields[5], "")
 			enable(1)
-			set(status, "Settings changed. Test connection again before installing.")
+			set(status, tr("Settings changed. Test connection again before installing.", "설정이 변경됐어요. 연결 테스트를 다시 진행하세요."))
 		}
 		if w>>16 == 1 && !busy {
+			if (l == engine || l == location) && !validTarget(call("SendMessageW", location, 0x147, 0, 0), call("SendMessageW", engine, 0x147, 0, 0)) {
+				enable(1)
+				return 0
+			}
 			if l == engine || l == location {
 				if call("SendMessageW", location, 0x147, 0, 0) == 2 {
 					set(fields[1], "")
@@ -332,7 +357,7 @@ func proc(hwnd, msg, w, l uintptr) uintptr {
 					set(h, "")
 				}
 				enable(1)
-				set(status, []string{"Windows localhost. Enter a Windows CA file path.", "Ubuntu 24.04 WSL2 localhost. Enter an absolute Linux CA path.", "Docker Desktop. Enter the port published on 127.0.0.1 and a Windows CA path."}[call("SendMessageW", location, 0x147, 0, 0)])
+				set(status, []string{tr("Windows localhost. Enter a Windows CA file path.", "Windows 로컬 포트와 Windows CA 파일을 선택하세요."), tr("Ubuntu 24.04 WSL2 localhost. Enter an absolute Linux CA path.", "Ubuntu 24.04 내부 포트와 Linux CA 절대 경로를 입력하세요."), tr("Docker Desktop. Enter the port published on 127.0.0.1 and a Windows CA path.", "127.0.0.1에만 공개한 포트와 Windows CA 파일을 선택하세요.")}[call("SendMessageW", location, 0x147, 0, 0)])
 			}
 		} else if w>>16 == 0 {
 			begin(w)
@@ -343,27 +368,27 @@ func proc(hwnd, msg, w, l uintptr) uintptr {
 			tested = w == 0
 		}
 		stop = nil
-		set(start, "Start monitoring")
+		set(start, tr("Start monitoring", "모니터링 시작"))
 		busy = false
 		enable(1)
 		if l == 102 && tested {
 			call("SetFocus", fields[5])
 		}
 		if w == 0 && l != 103 {
-			set(status, map[uintptr]string{100: "Sample submitted. Select Check first sample in the browser. Monitoring is off.", 101: "Monitoring stopped. Profile saved. Restart manually or revoke access in the Workspace.", 102: "Test passed. Register an alias in your Workspace, then paste the token here."}[l])
+			set(status, map[uintptr]string{100: tr("Sample submitted. Select Check first sample in the browser. Monitoring is off.", "첫 샘플을 전송했어요. 브라우저에서 Check first sample을 누르세요. 모니터링은 꺼져 있어요."), 101: tr("Monitoring stopped. Profile saved. Restart manually or revoke access in the Workspace.", "중지됐어요. 같은 프로필로 다시 시작하거나 Workspace에서 토큰을 폐기하세요."), 102: tr("Test passed. Register an alias in your Workspace, then paste the token here.", "테스트 통과. Workspace에 별칭을 등록한 뒤 설치 토큰을 붙여 넣으세요.")}[l])
 			return 0
 		}
 		if l == 103 {
-			hint := map[uintptr]string{11: "Loopback listener found. Verify the database and use Test connection.", 12: "No exact 127.0.0.1 listener seen. Verify port and binding. IPv6 and wildcard binds are excluded.", 3: "Enter a valid local port."}[w]
+			hint := map[uintptr]string{11: tr("Loopback listener found. Verify the database and use Test connection.", "로컬 포트를 찾았어요. DB 확인을 위해 연결 테스트를 진행하세요."), 12: tr("No exact 127.0.0.1 listener seen. Verify port and binding. IPv6 and wildcard binds are excluded.", "127.0.0.1 전용 포트가 없어요. IPv6와 전체 주소 바인딩은 제외됩니다."), 3: tr("Enter a valid local port.", "올바른 로컬 포트를 입력하세요.")}[w]
 			if hint == "" {
-				hint = "Listener check unavailable. Verify location and port manually."
+				hint = tr("Listener check unavailable. Verify location and port manually.", "포트를 확인할 수 없어요. 위치와 포트를 직접 확인하세요.")
 			}
 			set(status, hint)
 			return 0
 		}
-		reason := map[uintptr]string{14: "Use a readable public PEM CA file for this location. Never supply a private key.", 9: "Remove inherited PostgreSQL and database credential environment variables before starting.", 10: "Check the local application data directory, path and permissions.", 3: "Check the fields, CA path and profile permissions.", 4: "Profile exists or does not match this target. Verify location and use a fresh name for setup.", 5: "Check the port, observer password and TLS certificate for localhost.", 6: "Profile saved. Check browser receipt and network. Retry with Start monitoring.", 7: "Observer permissions rejected. Review grants. Do not use an admin login.", 8: "Unsupported version or missing statistics. Check the setup guide."}[w]
+		reason := map[uintptr]string{14: tr("Use a readable public PEM CA file for this location. Never supply a private key.", "읽을 수 있는 공개 PEM CA 파일을 선택하세요. 개인 키는 사용할 수 없어요."), 9: tr("Remove inherited PostgreSQL and database credential environment variables before starting.", "PostgreSQL 및 DB 인증 환경 변수를 제거한 뒤 다시 실행하세요."), 10: tr("Check the local application data directory, path and permissions.", "로컬 앱 데이터 폴더 경로와 권한을 확인하세요."), 3: tr("Check the fields, CA path and profile permissions.", "입력값과 CA 경로, 프로필 권한을 확인하세요."), 4: tr("Profile exists or does not match this target. Verify location and use a fresh name for setup.", "위치와 프로필을 확인하세요. 신규 설치는 새 이름을 사용하세요."), 5: tr("Check the port, observer password and TLS certificate for localhost.", "포트와 관측 계정 암호, CA 및 인증서의 localhost 이름을 확인하세요."), 6: tr("Profile saved. Check browser receipt and network. Retry with Start monitoring.", "프로필을 저장했어요. 네트워크와 수신 상태를 확인한 뒤 모니터링 시작으로 재시도하세요."), 7: tr("Observer permissions rejected. Review grants. Do not use an admin login.", "관측 권한을 확인하세요. 관리자 계정은 사용할 수 없어요."), 8: tr("Unsupported version or missing statistics. Check the setup guide.", "DB 버전과 통계 설정을 확인하세요.")}[w]
 		if reason == "" {
-			reason = "Check local runtime, available disk and OS permissions. WSL requires Ubuntu 24.04."
+			reason = tr("Check local runtime, available disk and OS permissions. WSL requires Ubuntu 24.04.", "실행 환경과 디스크, 권한을 확인하세요. WSL은 Ubuntu 24.04가 필요해요.")
 		}
 		set(status, reason)
 		return 0
@@ -389,22 +414,24 @@ type message struct {
 
 func main() {
 	runtime.LockOSThread()
+	lang, _, _ := kernel.NewProc("GetUserDefaultUILanguage").Call()
+	korean = lang&0x3ff == 0x12
 	instance, _, _ := kernel.NewProc("GetModuleHandleW").Call(0)
 	wc := windowClass{callback: syscall.NewCallback(proc), instance: instance, cursor: call("LoadCursorW", 0, 32512), brush: 6, name: ptr("DIPSetup")}
 	if call("RegisterClassW", uintptr(unsafe.Pointer(&wc))) == 0 {
 		return
 	}
-	win = call("CreateWindowExW", 0, uintptr(unsafe.Pointer(wc.name)), uintptr(unsafe.Pointer(ptr("DIP  •  Private cloud setup"))), 0x00ca0000, 0x80000000, 0, 560, 607, 0, 0, instance, 0)
+	win = call("CreateWindowExW", 0, uintptr(unsafe.Pointer(wc.name)), uintptr(unsafe.Pointer(ptr(tr("DIP  •  Private cloud setup", "DIP  •  비공개 클라우드 설정")))), 0x00ca0000, 0x80000000, 0, 560, 607, 0, 0, instance, 0)
 	runtime.KeepAlive(wc)
 	if win == 0 {
 		return
 	}
-	child("STATIC", "DIP    /    CONNECT DATABASE    ·    PRIVATE BETA", 0, 24, 20, 490, 20, 0)
-	child("STATIC", "Check your invitation address: https://"+host, 0, 24, 46, 490, 46, 0)
+	child("STATIC", tr("DIP    /    CONNECT DATABASE    ·    PRIVATE BETA", "DIP    /    데이터베이스 연결    ·    비공개 베타"), 0, 24, 20, 490, 20, 0)
+	child("STATIC", tr("Check your invitation address: https://", "초대 주소 확인: https://")+host, 0, 24, 46, 490, 46, 0)
 	location = choice(24, 92, 228, 20, "Windows", "WSL2 · Ubuntu", "Docker Desktop")
 	engine = choice(264, 92, 246, 21, "PostgreSQL 16 / 17 / 18", "MySQL 8.4")
-	child("STATIC", "Localhost only   ·   Dedicated observer   ·   Verified TLS", 0, 24, 128, 486, 22, 0)
-	for i, label := range []string{"Local profile", "Local TCP port", "Database name", "Public CA file", "Observer password", "Installation token"} {
+	child("STATIC", tr("Localhost only   ·   Dedicated observer   ·   Verified TLS", "로컬 전용   ·   전용 관측 계정   ·   TLS 인증서 검증"), 0, 24, 128, 486, 22, 0)
+	for i, label := range []string{tr("Local profile", "로컬 프로필"), tr("Local TCP port", "로컬 TCP 포트"), tr("Database name", "데이터베이스 이름"), tr("Public CA file", "공개 CA 파일"), tr("Observer password", "관측 계정 암호"), tr("Installation token", "설치 토큰")} {
 		y := uintptr(157 + 39*i)
 		child("STATIC", label, 0, 24, y+5, 156, 25, 0)
 		flags := uintptr(0x810080)
@@ -417,20 +444,20 @@ func main() {
 		}
 		fields[i] = child("EDIT", []string{"lab1", "5432", "", "", "", ""}[i], flags, 184, y, width, 26, uintptr(i+1))
 		if i == 1 {
-			check = child("BUTTON", "Check port", 0x10000, 354, y, 156, 26, 103)
+			check = child("BUTTON", tr("Check port", "포트 확인"), 0x10000, 354, y, 156, 26, 103)
 		}
 		if i == 3 {
-			browse = child("BUTTON", "Browse…", 0x10000, 354, y, 156, 26, 104)
+			browse = child("BUTTON", tr("Browse…", "찾아보기…"), 0x10000, 354, y, 156, 26, 104)
 		}
 	}
-	child("STATIC", "Database credentials stay on this PC. Only use a dedicated synthetic database.", 0, 24, 396, 502, 26, 0)
-	test = child("BUTTON", "Test connection", 0x10000, 24, 429, 150, 39, 102)
-	button = child("BUTTON", "Install and connect", 0x10001, 183, 429, 162, 39, 100)
-	start = child("BUTTON", "Start monitoring", 0x10000, 354, 429, 156, 39, 101)
-	status = child("STATIC", "Choose the public CA file and Test connection first. Token entry unlocks after a successful test.", 0, 24, 483, 490, 58, 0)
+	child("STATIC", tr("Database credentials stay on this PC. Only use a dedicated synthetic database.", "DB 암호는 이 PC에만 저장됩니다. 합성 시험 DB만 사용하세요."), 0, 24, 396, 502, 26, 0)
+	test = child("BUTTON", tr("Test connection", "1. 연결 테스트"), 0x10000, 24, 429, 150, 39, 102)
+	button = child("BUTTON", tr("Install and connect", "2. 설치 및 연결"), 0x10001, 183, 429, 162, 39, 100)
+	start = child("BUTTON", tr("Start monitoring", "모니터링 시작"), 0x10000, 354, 429, 156, 39, 101)
+	status = child("STATIC", tr("Select Windows, WSL2 or Docker Desktop first. Test the connection before entering a token.", "먼저 Windows, WSL2 또는 Docker Desktop을 선택하세요. 연결 테스트 후 토큰 입력이 열립니다."), 0, 24, 483, 490, 58, 0)
 	enable(1)
 	call("ShowWindow", win, 5)
-	call("SetFocus", fields[0])
+	call("SetFocus", location)
 	var m message
 	for {
 		p := uintptr(unsafe.Pointer(&m))
