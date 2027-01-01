@@ -12,6 +12,8 @@ measurements without collecting raw SQL.
 
 **Product direction** · [Private cloud SaaS](docs/M29_10_PRIVATE_CLOUD.md) with an outbound Agent on the database host. Invitation onboarding and [Windows, WSL2 and Docker Desktop setup](docs/M29_11_DESKTOP.md) are under test. See [private beta readiness](docs/M29_12_BETA.md). The public demo remains separate.
 
+[M29.14 private beta](docs/M29_14_PRIVATE_BETA.md) · Verify the Windows release before registration and review the exact candidate offline. Live enrollment remains on hold.
+
 [M29.13 Windows validation](docs/M29_13_WINDOWS.md) · Rehearse onboarding and recovery with synthetic fixtures. Private enrollment remains on hold.
 
 [Cloud staging demo](https://dip-ingress.dip-staging-741e6515.workers.dev/) ·

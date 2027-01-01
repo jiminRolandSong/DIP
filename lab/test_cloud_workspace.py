@@ -140,7 +140,19 @@ def test_release_bound_to_host_and_owner(isolated, monkeypatch, tmp_path):
     assert client.get(route).status_code == 401
     client.cookies.set(COOKIE, secrets.token_urlsafe(32))
     accounts.owner.return_value = True
-    assert "Signed download unavailable" in client.get("/download").text
+    from dip.adapters.accounts import Identity
+
+    accounts.identity.return_value = Identity("owner", uuid4(), "My lab")
+    accounts.inventory.return_value = []
+    accounts.team.return_value = {"members": [], "pending": []}
+    accounts.alerts.return_value = {"incidents": [], "inbox": [], "streams": {}}
+    assert "Check installer availability" in client.get("/").text
+    blocked = client.get("/download")
+    assert "Signed download unavailable" in blocked.text
+    assert "/installations" not in blocked.text
+    registration = {"action": "windows", "label": "demo", "release": digest}
+    assert client.post("/installations", data=registration).status_code == 409
+    accounts.manage.assert_not_called()
     assert client.get(route).status_code == 404
     monkeypatch.setenv(
         "DIP_SETUP_PUBLIC_KEY", key.public_key().public_bytes_raw().hex()
@@ -158,15 +170,30 @@ def test_release_bound_to_host_and_owner(isolated, monkeypatch, tmp_path):
     with pytest.raises(InvalidSignature):
         installer(host, tmp_path)
     accounts.manage.return_value = uuid4()
-    page = client.post("/installations", data={"action": "register", "label": "demo"})
+    assert "Set up Windows Agent" in client.get("/").text
+    for fields, status in [
+        ({"action": "windows", "label": "demo"}, 400),
+        (registration | {"release": "0" * 64}, 409),
+        (registration | {"label": "bad alias"}, 400),
+    ]:
+        assert client.post("/installations", data=fields).status_code == status
+    accounts.manage.assert_not_called()
+    page = client.post("/installations", data=registration)
+    accounts.manage.assert_called_once()
+    assert accounts.manage.call_args.args[1:3] == ("register", "demo")
     assert digest in page.text and route in page.text
     guide = client.get("/download")
+    assert 'name="release" value="' + digest + '" required' in guide.text
+    assert 'value="windows"' in guide.text
     assert digest in guide.text and route in guide.text and "Check port" in guide.text
     assert client.get("/download?x=1").status_code == 400
     response = client.get(route)
     assert response.content == data and "no-store" in response.headers["cache-control"]
     assert client.get(route + "?token=x").status_code == 400
     accounts.owner.return_value = False
+    assert "Set up Windows Agent" not in client.get("/").text
+    assert client.post("/installations", data=registration).status_code == 403
+    accounts.manage.assert_called_once()
     assert client.get("/download").status_code == 403
     assert client.get(route).status_code == 403
 
@@ -302,3 +329,67 @@ def test_aggregate_separates_waiting_and_changed_revisions():
     assert "Waiting for Agent</dt><dd>1" in result
     assert "Needs checking</dt><dd>2" in result
     assert "Download Agent" not in result
+
+
+def test_candidate_review_requires_exact_signed_release(tmp_path, monkeypatch):
+    import hashlib
+    import json
+
+    from cryptography.exceptions import InvalidSignature
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+    from deploy.candidate import assess
+    from dip.cloud_workspace import release_message
+
+    data = b"synthetic candidate"
+    digest = hashlib.sha256(data).hexdigest()
+    plan = {
+        "host": "workspace.example.org",
+        "installer_sha256": digest,
+        "railway_cents": 900,
+        "other_cents": 200,
+        "additional_cents": 100,
+        "used_bytes": 20_000_000,
+        "quota_bytes": 500_000_000,
+        "daily_bytes_per_agent": 25_000_000,
+        "agents": 1,
+        "days": 7,
+        "trial_ended": True,
+        "isolated": True,
+        "windows_tested": True,
+        "publisher_verified": True,
+    }
+    key = Ed25519PrivateKey.generate()
+    exe = tmp_path / "DIP-Setup.exe"
+    exe.write_bytes(data)
+    (tmp_path / "DIP-Setup.sig").write_bytes(
+        key.sign(release_message(plan["host"], digest))
+    )
+
+    def check(**changes):
+        return assess(json.dumps(plan | changes).encode(), tmp_path)
+
+    monkeypatch.delenv("DIP_SETUP_PUBLIC_KEY", raising=False)
+    with pytest.raises(ValueError):
+        check()
+    monkeypatch.setenv(
+        "DIP_SETUP_PUBLIC_KEY", key.public_key().public_bytes_raw().hex()
+    )
+    result = check()
+    assert result["decision"] == "ready_for_owner_review"
+    assert result["remaining_to_budget_review_cents"] == 100
+    assert result["remaining_to_budget_stop_cents"] == 300
+    assert result["projected_bytes"] == 195_000_000
+    assert check(trial_ended=False, publisher_verified=False)["decision"] == "hold"
+    assert check(additional_cents=400)["issues"] == ["budget_stop"]
+    with pytest.raises(ValueError):
+        check(release_verified=True)
+    with pytest.raises(ValueError):
+        check(installer_sha256="0" * 64)
+    with pytest.raises(ValueError):
+        assess(b'{"days":2,' + json.dumps(plan).encode()[1:], tmp_path)
+    with pytest.raises(InvalidSignature):
+        check(host="other.example.org")
+    exe.write_bytes(data + b"changed")
+    with pytest.raises(InvalidSignature):
+        check()

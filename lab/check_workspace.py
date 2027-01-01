@@ -284,6 +284,7 @@ def check(code):
     ) as client:
         assert "Invitation only" in client.get("/").text
         assert "Sign in" in client.get("/login").text
+        assert "single-use code determines" in client.get("/signup").text
         assert client.get("/download").status_code == 401
         assert client.get("/", headers={"Host": "invalid"}).status_code == 403
         assert client.get("/", headers={"X-Forwarded-Proto": "http"}).status_code == 403
@@ -306,7 +307,13 @@ def check(code):
             ).status_code
             == 303
         )
+        assert "Check installer availability" in client.get("/").text
         assert "Signed download unavailable" in client.get("/download").text
+        blocked = client.post(
+            "/installations",
+            data={"action": "windows", "label": "private-shop", "release": "0" * 64},
+        )
+        assert blocked.status_code == 409 and "No token issued" in blocked.text
         invite = client.post("/team", data={"action": "invite"})
         assert origin + "/signup" in invite.text
         invitation = re.search(r'value="([\w-]{43})"', invite.text)[1]

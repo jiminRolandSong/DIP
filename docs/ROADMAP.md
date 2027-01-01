@@ -1,5 +1,7 @@
 # Roadmap and acceptance gates
 
+[M29.14 private beta](M29_14_PRIVATE_BETA.md) · Verify the Windows release before registration and review the exact candidate offline. Live enrollment remains on hold.
+
 [M29.13 Windows validation](M29_13_WINDOWS.md) · Rehearse onboarding and recovery with synthetic fixtures. Private enrollment remains on hold.
 
 [M29.11](M29_11_DESKTOP.md) adds native Windows setup alongside Ubuntu WSL2 and Docker Desktop. Verify real Windows user journeys before release.
