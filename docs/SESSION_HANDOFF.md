@@ -4,6 +4,8 @@
 
 [Private staging deployment](PRIVATE_DEPLOYMENT.md) · M29.20.1 to M29.20.5 approved on January 3, 2027. Signup, signing and personal databases remain on hold. Total ceiling USD 20 a month.
 
+[Continuous public demo](adr/0047-continuous-demo.md) · The owner approved a fresh synthetic connection with scoped hourly cleanup. Hosted steps follow the merge.
+
 [M29.18 and M29.19](M29_18_19.md) · Private deployment, Windows GUI acceptance and signing remain pending.
 
 [M29.17 demo clock investigation](M29_17_CLOCK.md) · Offline fix only. Host diagnosis and rollout are pending.

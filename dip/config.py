@@ -101,7 +101,14 @@ def managed_store(role: str) -> URL:
     host = os.getenv("STORE_HOST", "")
     password = role.upper() + "_PASSWORD"
     if (
-        role not in {"workspace", "receiver", "migrator", "dip_maintenance"}
+        role
+        not in {
+            "workspace",
+            "receiver",
+            "migrator",
+            "dip_maintenance",
+            "dip_demo_cleanup",
+        }
         or os.getenv("DIP_CLOUD") != "1"
         or not re.fullmatch("[a-z0-9]{20}", ref)
         or os.getenv("STORE_PORT", "5432") != "5432"

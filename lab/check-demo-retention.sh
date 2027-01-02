@@ -64,6 +64,30 @@ reject 'Expected a fresh' "INSERT INTO tenancy.installation(organization_id,labe
     VALUES (:'org','sibling',repeat('c',64));"
 reject 'Expected a fresh' 'UPDATE tenancy.installation SET revision=gen_random_uuid();'
 
+# A provider SQL console has no psql. Install the rendered file as its administrator.
+createdb -U bootstrap -T retention retention_console
+console() { psql -XqAt -v ON_ERROR_STOP=1 -d retention_console "$@"; }
+console -U bootstrap <<'SQL'
+SET ROLE migrator;
+INSERT INTO tenancy.organization(id,name)
+VALUES ('00000000-0000-4000-8000-000000000001','synthetic');
+INSERT INTO tenancy.installation(id,organization_id,label,token_hash,revision)
+VALUES ('00000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-000000000001',
+        'demo',repeat('a',64),'00000000-0000-4000-8000-000000000003');
+SQL
+members="SELECT * FROM pg_auth_members ORDER BY oid"
+before=$(console -U bootstrap -c "$members")
+console -U postgres -f console.sql
+[[ $before == "$(console -U bootstrap -c "$members")" ]]
+console -U bootstrap <<'SQL'
+\i deploy/demo_retention_guard.sql
+DO $$ BEGIN
+    ASSERT (SELECT installation_id='00000000-0000-4000-8000-000000000002'
+            AND revision='00000000-0000-4000-8000-000000000003' FROM tenancy.demo_scope);
+    ASSERT NOT pg_has_role('postgres','migrator','SET');
+END $$;
+SQL
+
 psql_lab -f lab/demo_retention.sql
 # Hold the transaction lock in another session until the rejection is observed.
 coproc HOLDER { psql_lab; }
