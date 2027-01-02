@@ -196,3 +196,18 @@ def test_bad_ca_stops_before_adapter(setup):
             HOST, ["test", TARGETS[0], "mysql", "demo", "3306", "lab", *values]
         )
     assert not factory.called and not send.called
+
+
+def test_setup_resources():
+    import struct
+
+    from installer.resources import MANIFEST, SIZES, resource_object
+
+    data = resource_object()
+    machine, sections, _, symbols, count = struct.unpack_from("<HHIII", data)
+    assert (machine, sections, count) == (0x8664, 1, 1)
+    assert data[symbols : symbols + 5] == b".rsrc"
+    assert data.count(b"\x89PNG") == len(SIZES)
+    # Current controls and sharp text, without requesting elevation.
+    assert MANIFEST in data
+    assert b"asInvoker" in MANIFEST and b"PerMonitorV2" in MANIFEST

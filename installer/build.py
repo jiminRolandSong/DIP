@@ -1,7 +1,6 @@
 """Build an unsigned Windows x64 candidate on Linux x64. No publishing."""
 
 import os
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -10,6 +9,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 from agent_release import FILES
 from dip.origin import public_host
+from installer.resources import sources
 
 
 def package(folder, host):
@@ -136,8 +136,7 @@ def main():
             with ZipFile(folder / bundle) as runtime:
                 if runtime.read("workspace.host") != host.encode("ascii"):
                     raise ValueError("Mismatched runtime destination")
-        for name in ("bootstrap.py", "wizard.go", "native.go"):
-            shutil.copyfile(Path("installer") / name, folder / name)
+        sources(folder)
         subprocess.run(
             [
                 "go",
@@ -147,8 +146,7 @@ def main():
                 f"-H=windowsgui -s -w -X main.host={host}",
                 "-o",
                 str(out),
-                "wizard.go",
-                "native.go",
+                ".",
             ],
             cwd=folder,
             check=True,

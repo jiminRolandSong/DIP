@@ -8,6 +8,7 @@ from pathlib import Path
 from zipfile import ZipFile
 
 from installer.build import native
+from installer.resources import sources
 
 
 def main():
@@ -40,10 +41,10 @@ assert desktop("workspace.example.org",["run","Windows","postgresql","absent"]) 
         )
         # No Linux payload in this test. Any accidental WSL dispatch must fail.
         (root / "agent.zip").touch()
-        for name in ("bootstrap.py", "wizard.go", "native.go", "native_test.go"):
-            shutil.copyfile(Path("installer") / name, root / name)
+        sources(root)
+        shutil.copyfile("installer/native_test.go", root / "native_test.go")
         subprocess.run(
-            ["go", "test", "-v", "wizard.go", "native.go", "native_test.go"],
+            ["go", "test", "-v", "."],
             cwd=root,
             check=True,
             env=env,
