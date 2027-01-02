@@ -315,9 +315,11 @@ func onPaint(hwnd uintptr) {
 	call("EndPaint", hwnd, uintptr(unsafe.Pointer(&ps)))
 }
 
+// NMCUSTOMDRAW on x64. The header and the stage are each padded to 8 bytes.
 type customDraw struct {
 	from, id uintptr
 	code     uint32
+	_        uint32
 	stage    uint32
 	_        uint32
 	dc       uintptr

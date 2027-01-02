@@ -48,6 +48,10 @@ func TestProbeInvalidation(t *testing.T) {
 }
 
 func TestSetupControls(t *testing.T) {
+	var d customDraw
+	if unsafe.Offsetof(d.stage) != 24 || unsafe.Offsetof(d.dc) != 32 || unsafe.Offsetof(d.state) != 64 {
+		t.Fatal("unexpected Windows x64 custom draw layout")
+	}
 	if unsafe.Sizeof(openFileName{}) != 152 || unsafe.Offsetof(openFileName{}.flags) != 96 {
 		t.Fatal("unexpected Windows x64 file dialog layout")
 	}
@@ -179,7 +183,7 @@ func TestWindowLayout(t *testing.T) {
 
 // Image of the synthetic window and where its client area starts in it.
 func capture(t *testing.T) (*image.RGBA, struct{ left, top int32 }) {
-	w, h := rescale(192, 0)
+	w, h := rescale(96, 0)
 	call("SetWindowPos", win, 0, 0, 0, uintptr(w), uintptr(h), 0x14)
 	call("ShowWindow", win, 5)
 	call("UpdateWindow", win)
