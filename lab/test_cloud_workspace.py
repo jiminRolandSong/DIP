@@ -513,3 +513,72 @@ def test_pinned_deployment_cannot_switch_to_lab_origin(isolated, monkeypatch):
     monkeypatch.setenv("DIP_PRIVATE_STORE_REF", "a" * 20)
     with pytest.raises(ValueError, match="approved Workspace host"):
         validate()
+
+
+def test_offline_private_plan(monkeypatch, synthetic_ca):
+    import json
+    from pathlib import Path
+
+    from deploy.private_plan import render
+    from dip import staging
+    from dip.config import managed_store
+    from dip.receiver import create_app as receiver_app
+
+    folder = Path("deploy/private")
+    plan = json.loads((folder / "example.json").read_text())
+    for bad in (
+        {"receiver_ref": plan["demo_ref"]},
+        {"workspace_ref": "x" * 20},
+        {"pooler": "127.0.0.1"},
+        {"pooler": "aws-0-eu-west-1.pooler.supabase.com"},
+        {"WORKSPACE_PASSWORD": "never"},
+    ):
+        with pytest.raises(ValueError):
+            render(plan | bad)
+    services = render(plan)
+    assert set(services) == {"dip-workspace", "dip-receiver"}
+    for name, spec in services.items():
+        role = name.removeprefix("dip-")
+        railway = json.loads((folder / f"{role}.railway.json").read_text())
+        assert railway["build"]["dockerfilePath"] == f"Dockerfile.{role}"
+        assert railway["deploy"]["numReplicas"] == 1
+        with monkeypatch.context() as env:
+            for key in tuple(os.environ):
+                if (
+                    key.startswith(("DIP_", "PG", "TARGET_", "OBSERVER_", "RAILWAY_"))
+                    or key.endswith("_PASSWORD")
+                    or key == "DATABASE_URL"
+                ):
+                    env.delenv(key)
+            env.setenv("RAILWAY_ENVIRONMENT_NAME", "staging")
+            env.setenv("RAILWAY_SERVICE_NAME", name)
+            env.setenv("RAILWAY_PRIVATE_DOMAIN", name + ".railway.internal")
+            for k, v in spec["settings"].items():
+                env.setenv(k, v)
+            for k in spec["sealed_inputs"]:
+                env.setenv(
+                    k, synthetic_ca if k.endswith("CA_PEM") else secrets.token_hex(24)
+                )
+            if role == "receiver":
+                assert staging.validate() == 9443
+                receiver_app()
+                url = managed_store(role)
+            else:
+                host, url, _ = validate()
+                assert host == "app.dipcloud.dev"
+            assert url.username == role + "." + plan["private_ref"]
+            assert url.query["sslmode"] == "verify-full"
+            env.setenv("RAILWAY_PUBLIC_DOMAIN", "wrong.example.org")
+            with pytest.raises(ValueError):
+                (staging.validate if role == "receiver" else validate)()
+
+    route, fallback = json.loads((folder / "tunnel.json").read_text())["ingress"]
+    assert fallback == {"service": "http_status:404"}
+    assert route["hostname"] == "app.dipcloud.dev"
+    assert route["service"] == "https://dip-workspace.railway.internal:8443"
+    assert route["originRequest"] == {
+        "originServerName": "dip-workspace.railway.internal",
+        "httpHostHeader": route["hostname"],
+        "caPool": "/run/dip-trust/workspace-ca.pem",
+        "noTLSVerify": False,
+    }

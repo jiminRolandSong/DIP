@@ -1,0 +1,7 @@
+{
+  "private_ref": "aaaaaaaaaaaaaaaaaaaa",
+  "demo_ref": "bbbbbbbbbbbbbbbbbbbb",
+  "workspace_ref": "aaaaaaaaaaaaaaaaaaaa",
+  "receiver_ref": "aaaaaaaaaaaaaaaaaaaa",
+  "pooler": "aws-0-ap-northeast-2.pooler.supabase.com"
+}
