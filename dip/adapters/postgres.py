@@ -2,11 +2,40 @@ from dataclasses import replace
 from time import monotonic
 
 import psycopg
+from psycopg import sql
 from sqlalchemy import URL
 
 from dip.telemetry import LONG_SECONDS, BlockingLink, DatabaseHealth, Sessions
 
 from .base import Capabilities, Group, ProbeError, Snapshot, Status
+
+# Each column is a refused power. Read-only monitoring roles are the exception.
+# TEMP through PUBLIC is the PostgreSQL default, see ADR 0048.
+POWERS = (
+    "superuser",
+    "role_attributes",
+    "database_create",
+    "schema_create",
+    "temp",
+    "membership",
+)
+GRANTS = """
+    SELECT r.rolsuper,
+           r.rolcreatedb OR r.rolcreaterole OR r.rolreplication OR r.rolbypassrls,
+           has_database_privilege(d.oid,'CREATE'),
+           EXISTS (SELECT FROM pg_catalog.pg_namespace n
+                   WHERE n.nspname !~ '^pg_' AND has_schema_privilege(n.oid,'CREATE')),
+           EXISTS (SELECT FROM aclexplode(coalesce(d.datacl,acldefault('d',d.datdba))) a
+                   WHERE a.privilege_type='TEMPORARY' AND a.grantee<>0
+                     AND pg_has_role(a.grantee,'MEMBER')),
+           EXISTS (SELECT FROM pg_catalog.pg_roles m
+                   WHERE m.oid<>r.oid AND pg_has_role(m.oid,'MEMBER')
+                     AND m.rolname NOT IN ('pg_monitor','pg_read_all_stats',
+                                           'pg_read_all_settings','pg_stat_scan_tables')),
+           has_database_privilege(d.oid,'TEMP')
+    FROM pg_catalog.pg_roles r, pg_catalog.pg_database d
+    WHERE r.rolname=current_user AND d.datname=current_database()
+"""
 
 
 def reason(error: psycopg.Error) -> Status:
@@ -37,6 +66,7 @@ class Postgres:
         self.health_enabled = False
         self.sessions_enabled = False
         self._next_size = 0.0
+        self.warnings: tuple[str, ...] = ()  # Local output only.
 
     def connect(self) -> psycopg.Connection:
         return psycopg.connect(
@@ -49,25 +79,26 @@ class Postgres:
         try:
             with self.connect() as conn:
                 conn.execute("SET TRANSACTION READ ONLY")
-                if conn.execute("""
-                    SELECT rolsuper OR rolcreatedb OR rolcreaterole OR rolreplication
-                        OR rolbypassrls OR has_database_privilege(current_database(),'TEMP,CREATE')
-                        OR has_schema_privilege('public','CREATE')
-                        OR EXISTS (SELECT FROM pg_roles w WHERE w.rolname='workload' AND pg_has_role(w.oid,'MEMBER'))
-                    FROM pg_catalog.pg_roles WHERE rolname=current_user
-                """).fetchone()[0]:
-                    raise ProbeError("denied")
+                *powers, temp = conn.execute(GRANTS).fetchone()
+                self.warnings = ("public_temp",) if temp else ()
+                if any(powers):
+                    found = [
+                        name for name, held in zip(POWERS, powers, strict=True) if held
+                    ]
+                    # A superuser holds every other power too.
+                    raise ProbeError(
+                        "denied", grants=tuple(found[:1] if powers[0] else found)
+                    )
                 row = conn.execute("""
                     SELECT d.datid, pg_has_role('pg_read_all_stats','USAGE'),
                            (SELECT query_id IS NOT NULL FROM pg_catalog.pg_stat_activity WHERE pid=pg_backend_pid()),
-                           EXISTS (SELECT FROM pg_extension WHERE extname='pg_stat_statements'),
                            current_setting('track_activities') = 'on',
                            current_setting('track_counts') = 'on'
                     FROM pg_catalog.pg_stat_database d WHERE datname=current_database()
                 """).fetchone()
                 if not row:
                     raise ProbeError("unsupported")
-                oid, full, ids, installed, activity, counts = row
+                oid, full, ids, activity, counts = row
                 identity = source_identity(conn.info.server_version, oid)
                 if not counts:
                     raise ProbeError("unsupported")
@@ -77,7 +108,7 @@ class Postgres:
                 activity_status: Status = "available" if full else "restricted"
                 if not activity:
                     activity_status = "unsupported"
-                statements = self._statements(conn, installed, full)
+                statements = self._statements(conn, full)
                 return Capabilities(
                     engine="postgresql",
                     version=conn.info.server_version,
@@ -92,15 +123,30 @@ class Postgres:
             raise ProbeError(reason(error)) from None
 
     @staticmethod
-    def _statements(conn: psycopg.Connection, installed: bool, full: bool) -> Status:
-        if not installed:
-            return "absent"
+    def _extension(conn: psycopg.Connection) -> sql.Identifier | None:
+        """Managed services install the extension outside public."""
+        row = conn.execute("""
+            SELECT n.nspname FROM pg_catalog.pg_extension e
+            JOIN pg_catalog.pg_namespace n ON n.oid=e.extnamespace
+            WHERE e.extname='pg_stat_statements'
+        """).fetchone()
+        return sql.Identifier(row[0]) if row else None
+
+    @classmethod
+    def _statements(cls, conn: psycopg.Connection, full: bool) -> Status:
         try:
             with conn.transaction():
-                conn.execute("""SELECT queryid, calls, total_exec_time
-                    FROM public.pg_stat_statements(false) LIMIT 1""")
+                schema = cls._extension(conn)
+                if schema is None:
+                    return "absent"
                 conn.execute(
-                    "SELECT dealloc, stats_reset FROM public.pg_stat_statements_info"
+                    sql.SQL("""SELECT queryid, calls, total_exec_time
+                    FROM {}.pg_stat_statements(false) LIMIT 1""").format(schema)
+                )
+                conn.execute(
+                    sql.SQL(
+                        "SELECT dealloc, stats_reset FROM {}.pg_stat_statements_info"
+                    ).format(schema)
                 )
                 if (
                     conn.execute("SHOW pg_stat_statements.track").fetchone()[0]
@@ -313,19 +359,19 @@ class Postgres:
                         with conn.transaction():
                             self._budget(conn, deadline)
                             rows = conn.execute("""
-                                SELECT CASE WHEN usename='workload' THEN query_id END,
+                                SELECT usesysid, query_id,
                                        count(*), count(*) FILTER (WHERE wait_event_type='Lock'),
                                        count(*) FILTER (WHERE wait_event_type='IO'),
                                        count(*) FILTER (WHERE wait_event_type='LWLock'),
                                        count(*) FILTER (WHERE wait_event_type NOT IN ('IO','Lock','LWLock'))
                                 FROM pg_catalog.pg_stat_activity
                                 WHERE datname=current_database() AND pid<>pg_backend_pid()
-                                  AND state='active' GROUP BY 1
+                                  AND state='active' GROUP BY 1, 2
                             """).fetchall()
-                            active = sum(r[1] for r in rows)
-                            waits = sum(r[2] for r in rows)
-                            events = tuple(sum(r[n] for r in rows) for n in (3, 4, 5))
-                            by_id = {r[0]: r[2] for r in rows}
+                            active = sum(r[2] for r in rows)
+                            waits = sum(r[3] for r in rows)
+                            events = tuple(sum(r[n] for r in rows) for n in (4, 5, 6))
+                            by_id = {(r[0], r[1]): r[3] for r in rows}
                     except psycopg.Error as error:
                         activity = reason(error)
                 point = Snapshot(
@@ -350,16 +396,22 @@ class Postgres:
                 try:
                     with conn.transaction():
                         self._budget(conn, deadline)
-                        marker = "SELECT dealloc, stats_reset FROM public.pg_stat_statements_info"
+                        schema = self._extension(conn)
+                        if schema is None:
+                            return replace(point, statements="absent")
+                        marker = sql.SQL(
+                            "SELECT dealloc, stats_reset FROM {}.pg_stat_statements_info"
+                        ).format(schema)
                         before = conn.execute(marker).fetchone()
                         rows = conn.execute(
-                            """
+                            # Every login except the observer itself. Never the text.
+                            sql.SQL("""
                             SELECT dbid, userid, queryid, calls, total_exec_time
-                            FROM public.pg_stat_statements(false)
-                            WHERE dbid=%s AND userid=to_regrole('workload') AND toplevel
-                              AND queryid IS NOT NULL
-                            ORDER BY total_exec_time DESC, queryid LIMIT 101
-                        """,
+                            FROM {}.pg_stat_statements(false)
+                            WHERE dbid=%s AND toplevel AND queryid IS NOT NULL
+                              AND userid<>(SELECT oid FROM pg_catalog.pg_roles WHERE rolname=current_user)
+                            ORDER BY total_exec_time DESC, userid, queryid LIMIT 101
+                        """).format(schema),
                             (oid,),
                         ).fetchall()
                         self._budget(conn, deadline)
@@ -378,7 +430,7 @@ class Postgres:
                                 f"{db}:{role}:{qid}:top",
                                 calls,
                                 ms,
-                                by_id.get(qid, 0) if attribute else None,
+                                by_id.get((role, qid), 0) if attribute else None,
                             )
                             for db, role, qid, calls, ms in rows[:100]
                         )

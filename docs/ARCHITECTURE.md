@@ -1,5 +1,7 @@
 # System architecture
 
+[ADR 0048](adr/0048-ordinary-databases.md) · Analyze statements of every login except the observer, accept the default TEMP grant and explain missing statistics.
+
 [ADR 0044](adr/0044-private-assignment.md) · Require reviewed store and release assignments for the private hostname.
 
 [ADR 0043](adr/0043-demo-clock.md) · Only the public synthetic projection can recover local rates during clock divergence. Preserve strict incident and private checks.

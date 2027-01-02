@@ -15,7 +15,9 @@ from dip.adapters.personal import PersonalAccounts
 from dip.alerts import inbox
 from dip.enrollment import card, page
 from dip.origin import DEMO_HOST
+from dip.performance import visibility
 from dip.portal import fingerprint
+from dip.query_view import notice
 
 
 async def change(
@@ -191,9 +193,14 @@ def connection(
         )
     prefix = "./dip-cloud" if hosted else "./dip-workspace"
     progress, state, advice = connection_state(item, stream, time())
+    gap = ""
     stamp = "No usable sample yet"
     if item.slot is not None:
         stamp = datetime.fromtimestamp(item.slot, UTC).strftime("%Y-%m-%d %H:%M:%S UTC")
+        # A verified sample can still lack query statistics. Say so here.
+        rows = accounts.series(digest, item.id, item.slot, item.slot + 1) or []
+        if rows:
+            gap = notice(visibility(rows), rows[-1]["payload"]["engine"])
     return page(f"""
     <a href="/">← Workspace</a>
     <h1>{escape(item.label)}</h1>
@@ -208,6 +215,7 @@ def connection(
     <div class="row"><a href="/connection/{item.id}">Check again</a>
     <a href="/history/{item.id}">Sample history</a></div>
     </article>
+    {gap}
     <article><h2>On your PC</h2>
     <p>Replace PROFILE with your local profile name.
     {'For Windows setup, open the same installer and select the original location, engine and profile, then choose Start monitoring. The commands below are for terminal installs. For the Docker shop use ./dip-shop instead, for example <code>./dip-shop verify</code>. <a href="/live">Open live dashboard</a>' if hosted else "Omit it for the default shop."}</p>
@@ -255,7 +263,9 @@ def connection_state(item, stream, now):
         return (
             progress,
             "Observation unavailable",
-            "Check the observer permissions and target TLS. Do not grant admin access.",
+            "Run verify on the PC. It names the permission or setting to review. Do not grant admin access."
+            if beat["status"] == "denied"
+            else "Check the observer permissions and target TLS. Do not grant admin access.",
         )
     if beat["queued"] or beat["dropped"]:
         return (

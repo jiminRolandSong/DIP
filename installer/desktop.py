@@ -14,6 +14,7 @@ from threading import Event, Thread
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from dip.adapters.base import ProbeError
+from dip.adapters.postgres import POWERS
 from dip.agent import run_v2
 from dip.origin import public_host
 from dip.remote import Settings
@@ -288,6 +289,8 @@ def main():
     except InvalidCA:
         return 14
     except ProbeError as exc:
+        if exc.grants:
+            return 15 + POWERS.index(exc.grants[0])
         return {"denied": 7, "unsupported": 8}.get(exc.reason, 5)
     except KeyboardInterrupt:
         return 0

@@ -118,6 +118,23 @@ def test_reject_before_send(setup):
     assert not send.called
 
 
+def test_refused_grant_reaches_the_wizard(monkeypatch, tmp_path):
+    from dip.adapters.postgres import POWERS
+
+    wizard = Path("installer/wizard.go").read_text(encoding="utf-8")
+    (tmp_path / "workspace.host").write_text(HOST)
+    monkeypatch.setattr(desktop, "__file__", str(tmp_path / "desktop.py"))
+    monkeypatch.setattr(desktop.sys, "stdin", Mock())
+    desktop.sys.stdin.buffer.readline.return_value = b"[]"
+    for index, power in enumerate(POWERS):
+        error = ProbeError("denied", grants=(power,))
+        monkeypatch.setattr(desktop, "desktop", Mock(side_effect=error))
+        assert desktop.main() == 15 + index
+        assert f" {15 + index}: tr(" in wizard
+    monkeypatch.setattr(desktop, "desktop", Mock(side_effect=ProbeError("denied")))
+    assert desktop.main() == 7
+
+
 @pytest.mark.parametrize("target", TARGETS)
 def test_passive_port_hint(setup, target, monkeypatch):
     check = Mock(return_value=True)

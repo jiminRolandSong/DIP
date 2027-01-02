@@ -80,7 +80,6 @@ def test_weighted():
         {"tick": 0},
         {"epoch": uuid4()},
         {"quality": {"statements": "restricted"}},
-        {"quality": {"statements": "available", "truncated": True}},
         {"quality": {"statements": "unsupported"}},
         {"quality": {"statements": "available", "scope": "observer"}},
         {"quality": {"statements": "available", "clock_skew": True}},
@@ -93,6 +92,16 @@ def test_abstain(change):
     rows[8] = replace(rows[8], **change)
     status, hits = assess(rows, END)
     assert status["status"] == "insufficient" and not hits
+
+
+def test_partial_list_compares_only_groups_seen_throughout():
+    rows = series()
+    rows = [replace(r, quality=r.quality | {"truncated": True}) for r in rows]
+    late = uuid4()
+    rows[-1].groups[late] = Point(1000, 90000, 0)
+    status, hits = assess(rows, END)
+    assert list(hits) == [(G, "slowdown")]
+    assert status["excluded"] == {str(late): "missing_or_reset"}
 
 
 def test_gap_and_minimum():

@@ -2,6 +2,7 @@
 
 Implemented and rehearsed locally on 2026-12-25. Nothing is deployed. Each
 hosted resource, its cost and every workload start need separate approval.
+[ADR 0048](0048-ordinary-databases.md) later allows owner opt-in on customer databases.
 
 ## Context
 
