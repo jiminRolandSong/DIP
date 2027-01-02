@@ -4,6 +4,7 @@
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16%20%7C%2018-336791)
 ![MySQL](https://img.shields.io/badge/MySQL-8.4-00618a)
 ![Python](https://img.shields.io/badge/Python-3.12-3776ab)
+[![License](https://img.shields.io/badge/License-Apache%202.0-blue)](LICENSE)
 
 **Did the database do more work, or did each call get slower?** DIP is an
 agent-based observability platform for PostgreSQL and MySQL. It ranks query
@@ -161,3 +162,10 @@ Supabase and Grafana Cloud.
 - [Database health](docs/M26_HEALTH.md) · [Sessions and locks](docs/M27_SESSIONS.md) · [Incident replay](docs/M28_REPLAY.md)
 - [Private workspace rehearsal](docs/M25_5_CLOUD.md) · [Public measurements](docs/M29_6_MEASURED.md) · [Feature tour](docs/M29_5_SHOWCASE.md)
 - [Lab evidence and original setup commands](docs/LAB_REFERENCE.md) · [Test strategy](docs/TEST_STRATEGY.md) · [Monitoring](docs/M29_7_PLATFORM.md)
+
+## License
+
+DIP is open source under the [Apache License 2.0](LICENSE). Dependencies keep
+their own licenses, listed in [third-party licenses](docs/THIRD_PARTY.md).
+Unless you state otherwise, contributions you intentionally submit to DIP are
+licensed under the same terms, as described in section 5 of the license.

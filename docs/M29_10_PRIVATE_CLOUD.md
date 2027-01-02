@@ -91,8 +91,8 @@ The [Docker shop](M25_5_CLOUD.md) remains available for lab operators.
 - For a local candidate on Linux x64 with Python 3.12, uv and Go 1.26,
   run `uv run python -m installer.build workspace.example.org /tmp/DIP-Setup.exe`
   from a clean checkout. Replace the example host for a real build. The
-  output is **unsigned** and stays outside Git. Audit dependencies, licenses
-  and contents. Run a Windows 11 + WSL2 acceptance test with a synthetic
+  output is **unsigned** and stays outside Git. Audit dependencies,
+  [licenses](THIRD_PARTY.md) and contents. Run a Windows 11 + WSL2 acceptance test with a synthetic
   target, including cancel, wrong CA, duplicate profile, rotation, foreground
   start and stop, reboot and no automatic restart. Require Authenticode
   signing and trusted publisher verification before distribution.
