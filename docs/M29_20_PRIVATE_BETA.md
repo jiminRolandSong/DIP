@@ -29,8 +29,8 @@ All three services were redeployed from snapshot `e0bd559`, main `094a72c`
 without the root railway.toml. This adds the PostgreSQL setup SQL from
 [ADR 0048](adr/0048-ordinary-databases.md) to the Workspace. There was no
 migration. Every service started with its sealed values, and the public checks
-below passed again. The setup SQL page needs a signed-in owner, so it is
-verified in CI only. Roll back by pinning `ce67f15`.
+below passed again. The setup SQL needs a signed-in owner. It was
+checked in a local image of the same snapshot, not on the live site. Roll back by pinning `ce67f15`.
 
 ## Verified on the live service
 
