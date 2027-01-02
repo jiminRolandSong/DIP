@@ -101,6 +101,29 @@ the service, Variables, the menu beside the name, then Seal. The CLI cannot
 seal an existing variable and sealing cannot be undone. Run audit again.
 It reads the remaining values in memory to tell them apart and prints names only.
 
+## Backup and restore check
+
+The free Supabase plan has no automatic backups. Run this on the trusted PC
+before the first signup, then before every change to the store. Docker must run.
+
+```sh
+uv run python -m deploy.private_backup create --ref REF --demo-ref DEMO --ca CA.crt
+uv run python -m deploy.private_backup verify --file FILE.dipbackup
+```
+
+`create` only reads the store, from one read-only snapshot over verified TLS.
+It writes one encrypted file (scrypt, AES-256-GCM) to `DIP-backups` in the home
+folder, decrypts that file again and restores it into a temporary PostgreSQL 17
+container without network. Row counts, content checksums, definitions, owners
+and grants must match the source. The container is then deleted.
+
+The passphrase is not stored anywhere. Without it the backup is lost. Keep it in
+a password manager and a copy of the file off the PC. The file covers the
+`tenancy` schema, not role passwords, Railway secrets or Supabase settings.
+After a real restore run `rotate` for new logins and redeploy. `extract` writes
+the unencrypted dump for pg_restore. Create the four roles first and delete
+the dump afterwards.
+
 ## Pinned release and branch
 
 All three services run snapshot `e0bd559` of branch

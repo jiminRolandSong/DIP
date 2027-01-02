@@ -17,7 +17,7 @@ from pathlib import Path
 import psycopg
 import sqlalchemy as sa
 
-from deploy import private_setup
+from deploy import private_backup, private_setup
 from deploy.private_plan import render
 from deploy.supabase import migrate
 
@@ -197,6 +197,26 @@ with connect("postgres", (root / "postgres").read_text()) as admin:
     owner = probe("owner", code=code, stale=first, **trust)
     second = private_setup.invite(admin, connect)
     probe("tenant", code=second, source=owner["source"], **trust)
+
+    # Back up the populated store over verified TLS, then restore it in isolation.
+    source, data = private_backup.dump(
+        admin,
+        f"db.{REF}.supabase.co",
+        "postgres",
+        (root / "postgres").read_text(),
+        (root / "server.crt").read_text(),
+        *("--network", f"{name}-net"),
+    )
+    assert source["data"]["organization"].startswith("2:")
+    archive = private_backup.seal("synthetic passphrase", source, data)
+    private_backup.rehearse(*private_backup.unseal("synthetic passphrase", archive))
+    changed = source | {"data": source["data"] | {"organization": "1:0"}}
+    try:
+        private_backup.rehearse(changed, data)
+    except ValueError as error:
+        assert "organization" in str(error)
+    else:
+        raise AssertionError("A different copy passed the comparison")
     probe("revoke", **owner, **trust)
 
     for role in private_setup.ROLES:
