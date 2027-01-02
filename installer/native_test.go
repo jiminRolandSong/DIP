@@ -2,6 +2,7 @@ package main
 
 import (
 	"image"
+	"image/color"
 	"image/png"
 	"os"
 	"path/filepath"
@@ -147,7 +148,7 @@ func TestWindowLayout(t *testing.T) {
 					if text == "" {
 						t.Fatal("missing status text")
 					}
-					fits(text, small, statusWidth, statusPanel.h-14)
+					fits(wrap(text), small, statusWidth, statusPanel.h-14)
 				}
 			}
 			fits(tr("Stop monitoring", "모니터링 중지"), strong, 120, 36)
@@ -158,15 +159,26 @@ func TestWindowLayout(t *testing.T) {
 			}
 			call("ReleaseDC", win, dc)
 		}
+		shot, client := capture(t)
+		// The choices must be painted as cards, not as the default radio buttons.
+		inside := func(b box) color.RGBA {
+			return shot.RGBAAt(int(client.left)+px(b.x+b.w-12), int(client.top)+px(b.y+b.h/2))
+		}
+		for i, want := range []uint32{colors.field, colors.tint} {
+			got := inside(box{28 + 276*i, 173, 268, 28})
+			if want != (uint32(got.R)<<16 | uint32(got.G)<<8 | uint32(got.B)) {
+				t.Errorf("engine card %d painted %v, want %06x", i, got, want)
+			}
+		}
 		if folder := os.Getenv("DIP_UI_IMAGES"); folder != "" {
-			capture(t, filepath.Join(folder, tr("setup-en.png", "setup-ko.png")))
+			save(t, filepath.Join(folder, tr("setup-en.png", "setup-ko.png")), shot)
 		}
 		call("DestroyWindow", win)
 	}
 }
 
-// Optional review image of the synthetic window.
-func capture(t *testing.T, path string) {
+// Image of the synthetic window and where its client area starts in it.
+func capture(t *testing.T) (*image.RGBA, struct{ left, top int32 }) {
 	w, h := rescale(192, 0)
 	call("SetWindowPos", win, 0, 0, 0, uintptr(w), uintptr(h), 0x14)
 	call("ShowWindow", win, 5)
@@ -188,6 +200,16 @@ func capture(t *testing.T, path string) {
 	for i := 0; i < len(out.Pix); i += 4 {
 		out.Pix[i], out.Pix[i+2], out.Pix[i+3] = out.Pix[i+2], out.Pix[i], 255
 	}
+	var client struct{ left, top int32 }
+	var frame rect
+	call("ClientToScreen", win, uintptr(unsafe.Pointer(&client)))
+	call("GetWindowRect", win, uintptr(unsafe.Pointer(&frame)))
+	client.left -= frame.left
+	client.top -= frame.top
+	return out, client
+}
+
+func save(t *testing.T, path string, out *image.RGBA) {
 	file, err := os.Create(path)
 	if err != nil {
 		t.Fatal(err)

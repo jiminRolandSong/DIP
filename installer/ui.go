@@ -5,7 +5,9 @@ package main
 import (
 	"math"
 	"runtime"
+	"strings"
 	"syscall"
+	"unicode/utf16"
 	"unsafe"
 )
 
@@ -155,8 +157,30 @@ func repaint() { call("RedrawWindow", win, 0, 0, 0x81) }
 
 func say(kind int, text string) {
 	tone = kind
-	set(status, text)
+	set(status, wrap(text))
 	repaint()
+}
+
+// Break status text between words. Windows would split Korean words anywhere.
+func wrap(text string) string {
+	dc := call("GetDC", win)
+	defer call("ReleaseDC", win, dc)
+	old := draw("SelectObject", dc, fonts[small])
+	defer draw("SelectObject", dc, old)
+	var lines []string
+	line := ""
+	for _, word := range strings.Fields(text) {
+		next := strings.TrimPrefix(line+" "+word, " ")
+		units := utf16.Encode([]rune(next))
+		var size struct{ w, h int32 }
+		draw("GetTextExtentPoint32W", dc, uintptr(unsafe.Pointer(&units[0])), uintptr(len(units)), uintptr(unsafe.Pointer(&size)))
+		if line != "" && int(size.w) > px(statusWidth-4) {
+			lines = append(lines, line)
+			next = word
+		}
+		line = next
+	}
+	return strings.Join(append(lines, line), "\n")
 }
 
 func toneColors() (uint32, uint32) {
@@ -268,7 +292,7 @@ func paint(dc uintptr) {
 	fill, ink := toneColors()
 	s := statusPanel
 	rounded(dc, px(s.x), px(s.y), px(s.w), px(s.h), px(9), fill, colors.border, 0)
-	rounded(dc, px(s.x+14), px(s.y+29), px(8), px(8), px(4), ink, ink, 0)
+	rounded(dc, px(s.x+14), px(s.y+17), px(8), px(8), px(4), ink, ink, 0)
 }
 
 func onPaint(hwnd uintptr) {
@@ -467,18 +491,19 @@ func open(instance uintptr) bool {
 
 	caption(tr("Where the database runs", "DB가 실행 중인 곳"), 28, 84, 544)
 	for i, name := range []string{"Windows", "WSL2 · Ubuntu", "Docker Desktop"} {
-		flags := uintptr(0x9)
+		flags := uintptr(card)
 		if i == 0 {
 			flags |= 0x30000
 		}
-		places[i] = place("BUTTON", name, flags, box{28 + 184*i, 104, 176, 52}, uintptr(20+i), strong)
+		places[i] = place("BUTTON", name, flags, box{28 + 184*i, 102, 176, 48}, uintptr(20+i), strong)
 	}
+	caption(tr("Database type", "DB 종류"), 28, 154, 544)
 	for i, name := range []string{"PostgreSQL 16 / 17 / 18", "MySQL 8.4"} {
-		flags := uintptr(0x9)
+		flags := uintptr(card)
 		if i == 0 {
 			flags |= 0x30000
 		}
-		engines[i] = place("BUTTON", name, flags, box{28 + 276*i, 164, 268, 32}, uintptr(23+i), strong)
+		engines[i] = place("BUTTON", name, flags, box{28 + 276*i, 173, 268, 28}, uintptr(23+i), strong)
 	}
 	for _, h := range append(places[:], engines[:]...) {
 		// Receiving focus must never choose a location.
@@ -505,14 +530,18 @@ func open(instance uintptr) bool {
 	cue(fields[5], tr("Opens after the connection test passes", "연결 테스트를 통과하면 입력할 수 있어요"))
 	button = place("BUTTON", tr("Install and connect", "2. 설치 및 연결"), 0x10001, box{422, 462, 150, 34}, 100, strong)
 	s := statusPanel
-	status = place("STATIC", "", 0x80, box{s.x + 34, s.y + 7, statusWidth, s.h - 14}, 0, small)
+	status = place("STATIC", "", 0x80, box{s.x + 34, s.y + 13, statusWidth, s.h - 14}, 0, small)
 	start = place("BUTTON", tr("Start monitoring", "모니터링 시작"), 0x10000, box{s.x + s.w - 144, s.y + 15, 132, 36}, 101, strong)
 	tone = info
-	set(status, tr("Select Windows, WSL2 or Docker Desktop first. Test the connection before entering a token.", "먼저 Windows, WSL2 또는 Docker Desktop을 선택하세요. 연결 테스트 후 토큰 입력이 열립니다."))
+	first := tr("Select Windows, WSL2 or Docker Desktop first. Test the connection before entering a token.", "먼저 Windows, WSL2 또는 Docker Desktop을 선택하세요. 연결 테스트 후 토큰 입력이 열립니다.")
 
 	w, h := rescale(int(call("GetDpiForWindow", win)), call("MonitorFromWindow", win, 2))
 	call("SetWindowPos", win, 0, 0, 0, uintptr(w), uintptr(h), 0x16)
+	say(info, first)
 	return true
 }
+
+// BS_AUTORADIOBUTTON | BS_PUSHLIKE
+const card = 0x1009
 
 const statusWidth = 358
