@@ -637,12 +637,15 @@ export function Live({ reading }: { reading: Reading }) {
   const finding =
     recent && !offline && view.clock
       ? {
-          title: "Database and Agent clocks differ",
+          title:
+            view.clock === "relative"
+              ? "Live rates are available"
+              : "Waiting for stable samples",
           why:
             view.clock === "relative"
-              ? "Local rates use elapsed time. Incident analysis is paused until the clocks agree."
-              : "Rates are paused. Waiting for stable sample intervals.",
-          next: "Check time synchronization on both hosts.",
+              ? "Incident analysis is paused while the database and Agent clocks differ."
+              : "Rates and incident analysis are paused until sample timing is stable.",
+          next: "",
         }
       : FINDINGS[tone];
   const empty = offline

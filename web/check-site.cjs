@@ -230,10 +230,17 @@ async function screen(browser, width) {
   for (const clock of ["relative", "unstable"]) {
     snapshot = { ...full(), clock };
     await page.clock.fastForward(15100);
-    await text("signal", "Database and Agent clocks differ");
+    await text(
+      "signal",
+      clock === "relative"
+        ? "Live rates are available"
+        : "Waiting for stable samples",
+    );
     assert.match(
       await page.locator("#reason").innerText(),
-      clock === "relative" ? /elapsed time/ : /Rates are paused/,
+      clock === "relative"
+        ? /Incident analysis is paused/
+        : /Rates and incident analysis are paused/,
     );
     assert.ok(
       await page.evaluate(
