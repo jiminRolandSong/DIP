@@ -152,7 +152,10 @@ def overlay(admin: psycopg.Connection, connect: Connect) -> bool:
     digest = hashlib.sha256(secrets.token_bytes(32)).hexdigest()
     with migrator(admin, connect) as conn:
         conn.execute(
-            render((ROOT / "personal.sql").read_text(encoding="utf-8"), {"bootstrap": digest}).encode()
+            render(
+                (ROOT / "personal.sql").read_text(encoding="utf-8"),
+                {"bootstrap": digest},
+            ).encode()
         )
     return True
 
@@ -164,7 +167,9 @@ def invite(admin: psycopg.Connection, connect: Connect) -> str:
     digest = hashlib.sha256(code.encode()).hexdigest()
     with migrator(admin, connect) as conn:
         conn.execute(
-            render((ROOT / "invite.sql").read_text(encoding="utf-8"), {"owner": digest}).encode()
+            render(
+                (ROOT / "invite.sql").read_text(encoding="utf-8"), {"owner": digest}
+            ).encode()
         )
     return code
 
