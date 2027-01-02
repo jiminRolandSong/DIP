@@ -1,5 +1,7 @@
 # Session handoff
 
+[M29.20 rollout record](M29_20_PRIVATE_BETA.md) · app.dipcloud.dev is online, empty and closed to signup.
+
 [Private staging deployment](PRIVATE_DEPLOYMENT.md) · M29.20.1 to M29.20.5 approved on January 3, 2027. Signup, signing and personal databases remain on hold. Total ceiling USD 20 a month.
 
 [M29.18 and M29.19](M29_18_19.md) · Private deployment, Windows GUI acceptance and signing remain pending.
