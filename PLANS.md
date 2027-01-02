@@ -1,5 +1,7 @@
 # Execution plan
 
+[Private staging deployment rehearsal](docs/PRIVATE_DEPLOYMENT.md) · Verify independent store assignments and costs before provisioning.
+
 [M29.18 and M29.19](docs/M29_18_19.md) · Private store and release checks, Korean Windows setup and manual recovery.
 
 [M29.17 demo clock investigation](docs/M29_17_CLOCK.md) · Keep the live trial unchanged.

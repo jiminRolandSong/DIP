@@ -1,5 +1,7 @@
 # Session handoff
 
+[Private staging deployment rehearsal](PRIVATE_DEPLOYMENT.md) · Offline service and tunnel templates only. Provisioning remains on hold.
+
 [M29.18 and M29.19](M29_18_19.md) · Private deployment, Windows GUI acceptance and signing remain pending.
 
 [M29.17 demo clock investigation](M29_17_CLOCK.md) · Offline fix only. Host diagnosis and rollout are pending.

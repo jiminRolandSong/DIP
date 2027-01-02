@@ -151,6 +151,7 @@ TypeScript, Playwright, Docker Compose, Railway, Cloudflare Workers,
 Supabase and Grafana Cloud.
 
 ## Documentation
+- [Private staging deployment rehearsal](docs/PRIVATE_DEPLOYMENT.md)
 
 - [Private launch rehearsal and Windows handoff](docs/M29_18_19.md)
 
