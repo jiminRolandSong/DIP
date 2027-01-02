@@ -5,7 +5,6 @@
       "service": "https://dip-workspace.railway.internal:8443",
       "originRequest": {
         "originServerName": "dip-workspace.railway.internal",
-        "httpHostHeader": "app.dipcloud.dev",
         "caPool": "/run/dip-trust/workspace-ca.pem",
         "noTLSVerify": false
       }

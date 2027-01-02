@@ -18,7 +18,8 @@ openssl req -new -x509 -nodes -days 1 -subj /CN=localhost -addext subjectAltName
   -keyout "$tmp/server.key" -out "$tmp/server.crt" 2>/dev/null
 chmod 644 "$tmp/server.crt"
 docker create --name "$name" -p 127.0.0.1::5432 -e POSTGRES_PASSWORD="$(openssl rand -hex 32)" \
-  "postgres:$major-bookworm" -c ssl=on -c ssl_cert_file=/server.crt -c ssl_key_file=/server.key >/dev/null
+  "postgres:$major-bookworm" -c ssl=on -c ssl_cert_file=/server.crt -c ssl_key_file=/server.key \
+  -c shared_preload_libraries=pg_stat_statements >/dev/null
 tar -C "$tmp" --owner=999 --group=999 -cf - server.key server.crt | docker cp -a - "$name:/"
 docker start "$name" >/dev/null
 for i in {1..45}; do
@@ -32,16 +33,18 @@ cp "$tmp/server.crt" "$tmp/profile/target.crt"
 key=$(openssl rand -hex 32)
 printf '%s\n' "$key" > "$tmp/profile/password"
 admin() { docker exec -i "$name" psql -XqAt -v ON_ERROR_STOP=1 -U postgres "$@"; }
-if admin < deploy/observer.sql > "$tmp/role" 2>&1; then exit 1; fi
+# An unmodified database must work. PUBLIC keeps its default TEMP privilege.
+admin -c 'GRANT CREATE ON SCHEMA public TO PUBLIC'
+if admin < dip/observer.sql > "$tmp/role" 2>&1; then exit 1; fi
 grep -q 'Review inherited PUBLIC' "$tmp/role"
-admin -c 'REVOKE TEMP ON DATABASE postgres FROM PUBLIC'
-admin < deploy/observer.sql
-if admin < deploy/observer.sql > "$tmp/reuse" 2>&1; then exit 1; fi
+admin -c 'REVOKE CREATE ON SCHEMA public FROM PUBLIC'
+admin < dip/observer.sql
+if admin < dip/observer.sql > "$tmp/reuse" 2>&1; then exit 1; fi
 grep -q 'already exists' "$tmp/reuse"
 printf '%s\n%s\n' "$key" "$key" | admin -c '\password observer'
 admin -c 'ALTER ROLE observer CREATEDB'
 if result=$(probe); then exit 1; fi
-[[ $result == "PostgreSQL probe: denied" ]]
+[[ $result == "PostgreSQL probe: denied"*"create roles or databases"* ]]
 admin -c 'ALTER ROLE observer NOCREATEDB'
 openssl req -new -x509 -nodes -days 1 -subj /CN=localhost -addext subjectAltName=DNS:localhost \
   -keyout "$tmp/cloud.key" -out "$tmp/cloud.crt" 2>/dev/null
@@ -59,6 +62,7 @@ result=$(./dip-agent doctor "$tmp/installed")
 result=$(probe)
 echo "$result"
 [[ $result == *'"transactions": "available"'* && $result == *'"scope": "observer"'* ]]
+[[ $result == *'"warnings": ["PUBLIC may create temporary tables'* ]]
 sed -i 's/localhost/127.0.0.1/' "$tmp/profile/agent.toml"
 if result=$(probe); then exit 1; fi
 [[ $result == "PostgreSQL probe: unavailable" ]]
@@ -81,3 +85,4 @@ sed -i "s/^port = .*/port = ${port##*:}/;s/127.0.0.1/localhost/" "$tmp/profile/a
 result=$(probe)
 [[ $result == *'"transactions": "available"'* ]]
 echo "Verified fresh probe after target restart"
+.venv/bin/python -m lab.check_own_database "$tmp" "$name" "${port##*:}"

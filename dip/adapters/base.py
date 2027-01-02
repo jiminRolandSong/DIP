@@ -31,8 +31,9 @@ class Capabilities(BaseModel):
 
 
 class ProbeError(Exception):
-    def __init__(self, reason: Status):
+    def __init__(self, reason: Status, *, grants: tuple[str, ...] = ()):
         self.reason = reason
+        self.grants = grants  # Fixed codes for local output. Never sent.
         super().__init__(reason)
 
 

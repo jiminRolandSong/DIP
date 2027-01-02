@@ -4,6 +4,7 @@ import re
 import secrets
 from datetime import UTC, datetime
 from html import escape
+from pathlib import Path
 from time import time
 
 from anyio import to_thread
@@ -15,7 +16,9 @@ from dip.adapters.personal import PersonalAccounts
 from dip.alerts import inbox
 from dip.enrollment import card, page
 from dip.origin import DEMO_HOST
+from dip.performance import visibility
 from dip.portal import fingerprint
+from dip.query_view import notice
 
 
 async def change(
@@ -191,9 +194,18 @@ def connection(
         )
     prefix = "./dip-cloud" if hosted else "./dip-workspace"
     progress, state, advice = connection_state(item, stream, time())
+    gap = ""
     stamp = "No usable sample yet"
     if item.slot is not None:
         stamp = datetime.fromtimestamp(item.slot, UTC).strftime("%Y-%m-%d %H:%M:%S UTC")
+        # A verified sample can still lack query statistics. Say so here.
+        rows = accounts.series(digest, item.id, item.slot, item.slot + 1) or []
+        if rows:
+            seen = visibility(rows)
+            engine = rows[-1]["payload"]["engine"]
+            gap = notice(seen, engine)
+            if seen == "restricted" and engine == "postgresql":
+                gap += f"<article>{prepare(existing=True)}</article>"
     return page(f"""
     <a href="/">← Workspace</a>
     <h1>{escape(item.label)}</h1>
@@ -208,6 +220,7 @@ def connection(
     <div class="row"><a href="/connection/{item.id}">Check again</a>
     <a href="/history/{item.id}">Sample history</a></div>
     </article>
+    {gap}
     <article><h2>On your PC</h2>
     <p>Replace PROFILE with your local profile name.
     {'For Windows setup, open the same installer and select the original location, engine and profile, then choose Start monitoring. The commands below are for terminal installs. For the Docker shop use ./dip-shop instead, for example <code>./dip-shop verify</code>. <a href="/live">Open live dashboard</a>' if hosted else "Omit it for the default shop."}</p>
@@ -255,7 +268,9 @@ def connection_state(item, stream, now):
         return (
             progress,
             "Observation unavailable",
-            "Check the observer permissions and target TLS. Do not grant admin access.",
+            "Run verify on the PC. It names the permission or setting to review. Do not grant admin access."
+            if beat["status"] == "denied"
+            else "Check the observer permissions and target TLS. Do not grant admin access.",
         )
     if beat["queued"] or beat["dropped"]:
         return (
@@ -302,6 +317,33 @@ def landing() -> Response:
     <a rel="noreferrer" href="https://github.com/jiminRolandSong/DIP/blob/main/docs/M29_11_DESKTOP.md">Agent setup guide ↗</a></article>""")
 
 
+def sql_block(title: str, *names: str) -> str:
+    """Reviewed files shown for copying. The Workspace never runs them."""
+    text = "\n".join(Path(__file__).with_name(n).read_text() for n in names)
+    return f"""<details><summary>{title}</summary>
+    <textarea readonly rows="12" spellcheck="false" aria-label="{title}">{escape(text)}</textarea></details>"""
+
+
+def prepare(existing: bool = False) -> str:
+    """One paste for the database owner. Passwords never belong on this page."""
+    if existing:
+        steps = """<p>Run this once as a database admin in the observed database. It adds three read-only
+        functions that return numbers and never SQL text. The next sample uses them. No Agent restart is needed.</p>"""
+        install = sql_block("SQL · Show query statistics", "observer-functions.sql")
+    else:
+        steps = """<p>Copy everything and run it once as a database admin in the PostgreSQL 16–18 database you want to observe.
+        It creates a read-only login named observer and three functions that return numbers, never SQL text.
+        Then set a password for observer. In psql use <code>\\password observer</code>, which keeps it out of server logs.
+        Enter that password only in the Agent.</p>"""
+        install = sql_block(
+            "SQL · Prepare PostgreSQL", "observer.sql", "observer-functions.sql"
+        )
+    return f"""<section class="prepare">{steps}{install}
+    <p>Query analysis also needs <code>pg_stat_statements</code>. Many managed services load it already. Otherwise add it to
+    <code>shared_preload_libraries</code> and restart PostgreSQL once. You can connect first and do this later.</p>
+    {sql_block("SQL · Remove everything again", "observer-remove.sql")}</section>"""
+
+
 def registration(digest: str | None = None) -> str:
     confirmation = (
         f'<label><input type="checkbox" name="release" value="{digest}" required> '
@@ -309,7 +351,7 @@ def registration(digest: str | None = None) -> str:
         if digest
         else ""
     )
-    return f"""<form method="post" action="/installations">
+    return f"""{prepare()}<form method="post" action="/installations">
     <label>Database alias<input name="label" pattern="[A-Za-z0-9][A-Za-z0-9_\\-]{{0,47}}" placeholder="shop" required></label>
     {confirmation}
     <button name="action" value="{"windows" if digest else "register"}">Register database</button></form>"""

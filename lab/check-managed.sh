@@ -21,7 +21,7 @@ cleanup() {
   if [[ -n ${edge_pid:-} ]]; then kill "$edge_pid" 2>/dev/null || true; fi
   docker rm -fv "$name-restore" "$name-agent" "$name-workload" "$name-target" "$name-try" >/dev/null 2>&1 || true
   docker volume rm "$name-spool" "$name-scrap" >/dev/null 2>&1 || true
-  docker rm -fv "$name-ingress" "$name-stubbed" "$name-edge" "$name-gateway" "$name-api" "$name" >/dev/null 2>&1 || true
+  docker rm -fv "$name-ingress" "$name-stubbed" "$name-edge" "$name-gateway" "$name-web" "$name-api" "$name" >/dev/null 2>&1 || true
   docker network rm "$name-site" "$name-in" "$name-front" "$name-back" "$name-net" >/dev/null 2>&1 || true
   rm -rf "$tmp"
 }
@@ -53,6 +53,17 @@ port=$(docker port "$name" 5432/tcp)
 if [[ ${1:-} == workspace || ${1:-} == desktop-ci || ${1:-} == desktop-gui ]]; then
   unset PG_MAJOR
   .venv/bin/python -m lab.check_workspace "$tmp" "${port##*:}" "$name" "$1"
+  exit 0
+fi
+if [[ ${1:-} == private ]]; then
+  # The actual service images with the reviewed app.dipcloud.dev settings.
+  unset PG_MAJOR
+  key=$(openssl rand -hex 32)
+  printf '%s\n%s\n' "$key" "$key" | admin -c "\password postgres"
+  printf %s "$key" > "$tmp/postgres"
+  docker network create --internal "$name-net" >/dev/null
+  docker network connect --alias db.aaaaaaaaaaaaaaaaaaaa.supabase.co "$name-net" "$name"
+  .venv/bin/python -m lab.check_private "$tmp" "${port##*:}" "$name"
   exit 0
 fi
 .venv/bin/python -m lab.check_managed "$tmp" "${port##*:}"

@@ -37,8 +37,8 @@ def review(plan: dict) -> dict:
     warning = min(350_000_000, plan["quota_bytes"] * 70 // 100)
     stop = min(400_000_000, plan["quota_bytes"] * 80 // 100)
     issues = [k for k in GATES if not plan[k]]
-    if total >= 1300:
-        issues.append("budget_stop" if total >= 1500 else "budget_review")
+    if total >= 1800:
+        issues.append("budget_stop" if total >= 2000 else "budget_review")
     if projected >= warning:
         issues.append("storage_stop" if projected >= stop else "storage_review")
     return {

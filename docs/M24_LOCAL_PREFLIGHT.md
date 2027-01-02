@@ -13,7 +13,7 @@ PG_MAJOR=18 bash lab/check-preflight.sh
 Each creates a temporary PostgreSQL target and a loopback TLS acknowledgment
 fixture. Checks include inherited privilege rejection, role collision,
 overprivileged observer, certificate mismatch, profile overwrite refusal,
-restricted collection, TLS-only diagnostics and authenticated fixture
+restricted collection, query groups on a default database, TLS-only diagnostics and authenticated fixture
 heartbeat and sample receipt. The fixture does not exercise hosted auth.
 
 ## Prepare a dedicated lab database
@@ -22,7 +22,7 @@ Review the target and PUBLIC grants with the DBA. In a fresh synthetic
 cluster only, connect as DBA to the intended database and use psql.
 
 ```sql
-\\i deploy/observer.sql
+\\i dip/observer.sql
 \\password observer
 ```
 
@@ -33,11 +33,33 @@ through PUBLIC. No customer SQL, application table grants, monitoring role
 or extension installation is required. Read-only session settings are an
 additional guard, not a substitute for auditing grants.
 
-The probe refuses inherited TEMP or CREATE and public schema CREATE.
-Default PostgreSQL databases often grant TEMP through PUBLIC. The isolated
-fixture revokes TEMP for its test. Never copy that change to a shared
-database without assessing other users. If rejected, stop setup and review
-a dedicated target. Never reuse an existing observer role or bypass checks.
+The probe accepts TEMP that comes only from PUBLIC, the PostgreSQL default, and
+prints a warning. It refuses superusers, role or database creation, replication,
+RLS bypass, CREATE on the database or any schema, a direct TEMP grant and
+membership in other roles. It names what it found. Databases upgraded from
+PostgreSQL 14 or older often let PUBLIC create in schema public. Assess other
+users before revoking anything on a shared database. Never reuse an existing
+observer role or bypass checks.
+
+### Query statistics
+
+Query groups need two things. Without them DIP shows transactions only and the
+query page names the missing one.
+
+1. `pg_stat_statements` in shared_preload_libraries, a restart, then
+   `CREATE EXTENSION pg_stat_statements` in this database. Any schema works.
+   `dip/observer-functions.sql` creates the extension when the library is loaded.
+2. Access to the numbers of other logins. Run `dip/observer-functions.sql` as an
+   admin after `dip/observer.sql`. Both can be pasted together into any SQL client,
+   and the Workspace shows them under **Prepare PostgreSQL**. The functions never
+   return SQL text. For a second database on the same server, run only the functions
+   file there and grant the observer CONNECT.
+
+`dip/observer-remove.sql` removes everything again. `deploy/observer-stats.sql` is a
+shorter alternative with a larger risk, explained in that file.
+
+DIP compares at most the 100 groups with the most total execution time since the
+last statistics reset. The page says when the list is partial.
 
 ## Install a profile
 

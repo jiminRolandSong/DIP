@@ -58,3 +58,10 @@ svg.plot {display:block;float:none;margin:12px 0;padding:0;width:100%;background
 .intro p {color:#d0dfe9;max-width:54ch;margin-bottom:28px}
 .intro a:not(.watch) {color:#7ffadd}
 .links {display:flex;flex-wrap:wrap;gap:10px 20px;padding:12px 0;border-block:1px solid #c7d8df}
+.prepare textarea {
+  box-sizing: border-box;
+  width: 100%;
+  font: 13px/1.5 ui-monospace, monospace;
+  white-space: pre;
+  overflow: auto;
+}

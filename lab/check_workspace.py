@@ -159,6 +159,7 @@ def contention():
                         int(caps.source_id.split(":")[-1]),
                         start + 2,
                         caps.activity,
+                        probe._access(conn),
                     )
                     durations.append((time.monotonic() - start) * 1000)
                     assert result.links and not result.partial

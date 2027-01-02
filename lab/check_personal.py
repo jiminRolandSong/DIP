@@ -326,7 +326,9 @@ def resume(root, password, source):
         sid = re.search(r'name="installation" value="([a-f0-9-]{36})"', card)[1]
         revision = re.search(r'name="revision" value="([a-f0-9-]{36})"', card)[1]
         path = f"/connection/{sid}"
-        assert "Sample verified" in client.get(path).text
+        receipt = client.get(path).text
+        assert "Sample verified" in receipt
+        assert "pg_stat_statements is not installed" in receipt
         for command in ("pause", "resume", "verify"):
             subprocess.run(["./dip-workspace", command, "guided"], check=True)
             if command == "pause":

@@ -9,7 +9,7 @@ from uuid import UUID
 STEP = timedelta(seconds=15)
 BASE = timedelta(minutes=5)
 CURRENT = timedelta(minutes=1)
-VERSION = "2"
+VERSION = "3"
 THRESHOLDS = {
     "min_calls": 20,
     "mean_ratio": 2,
@@ -58,8 +58,6 @@ def problem(rows: list[Frame], start: datetime, end: datetime) -> str | None:
         q = b.quality
         if q.get("statements") != "available":
             return q.get("statements", q.get("transactions", "unavailable"))
-        if q.get("truncated"):
-            return "truncated"
         if q.get("clock_skew") or not isfinite(b.tick):
             return "clock"
         if b.evictions is None or b.reset is None or b.restart is None:

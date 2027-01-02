@@ -32,6 +32,6 @@ Local release preparation, isolated M21 benchmarks, the disposable M22 network r
 - Read [requirements](docs/REQUIREMENTS.md), [architecture](docs/ARCHITECTURE.md) and [security](docs/SECURITY.md) before changing behavior. Record material boundary changes in a new ADR and update linked contracts.
 - Keep vendor SQL inside adapters. Keep analysis independent of I/O. Pass explicit times, units, scope and quality into every rule.
 - Never use company or customer inputs, including sanitized exports. Never commit secrets, local captures, volumes, model prompts with real data or connection strings.
-- Observation must remain read-only. Only the isolated lab and the bounded M23.4 workload may change a target, and only a dedicated synthetic one. [ADR 0022](docs/adr/0022-hosted-agent-workload.md) holds the single exception for pg_read_all_stats. Never add a general SQL execution endpoint.
+- Observation must remain read-only. Only the isolated lab and the bounded M23.4 workload may change a target, and only a dedicated synthetic one. [ADR 0022](docs/adr/0022-hosted-agent-workload.md) and [ADR 0048](docs/adr/0048-ordinary-databases.md) hold the only exceptions for pg_read_all_stats. Never add a general SQL execution endpoint.
 - Pair each behavior change with relevant tests from the [test strategy](docs/TEST_STRATEGY.md). Include negative cases for privileges, gaps and false positives where applicable.
 - Keep changes small. Report checks run, skipped checks and residual risks. Keep the verified commands in README current.
