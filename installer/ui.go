@@ -435,7 +435,7 @@ func edit(i int, text string, flags uintptr) {
 }
 
 func caption(text string, x, y, w int) {
-	place("STATIC", text, 0x80, box{x, y, w, 16}, 0, label)
+	place("STATIC", text, 0x80, box{x, y, w, 18}, 0, label)
 }
 
 func open(instance uintptr) bool {
