@@ -78,7 +78,7 @@ function chart(id, points, series, empty) {
 }
 
 function render(
-  { heartbeat, agent, points, schedule, clock },
+  { heartbeat, agent, points, schedule, clock, quiet },
   offline = false,
 ) {
   const latest = points.at(-1);
@@ -104,8 +104,10 @@ function render(
   el("active").textContent = number(active);
   el("waits").textContent = number(waits);
   el("mean").textContent =
-    number(mean, mean < 100 ? 1 : 0) +
-    (mean >= 0 && mean !== null ? " ms" : "");
+    recent && !offline && quiet && mean === null
+      ? "No completed statements"
+      : number(mean, mean < 0.1 ? 3 : mean < 100 ? 1 : 0) +
+        (mean >= 0 && mean !== null ? " ms" : "");
   const signal = recent ? signalOf(codes) : "unknown";
   el("finding").dataset.signal = signal;
   el("signal").textContent = latest

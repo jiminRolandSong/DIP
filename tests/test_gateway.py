@@ -633,3 +633,32 @@ def test_mid_window_statement_reset_blocks_relative_ranking():
     view = feed_of(samples).snapshot(START + 92)
     assert not view["queries"]
     assert view["points"][-1][5] == 5.0
+
+
+def test_quiet_is_verified_fresh_and_reversible():
+    samples = [drift(i, calls=0) for i in range(6)]
+    feed = feed_of(samples)
+    now = START + 76
+    view = feed.snapshot(now)
+    assert view["quiet"] == 4 and view["points"][-1][5] is None
+    assert not view["queries"]
+    assert "quiet" not in feed.snapshot(now + 45)
+    feed.record(drift(6))
+    view = feed.snapshot(now + 15)
+    assert "quiet" not in view and view["points"][-1][5] == 5
+    assert view["queries"]
+    samples[-1] = samples[-1].model_copy(
+        update={"queries": samples[-1].queries.model_copy(update={"truncated": True})}
+    )
+    assert "quiet" not in feed_of(samples).snapshot(now)
+    assert "quiet" not in feed_of([samples[0], samples[3]]).snapshot(now)
+
+
+def test_incidents_resume_only_after_clean_window():
+    feed = feed_of([drift(i) for i in range(6)])
+    for i in range(6, 31):
+        feed.record(drift(i, offset=0))
+        view = feed.snapshot(START + 15 * i + 2)
+        if i < 30:
+            assert view["points"][-1][6] is None
+    assert "clock" not in view and view["points"][-1][6] == []

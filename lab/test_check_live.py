@@ -103,3 +103,10 @@ def test_clock_notice_is_bounded():
     live.latest(feed(clock="relative"))
     with pytest.raises(ValueError, match="Unexpected clock state"):
         live.latest(feed(clock="unexpected"))
+
+
+def test_quiet_is_a_bounded_interval_count():
+    live.latest(feed(quiet=4))
+    for invalid in (True, 0, 5, "idle"):
+        with pytest.raises(ValueError, match="quiet"):
+            live.latest(feed(quiet=invalid))

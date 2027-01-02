@@ -241,6 +241,33 @@ async function screen(browser, width) {
       ),
     );
   }
+  snapshot = {
+    ...full(),
+    quiet: 4,
+    schedule: null,
+    queries: [],
+    points: [
+      [16, 0, 0, 1, 0, null, null],
+      [1, 0, 0, 1, 0, null, null],
+    ],
+  };
+  await page.clock.fastForward(15100);
+  await page
+    .getByText("No completed statements", { exact: true })
+    .waitFor({ timeout: 5000 });
+  await page
+    .getByText("No completed statements in the last minute.")
+    .waitFor({ timeout: 5000 });
+  snapshot = {
+    ...snapshot,
+    points: [[76, 0, 0, 1, 0, 0.034, null], ...snapshot.points],
+  };
+  await page.clock.fastForward(15100);
+  await page.getByText("Last 0.034 ms · 76s ago").waitFor({ timeout: 5000 });
+  await text("mean", "—");
+  await page
+    .getByText("1 interval", { exact: true })
+    .waitFor({ timeout: 5000 });
   for (const [data, status, mean] of [
     [{ heartbeat: 2, points: [[46, 7, 0, 1, 0, 1, []]] }, "Stale sample", "—"],
     [

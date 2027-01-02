@@ -119,3 +119,5 @@ Report visible client states, statements and transactions lasting at least 60 se
 ## M29 · Weekly reports and evidence review
 
 [Weekly reporting](M29_BRIEFING.md) must distinguish gaps from failed polls. External review requires fresh consent, verified evidence and deterministic fallback. The public dashboard must preserve polling limits.
+
+[ADR 0045](adr/0045-light-demo.md) limits synthetic light reads and distinguishes verified quiet intervals from missing measurements.

@@ -91,6 +91,19 @@ const path = require("node:path");
         .getByText("Database and Agent clocks differ")
         .waitFor({ timeout: 5000 });
       assert.match(await page.locator("#reason").innerText(), /elapsed time/);
+      snapshot = {
+        ...snapshot,
+        quiet: 1,
+        points: [[2, 0, 0, 1, 0, null, null]],
+      };
+      await page.clock.fastForward(15100);
+      await page
+        .getByText("No completed statements", { exact: true })
+        .waitFor({ timeout: 5000 });
+      assert.equal(
+        await page.locator("#mean").textContent(),
+        "No completed statements",
+      );
       for (const [data, status] of [
         [{ heartbeat: 2, points: [[46, 7, 0, 1, 0, 1, []]] }, "Stale sample"],
         [

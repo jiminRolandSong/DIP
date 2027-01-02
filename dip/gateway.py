@@ -121,8 +121,8 @@ def statement_pair(a: dict, b: dict) -> bool:
     )
 
 
-def mean_ms(previous: dict, current: dict) -> float | None:
-    """Mean time of tracked statements that finished between two samples."""
+def statement_delta(previous: dict, current: dict) -> tuple[int, int] | None:
+    """Counts and microseconds, including verified quiet intervals."""
     a, b = (p.get("queries") or {} for p in (previous, current))
     if not statement_pair(a, b):
         return None
@@ -133,7 +133,14 @@ def mean_ms(previous: dict, current: dict) -> float | None:
         old = before.get(g["group"], {"calls": 0, "execution_us": 0})
         calls += g["calls"] - old["calls"]
         time_us += g["execution_us"] - old["execution_us"]
-    return round(time_us / calls / 1000, 3) if calls > 0 and time_us >= 0 else None
+    if not calls and time_us:
+        return None
+    return calls, time_us
+
+
+def mean_ms(previous: dict, current: dict) -> float | None:
+    delta = statement_delta(previous, current)
+    return round(delta[1] / delta[0] / 1000, 3) if delta and delta[0] else None
 
 
 def ranked(rows: list[dict], labels: dict[str, int]) -> list[list]:
@@ -239,6 +246,7 @@ class Feed:
         self.points: list[tuple] = []
         self.clock_warning: str | None = None
         self.labels: dict[str, int] = {}
+        self.quiet = 0
         self.queries: list[list] = []
         self.since: int | None = None
         self.found: dict[int, tuple] = {}
@@ -347,6 +355,13 @@ class Feed:
         comparable = len(recent) > MINUTE and all(
             r["commits_per_s"] is not None for r in recent[1:]
         )
+        self.quiet = 0
+        for a, b in reversed(list(pairwise(recent))):
+            if b["commits_per_s"] is None or statement_delta(
+                a["payload"], b["payload"]
+            ) != (0, 0):
+                break
+            self.quiet += 1
         if len(self.labels) > 500:  # Statistics hold 100 groups. Bound churn.
             self.labels.clear()
             self.found.clear()  # Its numbers would point at other groups.
@@ -376,6 +391,8 @@ class Feed:
     def snapshot(self, now: int) -> dict:
         beat = self.beat if self.beat and self.beat.observed > now - 600 else None
         extra = {}
+        if self.quiet and self.points and 0 <= now - self.points[-1][0] < 45:
+            extra["quiet"] = self.quiet
         if self.clock_warning and self.points and 0 <= now - self.points[-1][0] < 45:
             extra["clock"] = self.clock_warning
         if self.coverage:
