@@ -93,7 +93,12 @@ Do not delete the store. Keep the release branch while services pin its commit.
 - Listener certificates expire after 365 days without automatic renewal.
 - The single free rate-limit rule covers these paths on every host in the zone.
 - The in-app login limit is shared by all visitors, 20 attempts a minute.
-- Seal the secret variables in the Railway dashboard.
+- Five secret variables must be sealed in the Railway dashboard: RECEIVER_PASSWORD,
+  DIP_RECEIVER_KEY_PEM, WORKSPACE_PASSWORD, DIP_WORKSPACE_KEY_PEM and TUNNEL_TOKEN.
+  Confirm with `deploy.private_setup audit`.
+- The console was used once, before its failure handling and target checks were
+  strengthened in review. The new version has run against the lab store and a
+  simulated CLI, not yet against the real Railway CLI.
 
 ## M29.20.6 readiness
 

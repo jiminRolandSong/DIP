@@ -115,12 +115,54 @@ with connect("postgres", (root / "postgres").read_text()) as admin:
         pass
     else:
         raise AssertionError("Invitation issued before the overlay")
-    assert private_setup.overlay(admin, connect)
-    assert not private_setup.overlay(admin, connect)
-    assert not any(login_state(admin).values())
-    passwords = {
-        role: private_setup.unlock(admin, role) for role in ("receiver", "workspace")
+    assert not private_setup.active(admin)
+
+    published: dict = {service: {} for service in private_setup.PUBLISHED}
+    budget = [4]  # Writes before the stand-in CLI fails.
+
+    def cli(*args: str, service: str, value: str | None = None) -> str:
+        if args[1] == "list":
+            return json.dumps(published[service])
+        if not budget[0]:
+            raise ValueError("Railway CLI refused")
+        budget[0] -= 1
+        published[service][args[2]] = value
+        return ""
+
+    def provision(writes: int, rotate: bool = False) -> bool:
+        budget[0] = writes
+        try:
+            private_setup.provision(
+                admin,
+                connect,
+                cli,
+                host="unused",
+                store_ca=(root / "server.crt").read_text(),
+                token="t" * 60,
+                rotate=rotate,
+            )
+        except ValueError:
+            return False
+        return True
+
+    # A first apply that fails half way opens no login and can be repeated.
+    assert not provision(4)
+    assert private_setup.inspect(admin) and not any(login_state(admin).values())
+    assert provision(99)
+    assert login_state(admin) == {
+        "migrator": False,
+        "dip_maintenance": False,
+        "receiver": True,
+        "workspace": True,
     }
+    sealed = json.loads(json.dumps(published))
+    passwords = {
+        role: sealed[f"dip-{role}"][f"{role.upper()}_PASSWORD"]
+        for role in private_setup.SERVICES
+    }
+    # A live deployment refuses apply. A failed rotation leaves it working.
+    assert not provision(99) and published == sealed
+    assert not provision(4, rotate=True) and published != sealed
     for role, password in passwords.items():
         with connect(role, password) as conn:
             try:
@@ -131,19 +173,17 @@ with connect("postgres", (root / "postgres").read_text()) as admin:
                 raise AssertionError("Service login reads tenant tables")
 
     plan = render(json.loads(Path("deploy/private/example.json").read_text()))
-    sealed = private_setup.bundle(
-        passwords, (root / "server.crt").read_text(), "t" * 60
-    )
     for service, suffix, image in (
         ("dip-receiver", "api", "dip-receiver-check"),
         ("dip-workspace", "web", "dip-workspace-check"),
     ):
         # The lab has no pooler username mapping. Everything else is as reviewed.
-        settings = plan[service]["settings"] | {
+        settings = plan[service]["settings"] | sealed[service]
+        settings |= {
             "DIP_STORE_PROFILE": "supabase-direct",
             "STORE_HOST": f"db.{REF}.supabase.co",
         }
-        start(service, suffix, image, settings | sealed[service])
+        start(service, suffix, image, settings)
     trust = {
         "workspace_ca": sealed["dip-tunnel"]["DIP_WORKSPACE_CA_PEM"],
         "receiver_ca": sealed["dip-workspace"]["DIP_RECEIVER_CA_PEM"],

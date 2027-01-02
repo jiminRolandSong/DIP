@@ -22,12 +22,18 @@ code immediately before the first signup and closes any earlier unused one.
 The migrator login is open only during these steps and is locked afterwards,
 also on failure.
 
+Service logins open only after every setting is published, in one transaction.
+An open login therefore marks a live deployment and `apply` refuses it.
+Replacing credentials is a separate, confirmed `rotate`. The console accepts
+only a Railway project that reports the dedicated name and services and is
+already assigned to the given store.
+
 The owner raised the total ceiling to USD 20 a month on January 3, 2027.
 Offline budget checks now ask for review at USD 18 and stop at USD 20. Older
 documents that mention USD 13 and 15 describe earlier decisions.
 
 Consequences: certificates expire after 365 days and nothing renews them
-automatically. Rerunning the console rotates both service passwords and all
-certificates, and requires a redeploy of all three services. Cloudflare can
+automatically. `rotate` replaces both service passwords and all certificates.
+New database connections then fail until all three services are redeployed. Cloudflare can
 read traffic between its edge and the connector. Railway and the Cloudflare
 account holder remain trusted administrators.

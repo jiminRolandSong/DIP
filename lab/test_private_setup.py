@@ -42,6 +42,10 @@ def test_bundle_matches_reviewed_plan(material):
             for name in ("dip-receiver", "dip-workspace", "dip-tunnel")
         )
     }
+    assert {k: [*v, "STORE_HOST"] for k, v in material.items()} == {
+        k: [*v, *(["STORE_HOST"] if k == "dip-tunnel" else [])]
+        for k, v in private_setup.PUBLISHED.items()
+    }
     workspace = material["dip-workspace"]
     assert material["dip-receiver"]["RECEIVER_PASSWORD"] not in workspace.values()
     # Distinct trust. The connector and the Workspace receive public CAs only.
@@ -148,6 +152,201 @@ def test_secrets_travel_through_stdin(material, monkeypatch, capsys):
     assert calls[0][1] == material["dip-receiver"]["RECEIVER_PASSWORD"]
     assert all("--skip-deploys" in c and "staging" in c for c, _ in calls)
     assert not any(v in seen or v in str(refused.value) for v in values)
+
+
+REF, DEMO = "a" * 20, "b" * 20
+UUID_ = "00000000-0000-0000-0000-000000000001"
+
+
+class Railway:
+    """A signed-in CLI with one project. Optionally fails at the nth write."""
+
+    def __init__(self, fail=None):
+        self.fail, self.writes = fail, []
+        self.name = "dip-private"
+        self.store = {
+            "dip-receiver": {"DIP_SUPABASE_REF": REF},
+            "dip-workspace": {
+                "DIP_SUPABASE_REF": REF,
+                "DIP_PRIVATE_STORE_REF": REF,
+                "DIP_DEMO_STORE_REF": DEMO,
+            },
+            "dip-tunnel": {},
+        }
+
+    def __call__(self, *args, service=None, value=None):
+        if args[0] == "status":
+            edges = [{"node": {"name": name}} for name in self.store]
+            return json.dumps(
+                {
+                    "id": UUID_,
+                    "name": self.name,
+                    "services": {"edges": edges},
+                    "environments": {"edges": [{"node": {"name": "staging"}}]},
+                }
+            )
+        if args[:2] == ("variable", "list"):
+            return json.dumps(self.store[service])
+        assert args[:2] == ("variable", "set") and "--skip-deploys" in args
+        if len(self.writes) == self.fail:
+            raise ValueError("Railway CLI refused variable set")
+        self.writes.append((service, args[2]))
+        self.store[service][args[2]] = value
+        return ""
+
+
+class Store:
+    """Role state only. Real SQL runs in lab/check_private.py."""
+
+    def __init__(self, monkeypatch, logins=False, broken=False):
+        self.logins, self.passwords, self.broken = logins, {}, broken
+        monkeypatch.setattr(private_setup, "active", lambda _: self.logins)
+        monkeypatch.setattr(private_setup, "inspect", lambda _: True)
+        monkeypatch.setattr(private_setup, "activate", self.activate)
+        monkeypatch.setattr(private_setup.time, "sleep", lambda _: None)
+
+    def activate(self, admin, passwords):
+        self.logins, self.passwords = True, passwords
+
+    def connect(self, role, password):
+        if self.broken:
+            raise private_setup.psycopg.OperationalError("refused")
+        assert self.passwords[role] == password
+        return type("Conn", (), {"close": lambda self: None})()
+
+
+def provision(store, run, **options):
+    private_setup.provision(
+        None,
+        store.connect,
+        run,
+        host="aws-0-ap-northeast-2.pooler.supabase.com",
+        store_ca="ca",
+        token=TOKEN,
+        **options,
+    )
+
+
+TOTAL = sum(map(len, private_setup.PUBLISHED.values()))
+
+
+@pytest.mark.parametrize("fail", [0, 1, 6, TOTAL - 1])
+@pytest.mark.parametrize("rotate", [False, True])
+def test_partial_publication_never_touches_logins(monkeypatch, capsys, fail, rotate):
+    store, run = Store(monkeypatch, logins=rotate), Railway(fail)
+    with pytest.raises(ValueError):
+        provision(store, run, rotate=rotate)
+    assert len(run.writes) == fail
+    # The switch never happened, so running services keep their passwords.
+    assert store.passwords == {} and store.logins is rotate
+    out = capsys.readouterr().out
+    assert "Database logins were not changed" in out
+    assert not any(v in out for g in run.store.values() for v in g.values())
+    # The same command finishes the job with one consistent set.
+    run.fail = None
+    provision(store, run, rotate=rotate)
+    assert not private_setup.audit(run)["missing"]
+    for role, password in store.passwords.items():
+        assert run.store[f"dip-{role}"][f"{role.upper()}_PASSWORD"] == password
+
+
+def test_apply_never_replaces_credentials(monkeypatch):
+    store, run = Store(monkeypatch), Railway()
+    provision(store, run)
+    writes, passwords = list(run.writes), store.passwords
+    for logins in (True, False):  # Live, or locked after an incident.
+        store.logins = logins
+        with pytest.raises(ValueError, match="already has credentials"):
+            provision(store, run)
+    # A live login alone is enough, even when settings look incomplete.
+    store.logins = True
+    with pytest.raises(ValueError, match="already has credentials"):
+        provision(store, Railway())
+    assert run.writes == writes and store.passwords is passwords
+
+
+def test_unconfirmed_switch_is_reported(monkeypatch, capsys):
+    store, run = Store(monkeypatch, broken=True), Railway()
+    with pytest.raises(private_setup.psycopg.OperationalError):
+        provision(store, run)
+    assert "Run check, then rotate" in capsys.readouterr().out
+
+
+def test_target_identity():
+    def check(change=None, project=UUID_, ref=REF, demo=DEMO):
+        run = Railway()
+        if change:
+            change(run)
+        private_setup.identify(run, private_setup.UUID(project), ref, demo)
+
+    check()
+    for change in (
+        lambda r: setattr(r, "name", "dip-staging"),
+        lambda r: setattr(r, "name", "DIP"),
+        lambda r: r.store.pop("dip-tunnel"),
+        lambda r: r.store.update({"dip-agent": {}}),
+        lambda r: r.store["dip-receiver"].update(DIP_SUPABASE_REF=DEMO),
+        lambda r: r.store["dip-workspace"].update(DIP_SUPABASE_REF=DEMO),
+        lambda r: r.store["dip-workspace"].pop("DIP_DEMO_STORE_REF"),
+    ):
+        with pytest.raises(ValueError):
+            check(change)
+    for values in (
+        {"project": UUID_[:-1] + "2"},
+        {"ref": DEMO, "demo": REF},
+        {"ref": DEMO},
+        {"demo": REF},
+        {"demo": "c" * 20},
+    ):
+        with pytest.raises(ValueError):
+            check(**values)
+
+
+@pytest.mark.parametrize("action", ["apply", "rotate", "invite", "lock", "check"])
+def test_wrong_target_stops_before_any_prompt(monkeypatch, action):
+    run = Railway()
+    run.name = "dip-staging"
+
+    def forbidden(*_):
+        raise AssertionError("Prompted or connected for the wrong target")
+
+    for name in ("getpass", "managed", "locate"):
+        monkeypatch.setattr(private_setup, name, forbidden)
+    monkeypatch.setattr("builtins.input", forbidden)
+    monkeypatch.setattr(private_setup, "railway", lambda _: run)
+    monkeypatch.setattr(private_setup.sys.stdin, "isatty", lambda: True, raising=False)
+    argv = ["x", action, "--ref", REF, "--demo-ref", DEMO, "--project", UUID_]
+    monkeypatch.setattr(private_setup.sys, "argv", argv)
+    with pytest.raises(SystemExit, match="not the dedicated dip-private"):
+        private_setup.main()
+    assert not run.writes
+
+
+def test_audit_reports_names_only(monkeypatch, capsys):
+    store, run = Store(monkeypatch), Railway()
+    provision(store, run)
+    capsys.readouterr()
+    sensitive = {
+        f"{service} {name}"
+        for service, names in private_setup.PUBLISHED.items()
+        for name, secret in names.items()
+        if secret
+    }
+    report = private_setup.audit(run)
+    assert set(report["unsealed"]) == sensitive and len(sensitive) == 5
+    assert not any(v in json.dumps(report) for v in store.passwords.values())
+    for item in sensitive:
+        service, name = item.split()
+        run.store[service][name] = None  # How the CLI reports a sealed variable.
+    assert private_setup.audit(run) == {"missing": [], "unsealed": []}
+    del run.store["dip-tunnel"]["TUNNEL_TOKEN"]
+    assert private_setup.audit(run)["missing"] == ["dip-tunnel TUNNEL_TOKEN"]
+
+
+def test_cli_output_is_never_quoted():
+    with pytest.raises(ValueError) as refused:
+        private_setup.load("RECEIVER_PASSWORD=hunter2")
+    assert "hunter2" not in str(refused.value) and not refused.value.__context__
 
 
 def test_connector_isolation(connector):

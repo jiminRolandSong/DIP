@@ -62,20 +62,57 @@ Workspace receives the receiver trust CA. Never pass a signing key.
 
 ## Operator console
 
-Run on a trusted PC with the synced checkout and a signed-in Railway CLI.
-Download the CA from the private Supabase project (Database, SSL). Create the
-three services first. All identifiers below are public. Secrets are prompted.
-The console detects the Seoul session pooler and stores it as STORE_HOST.
+Run on a trusted PC with the synced checkout and a current, signed-in Railway
+CLI. Download the CA from the private Supabase project (Database, SSL). Create
+the three services and apply their reviewed settings first. All identifiers
+below are public. Secrets are prompted. The console detects the Seoul session
+pooler and stores it as STORE_HOST.
 
 ```sh
-uv run python -m deploy.private_setup check --ref REF --ca CA.crt
-uv run python -m deploy.private_setup apply --ref REF --ca CA.crt --project UUID
+uv run python -m deploy.private_setup audit --ref REF --demo-ref DEMO --project UUID
+uv run python -m deploy.private_setup check --ref REF --demo-ref DEMO --project UUID --ca CA.crt
+uv run python -m deploy.private_setup apply --ref REF --demo-ref DEMO --project UUID --ca CA.crt
 ```
 
-`apply` locks migrator again, leaves signup impossible and deploys nothing.
-It can be rerun. Each run rotates the service passwords and certificates, so
-redeploy all three services together. `invite` prints one owner code and is
-reserved for the first signup. `lock` disables all four database logins.
+Every action first verifies its target, before any prompt or change. Railway
+must report the given project as `dip-private` with only its three services in
+`staging`. Their settings must name the same private and excluded demo stores.
+The public demo and the production project fail this check. The database must
+then show the expected roles and owner, without the demo retention marker.
+
+| Action | Effect |
+| --- | --- |
+| audit | Lists missing and unsealed names. Needs no database password |
+| check | Adds the store state. Changes nothing |
+| apply | First setup only. Refuses a deployment that already has credentials |
+| rotate | Replaces both passwords and all certificates after a typed confirmation |
+| invite | Prints one owner code. Reserved for the first signup |
+| lock | Disables all four database logins |
+
+`apply` and `rotate` publish every setting first and switch both database
+logins last, in one transaction. Nothing is deployed. If publishing stops part
+way, the logins are unchanged and running services continue. Do not redeploy
+then, because the stored settings are mixed. Repeat the same command until it
+finishes. After a completed `rotate`, redeploy all three services at once. New
+database connections fail until that is done.
+
+Seal the five values audit reports as unsealed in the Railway dashboard: open
+the service, Variables, the menu beside the name, then Seal. The CLI cannot
+seal an existing variable and sealing cannot be undone. Run audit again.
+It reads the remaining values in memory to tell them apart and prints names only.
+
+## Pinned release and branch
+
+All three services run snapshot `ce67f15` of branch
+`claude/project-thread-hdvfpg`. Do not delete that branch, also after the pull
+request is merged, and do not force-push it. A squash merge does not carry the
+snapshot into main, so Railway could no longer build it again. Before removing
+the branch, pin all three services to a newer snapshot on another kept branch
+and verify them. Merging or pushing never deploys by itself.
+
+To release again, create the snapshot on a kept branch, compare it with the
+reviewed commit, change the pinned commit of each service and repeat the live
+checks in the [rollout record](M29_20_PRIVATE_BETA.md).
 
 ## Edge plan
 

@@ -25,10 +25,31 @@ import psycopg
 from psycopg import sql
 
 from deploy.hosted import verifier
+from dip.cloud_workspace import check_store_assignment
 
 ROOT = Path(__file__).parent
 SERVICES = ("receiver", "workspace")
 ROLES = ("migrator", *SERVICES, "dip_maintenance")
+PROJECT = "dip-private"
+# Everything the console publishes. True marks what must never be readable again.
+PUBLISHED = {
+    "dip-receiver": {
+        "RECEIVER_PASSWORD": True,
+        "DIP_CA_PEM": False,
+        "DIP_RECEIVER_CERT_PEM": False,
+        "DIP_RECEIVER_KEY_PEM": True,
+        "STORE_HOST": False,
+    },
+    "dip-workspace": {
+        "WORKSPACE_PASSWORD": True,
+        "DIP_CA_PEM": False,
+        "DIP_WORKSPACE_CERT_PEM": False,
+        "DIP_WORKSPACE_KEY_PEM": True,
+        "DIP_RECEIVER_CA_PEM": False,
+        "STORE_HOST": False,
+    },
+    "dip-tunnel": {"TUNNEL_TOKEN": True, "DIP_WORKSPACE_CA_PEM": False},
+}
 Connect = Callable[[str, str], psycopg.Connection]
 
 
@@ -107,6 +128,8 @@ def inspect(admin: psycopg.Connection) -> bool:
           AND (SELECT nspowner='migrator'::regrole FROM pg_namespace WHERE nspname='tenancy')
           AND to_regprocedure('tenancy.remote_push(text,boolean,jsonb)') IS NOT NULL
           AND to_regprocedure('tenancy.prune(integer)') IS NOT NULL
+          AND NOT EXISTS (SELECT FROM pg_class WHERE relname='demo_scope'
+            AND relnamespace=to_regnamespace('tenancy'))
           AND count(*)=4 AND bool_and(NOT (rolsuper OR rolcreatedb OR rolcreaterole
             OR rolreplication OR rolbypassrls
             OR EXISTS (SELECT FROM pg_auth_members WHERE member=pg_roles.oid))),
@@ -130,6 +153,26 @@ def unlock(admin: psycopg.Connection, role: str) -> str:
         )
     )
     return password
+
+
+def active(admin: psycopg.Connection) -> bool:
+    """Service logins open only as the last step, so they mark a live deployment."""
+    row = admin.execute(
+        "SELECT bool_or(rolcanlogin) FROM pg_roles WHERE rolname = ANY(%s)",
+        (list(SERVICES),),
+    ).fetchone()
+    return not row or row[0] is not False
+
+
+def activate(admin: psycopg.Connection, passwords: dict[str, str]) -> None:
+    """Switch both service logins together, or neither."""
+    with admin.transaction():
+        for role in SERVICES:
+            admin.execute(
+                sql.SQL("ALTER ROLE {} LOGIN PASSWORD {}").format(
+                    sql.Identifier(role), sql.Literal(verifier(passwords[role]))
+                )
+            )
 
 
 def lock(admin: psycopg.Connection, role: str) -> None:
@@ -286,9 +329,10 @@ def railway(project: UUID) -> Callable:
         raise ValueError("Install and sign in to the Railway CLI first")
     target = ["--project", str(project), "--environment", "staging"]
 
-    def run(*args: str, service: str, value: str | None = None) -> str:
+    def run(*args: str, service: str | None = None, value: str | None = None) -> str:
+        scope = ["--service", service] if service else []
         done = subprocess.run(
-            [command, *args, *target, "--service", service],
+            [command, *args, *target, *scope],
             input=value,
             text=True,
             encoding="utf-8",
@@ -297,10 +341,65 @@ def railway(project: UUID) -> Callable:
         )
         if done.returncode:
             # The CLI's own output could repeat an input. Name the step only.
-            raise ValueError(f"Railway CLI refused {' '.join(args[:3])} for {service}")
+            step = " ".join(args[:3]) + (f" for {service}" if service else "")
+            raise ValueError(f"Railway CLI refused {step}")
         return done.stdout
 
     return run
+
+
+def load(text: str) -> dict:
+    """Parse CLI output. Never let a parser error quote it."""
+    try:
+        value = json.loads(text)
+    except ValueError:
+        value = None
+    if type(value) is not dict:
+        raise ValueError("Unexpected Railway CLI output. Update the CLI")
+    return value
+
+
+def variables(run: Callable, service: str) -> dict:
+    """Current variables. Sealed ones are None. Callers must not print values."""
+    return load(run("variable", "list", "--json", service=service))
+
+
+def identify(run: Callable, project: UUID, ref: str, demo: str) -> None:
+    """Refuse any Railway project or store except the assigned private pair.
+
+    The project is recognized by what Railway reports, not by the given UUID
+    alone. Its services must already be assigned to the given store.
+    """
+    status = load(run("status", "--json"))
+    try:
+        services = [edge["node"]["name"] for edge in status["services"]["edges"]]
+        scope = [edge["node"]["name"] for edge in status["environments"]["edges"]]
+        found = status["id"], status["name"], scope, sorted(services)
+    except (KeyError, TypeError):
+        found = None
+    if found != (str(project), PROJECT, ["staging"], sorted(PUBLISHED)):
+        raise ValueError("This is not the dedicated dip-private Railway project")
+    workspace, receiver = (variables(run, f"dip-{role}") for role in SERVICES[::-1])
+    check_store_assignment(ref, demo, str(workspace.get("DIP_SUPABASE_REF")))
+    if (
+        workspace.get("DIP_PRIVATE_STORE_REF") != ref
+        or workspace.get("DIP_DEMO_STORE_REF") != demo
+        or receiver.get("DIP_SUPABASE_REF") != ref
+    ):
+        raise ValueError("Private store assignment mismatch")
+
+
+def audit(run: Callable) -> dict:
+    """Names only. Report what is published and which secrets are not sealed."""
+    report = {"missing": [], "unsealed": []}
+    for service, names in PUBLISHED.items():
+        current = variables(run, service)
+        for name, sensitive in names.items():
+            if name not in current:
+                report["missing"].append(f"{service} {name}")
+            elif sensitive and current[name] is not None:
+                report["unsealed"].append(f"{service} {name}")
+    return report
 
 
 def publish(run: Callable, values_by_service: dict) -> None:
@@ -318,6 +417,53 @@ def publish(run: Callable, values_by_service: dict) -> None:
             print(f"Set {service} {name}")
 
 
+def provision(
+    admin: psycopg.Connection,
+    connect: Connect,
+    run: Callable,
+    *,
+    host: str,
+    store_ca: str,
+    token: str,
+    rotate: bool = False,
+) -> None:
+    """Publish every setting first and switch the database logins last.
+
+    Nothing is deployed and running containers keep their settings, so a failure
+    before the switch leaves them working with the old passwords.
+    """
+    if not rotate and (active(admin) or not audit(run)["missing"]):
+        raise ValueError(
+            "This deployment already has credentials. apply never replaces them"
+        )
+    if rotate and not inspect(admin):
+        raise ValueError("Nothing to rotate. Use apply first")
+    print("Overlay applied" if overlay(admin, connect) else "Overlay kept")
+    passwords = {role: secrets.token_urlsafe(48) for role in SERVICES}
+    services = bundle(passwords, store_ca, token)
+    for role in SERVICES:
+        services[f"dip-{role}"]["STORE_HOST"] = host
+    try:
+        publish(run, services)
+    except BaseException:
+        print(
+            "Publishing stopped part way. Database logins were not changed and "
+            "running services keep working. Do not redeploy. Run the same "
+            "command again until it finishes."
+        )
+        raise
+    try:
+        activate(admin, passwords)
+        for role, password in passwords.items():
+            reach(connect, role, password).close()
+    except BaseException:
+        print(
+            "All settings are published but the new logins are not confirmed. "
+            "Do not redeploy. Run check, then rotate."
+        )
+        raise
+
+
 def verify_ca(path: Path) -> str:
     pem = path.read_text(encoding="ascii")
     if "PRIVATE KEY" in pem or "-----BEGIN CERTIFICATE-----" not in pem:
@@ -327,23 +473,40 @@ def verify_ca(path: Path) -> str:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("check", "apply", "invite", "lock"))
+    parser.add_argument(
+        "action", choices=("audit", "check", "apply", "rotate", "invite", "lock")
+    )
     parser.add_argument("--ref", required=True, help="private Supabase project")
+    parser.add_argument("--demo-ref", required=True, help="excluded demo project")
+    parser.add_argument(
+        "--project", type=UUID, required=True, help="private Railway project"
+    )
     parser.add_argument("--pooler", help="Seoul session pooler host, else detected")
-    parser.add_argument("--ca", type=Path, required=True, help="Supabase CA file")
-    parser.add_argument("--project", type=UUID, help="private Railway project")
+    parser.add_argument("--ca", type=Path, help="Supabase CA file")
     args = parser.parse_args()
     if not sys.stdin.isatty():
         sys.exit("Run this in an interactive terminal")
     try:
+        run = railway(args.project)
+        identify(run, args.project, args.ref, args.demo_ref)
+        if args.action == "audit":
+            report = audit(run)
+            print(json.dumps(report, indent=2))
+            if any(report.values()):
+                sys.exit("Not ready. Names above are missing or not sealed")
+            return
+        if not args.ca:
+            raise ValueError("Supply the Supabase CA file")
         store_ca = verify_ca(args.ca)
+        if args.action == "rotate":
+            print(
+                "This replaces both service passwords and all certificates. New "
+                "database connections fail until all three services are redeployed."
+            )
+            if input(f"Type 'rotate {PROJECT}' to continue: ") != f"rotate {PROJECT}":
+                raise ValueError("Not confirmed")
         token = ""
-        if args.action == "apply":
-            if not args.project:
-                raise ValueError("Supply the private Railway project")
-            run = railway(args.project)
-            for service in ("dip-receiver", "dip-workspace", "dip-tunnel"):
-                run("service", "status", "--json", service=service)
+        if args.action in ("apply", "rotate"):
             token = getpass("Tunnel token (hidden): ").strip()
             if not re.fullmatch(r"[A-Za-z0-9+/_=-]{40,1024}", token):
                 raise ValueError("Unexpected tunnel token")
@@ -356,7 +519,8 @@ def main() -> None:
         with connect("postgres", password) as admin:
             ready = inspect(admin)
             if args.action == "check":
-                print(json.dumps({"store": "expected", "overlay": ready}))
+                state = {"overlay": ready, "service_logins": active(admin)}
+                print(json.dumps({"store": "expected"} | state | audit(run)))
             elif args.action == "lock":
                 for role in ROLES:
                     lock(admin, role)
@@ -365,19 +529,22 @@ def main() -> None:
                 print("Single-use owner code, valid for 24 hours. Keep it private:")
                 print(invite(admin, connect))
             else:
-                print("Overlay applied" if overlay(admin, connect) else "Overlay kept")
-                passwords = {role: unlock(admin, role) for role in SERVICES}
-                for role, password in passwords.items():
-                    reach(connect, role, password).close()
-                services = bundle(passwords, store_ca, token)
-                for role in SERVICES:
-                    services[f"dip-{role}"]["STORE_HOST"] = host
-                publish(run, services)
+                provision(
+                    admin,
+                    connect,
+                    run,
+                    host=host,
+                    store_ca=store_ca,
+                    token=token,
+                    rotate=args.action == "rotate",
+                )
                 print("Done. Nothing was deployed.")
     except (ValueError, OSError) as error:
         sys.exit(f"Stopped. {error}")
     except psycopg.Error as error:
         sys.exit(f"Stopped. Database error {error.sqlstate or 'connection'}")
+    except KeyboardInterrupt:
+        sys.exit("Stopped by the operator")
 
 
 if __name__ == "__main__":
