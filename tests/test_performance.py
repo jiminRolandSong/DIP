@@ -196,6 +196,19 @@ def test_complete_view_has_no_notice():
     assert "setup guide" in notice("restricted", "mysql")
 
 
+def test_setup_sql_is_shown_for_copying_only():
+    from dip.personal import prepare
+
+    full, existing = prepare(), prepare(existing=True)
+    assert "CREATE ROLE observer" in full and "CREATE ROLE observer" not in existing
+    for page in (full, existing):
+        assert "dip.activity_v1" in page and "DROP ROLE observer" in page
+        assert "<form" not in page and "<input" not in page
+        # Pasted into any SQL client, so no psql commands outside comments.
+        code = [line for line in page.splitlines() if line.startswith("\\")]
+        assert not code
+
+
 def test_model_boundary(monkeypatch):
     monkeypatch.setenv("DIP_COPILOT", "1")
     mock = MagicMock()

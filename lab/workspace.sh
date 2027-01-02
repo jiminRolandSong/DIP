@@ -108,7 +108,7 @@ case ${1:-} in
       store -v bootstrap="$digest" -c 'SET ROLE migrator' -f - < deploy/personal.sql
     fi
     shop -c 'REVOKE TEMP ON DATABASE shop FROM PUBLIC'
-    shop < deploy/observer.sql
+    shop < dip/observer.sql
     key=$(openssl rand -hex 32)
     printf '%s\n%s\n' "$key" "$key" | shop -c '\password observer' 2>/dev/null
     printf '%s' "$key" > "$root/password"

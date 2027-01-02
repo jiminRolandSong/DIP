@@ -11,7 +11,7 @@ from dip.query_advisor import LABELS, TOPICS, Topic
 POSTGRESQL = {
     "restricted": (
         "Query statistics are hidden",
-        "PostgreSQL shows a login only its own statements. The database owner can choose to allow more. Know the risk first. Anyone holding the observer password can then read the SQL text and session details of every login on this server. DIP itself never reads or sends SQL text. To allow it, run <code>GRANT pg_read_all_stats TO observer WITH INHERIT TRUE, SET FALSE;</code> as an admin. <code>REVOKE pg_read_all_stats FROM observer;</code> undoes it.",
+        "PostgreSQL shows a login only its own statements. The database owner can add three read-only functions that return numbers and never SQL text. Open <strong>Check connection</strong> on the database card to copy the SQL.",
     ),
     "absent": (
         "pg_stat_statements is not installed",

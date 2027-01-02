@@ -22,7 +22,7 @@ WARNINGS = {
     "public_temp": "PUBLIC may create temporary tables here, the PostgreSQL default. Accepted, because DIP sessions are read-only. A stolen observer password could fill disk space with them. To close it, check your applications first, then REVOKE TEMP ON DATABASE ... FROM PUBLIC.",
 }
 NEXT = {
-    "restricted": "Query statistics of other logins are hidden. The database owner can review and run deploy/observer-stats.sql.",
+    "restricted": "Query statistics of other logins are hidden. The database owner can review and run dip/observer-functions.sql, which returns numbers only.",
     "absent": "pg_stat_statements is not installed in this database. The database owner can add it to shared_preload_libraries, restart and run CREATE EXTENSION pg_stat_statements.",
     "denied": "The observer cannot read pg_stat_statements. Grant USAGE on the schema that holds the extension.",
     "unsupported": "pg_stat_statements is installed but not loaded or tracking is off. Check shared_preload_libraries and pg_stat_statements.track.",

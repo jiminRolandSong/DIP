@@ -1,5 +1,6 @@
 from dataclasses import replace
 from time import monotonic
+from typing import Literal
 
 import psycopg
 from psycopg import sql
@@ -35,6 +36,18 @@ GRANTS = """
            has_database_privilege(d.oid,'TEMP')
     FROM pg_catalog.pg_roles r, pg_catalog.pg_database d
     WHERE r.rolname=current_user AND d.datname=current_database()
+"""
+
+# Installed by the owner from dip/observer-functions.sql. Preferred over the grant,
+# because they cannot return SQL text.
+FUNCTIONS = ("activity_v1", "statements_v1", "statements_info_v1")
+ACCESS = """
+    SELECT (SELECT count(*) FROM pg_catalog.pg_proc p
+            JOIN pg_catalog.pg_namespace n ON n.oid=p.pronamespace
+            WHERE n.nspname='dip' AND p.proname=ANY(%s) AND p.pronargs=0 AND p.prosecdef
+              AND has_schema_privilege(n.oid,'USAGE')
+              AND has_function_privilege(p.oid,'EXECUTE')),
+           pg_has_role('pg_read_all_stats','USAGE')
 """
 
 
@@ -90,7 +103,7 @@ class Postgres:
                         "denied", grants=tuple(found[:1] if powers[0] else found)
                     )
                 row = conn.execute("""
-                    SELECT d.datid, pg_has_role('pg_read_all_stats','USAGE'),
+                    SELECT d.datid,
                            (SELECT query_id IS NOT NULL FROM pg_catalog.pg_stat_activity WHERE pid=pg_backend_pid()),
                            current_setting('track_activities') = 'on',
                            current_setting('track_counts') = 'on'
@@ -98,7 +111,9 @@ class Postgres:
                 """).fetchone()
                 if not row:
                     raise ProbeError("unsupported")
-                oid, full, ids, activity, counts = row
+                oid, ids, activity, counts = row
+                access = self._access(conn)
+                full = access is not None
                 identity = source_identity(conn.info.server_version, oid)
                 if not counts:
                     raise ProbeError("unsupported")
@@ -108,7 +123,7 @@ class Postgres:
                 activity_status: Status = "available" if full else "restricted"
                 if not activity:
                     activity_status = "unsupported"
-                statements = self._statements(conn, full)
+                statements = self._statements(conn, access)
                 return Capabilities(
                     engine="postgresql",
                     version=conn.info.server_version,
@@ -123,6 +138,13 @@ class Postgres:
             raise ProbeError(reason(error)) from None
 
     @staticmethod
+    def _access(conn: psycopg.Connection) -> Literal["functions", "grant"] | None:
+        functions, grant = conn.execute(ACCESS, (list(FUNCTIONS),)).fetchone()
+        if functions == len(FUNCTIONS):
+            return "functions"
+        return "grant" if grant else None
+
+    @staticmethod
     def _extension(conn: psycopg.Connection) -> sql.Identifier | None:
         """Managed services install the extension outside public."""
         row = conn.execute("""
@@ -133,27 +155,53 @@ class Postgres:
         return sql.Identifier(row[0]) if row else None
 
     @classmethod
-    def _statements(cls, conn: psycopg.Connection, full: bool) -> Status:
+    def _sources(
+        cls, conn: psycopg.Connection, access: str | None
+    ) -> tuple[sql.Composable, sql.Composable] | None:
+        """Statement rows and their markers. None without the extension."""
+        schema = cls._extension(conn)
+        if schema is None:
+            return None
+        if access == "functions":
+            return sql.SQL("dip.statements_v1()"), sql.SQL("dip.statements_info_v1()")
+        rows = sql.SQL("""(SELECT dbid, userid, queryid, calls, total_exec_time
+            FROM {}.pg_stat_statements(false)
+            WHERE toplevel AND queryid IS NOT NULL
+              AND userid<>(SELECT oid FROM pg_catalog.pg_roles WHERE rolname=current_user))
+        """)
+        return rows.format(schema), sql.SQL("{}.pg_stat_statements_info").format(schema)
+
+    @classmethod
+    def _statements(cls, conn: psycopg.Connection, access: str | None) -> Status:
         try:
             with conn.transaction():
-                schema = cls._extension(conn)
-                if schema is None:
+                sources = cls._sources(conn, access)
+                if sources is None:
                     return "absent"
-                conn.execute(
-                    sql.SQL("""SELECT queryid, calls, total_exec_time
-                    FROM {}.pg_stat_statements(false) LIMIT 1""").format(schema)
-                )
+                if (
+                    access is None
+                    and not conn.execute("""
+                    SELECT has_schema_privilege(extnamespace,'USAGE')
+                    FROM pg_catalog.pg_extension WHERE extname='pg_stat_statements'
+                """).fetchone()[0]
+                ):
+                    # The functions need no such right, so do not ask for it.
+                    return "restricted"
+                rows, marker = sources
                 conn.execute(
                     sql.SQL(
-                        "SELECT dealloc, stats_reset FROM {}.pg_stat_statements_info"
-                    ).format(schema)
+                        "SELECT queryid, calls, total_exec_time FROM {} s LIMIT 1"
+                    ).format(rows)
+                )
+                conn.execute(
+                    sql.SQL("SELECT dealloc, stats_reset FROM {}").format(marker)
                 )
                 if (
                     conn.execute("SHOW pg_stat_statements.track").fetchone()[0]
                     == "none"
                 ):
                     return "unsupported"
-                return "available" if full else "restricted"
+                return "available" if access else "restricted"
         except psycopg.Error as error:
             return reason(error)
 
@@ -210,22 +258,31 @@ class Postgres:
         )
 
     def _sessions(
-        self, conn: psycopg.Connection, oid: int, deadline: float, activity: Status
+        self,
+        conn: psycopg.Connection,
+        oid: int,
+        deadline: float,
+        activity: Status,
+        access: str | None,
     ) -> Sessions | str:
         """Only the target sees PIDs. Query lock manager details on demand."""
         if activity not in ("available", "restricted"):
             return activity
         stop = min(deadline, monotonic() + 0.5)
+        functions = access == "functions"
+        source = sql.SQL(
+            "dip.activity_v1()" if functions else "pg_catalog.pg_stat_activity"
+        )
         try:
             with conn.transaction():
                 self._budget(conn, stop)
                 row = conn.execute(
-                    """
+                    sql.SQL("""
                     WITH clients AS (
                       SELECT state, wait_event_type,
                         floor(extract(epoch FROM statement_timestamp()-query_start))::bigint AS query_s,
                         floor(extract(epoch FROM statement_timestamp()-xact_start))::bigint AS tx_s
-                      FROM pg_catalog.pg_stat_activity
+                      FROM {source}
                       WHERE datid=%s AND pid<>pg_backend_pid() AND backend_type='client backend'
                         AND state IS NOT NULL AND state<>'disabled'
                     )
@@ -237,9 +294,9 @@ class Postgres:
                       max(query_s) FILTER (WHERE state='active' AND query_s>=0),
                       max(tx_s) FILTER (WHERE tx_s>=0),
                       count(*) FILTER (WHERE wait_event_type='Lock'),
-                      pg_has_role('pg_read_all_stats','USAGE')
+                      {functions} OR pg_has_role('pg_read_all_stats','USAGE')
                     FROM clients
-                """,
+                """).format(source=source, functions=sql.Literal(functions)),
                     (oid, LONG_SECONDS, LONG_SECONDS),
                 ).fetchone()
         except psycopg.Error as error:
@@ -263,10 +320,10 @@ class Postgres:
                     # Ordinals cannot be correlated across polls. Keep only same-DB
                     # visible clients and at most eight lock manager lookups.
                     edges = conn.execute(
-                        """
+                        sql.SQL("""
                         WITH clients AS MATERIALIZED (
                           SELECT pid,row_number() OVER () AS n,state,xact_start,wait_event_type
-                          FROM pg_catalog.pg_stat_activity
+                          FROM {source}
                           WHERE datid=%s AND pid<>pg_backend_pid() AND backend_type='client backend'
                             AND state IS NOT NULL AND state<>'disabled'
                         ), waiting AS MATERIALIZED (
@@ -285,7 +342,7 @@ class Postgres:
                           floor(extract(epoch FROM clock_timestamp()-b.xact_start))::bigint
                         FROM pairs p LEFT JOIN clients b ON b.pid=p.blocker
                         LEFT JOIN waits l ON p.pid=l.pid ORDER BY p.n,b.n
-                    """,
+                    """).format(source=source),
                         (oid,),
                     ).fetchall()
                 partial = len(edges) > 16
@@ -344,12 +401,8 @@ class Postgres:
                 ).fetchone()
                 if row is None:
                     raise ProbeError("unavailable")
-                if (
-                    capabilities.scope == "database"
-                    and not conn.execute(
-                        "SELECT pg_has_role('pg_read_all_stats','USAGE')"
-                    ).fetchone()[0]
-                ):
+                access = self._access(conn)
+                if capabilities.scope == "database" and access is None:
                     return Snapshot(*row, None, None, "restricted", "restricted")
                 active = waits = events = None
                 by_id = {}
@@ -358,16 +411,24 @@ class Postgres:
                     try:
                         with conn.transaction():
                             self._budget(conn, deadline)
-                            rows = conn.execute("""
+                            rows = conn.execute(
+                                sql.SQL("""
                                 SELECT usesysid, query_id,
                                        count(*), count(*) FILTER (WHERE wait_event_type='Lock'),
                                        count(*) FILTER (WHERE wait_event_type='IO'),
                                        count(*) FILTER (WHERE wait_event_type='LWLock'),
                                        count(*) FILTER (WHERE wait_event_type NOT IN ('IO','Lock','LWLock'))
-                                FROM pg_catalog.pg_stat_activity
+                                FROM {}
                                 WHERE datname=current_database() AND pid<>pg_backend_pid()
                                   AND state='active' GROUP BY 1, 2
-                            """).fetchall()
+                            """).format(
+                                    sql.SQL(
+                                        "dip.activity_v1()"
+                                        if access == "functions"
+                                        else "pg_catalog.pg_stat_activity"
+                                    )
+                                )
+                            ).fetchall()
                             active = sum(r[2] for r in rows)
                             waits = sum(r[3] for r in rows)
                             events = tuple(sum(r[n] for r in rows) for n in (4, 5, 6))
@@ -388,7 +449,7 @@ class Postgres:
                     point = replace(
                         point,
                         sessions=self._sessions(
-                            conn, oid, deadline, capabilities.activity
+                            conn, oid, deadline, capabilities.activity, access
                         ),
                     )
                 if capabilities.statements != "available":
@@ -396,22 +457,21 @@ class Postgres:
                 try:
                     with conn.transaction():
                         self._budget(conn, deadline)
-                        schema = self._extension(conn)
-                        if schema is None:
+                        sources = self._sources(conn, access)
+                        if sources is None:
                             return replace(point, statements="absent")
-                        marker = sql.SQL(
-                            "SELECT dealloc, stats_reset FROM {}.pg_stat_statements_info"
-                        ).format(schema)
+                        source, info = sources
+                        marker = sql.SQL("SELECT dealloc, stats_reset FROM {}").format(
+                            info
+                        )
                         before = conn.execute(marker).fetchone()
                         rows = conn.execute(
                             # Every login except the observer itself. Never the text.
                             sql.SQL("""
                             SELECT dbid, userid, queryid, calls, total_exec_time
-                            FROM {}.pg_stat_statements(false)
-                            WHERE dbid=%s AND toplevel AND queryid IS NOT NULL
-                              AND userid<>(SELECT oid FROM pg_catalog.pg_roles WHERE rolname=current_user)
+                            FROM {} s WHERE dbid=%s
                             ORDER BY total_exec_time DESC, userid, queryid LIMIT 101
-                        """).format(schema),
+                        """).format(source),
                             (oid,),
                         ).fetchall()
                         self._budget(conn, deadline)
