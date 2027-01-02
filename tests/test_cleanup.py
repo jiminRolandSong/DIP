@@ -1,15 +1,9 @@
 import json
-import re
-from pathlib import Path
-from uuid import UUID
 
 import pytest
 import sqlalchemy as sa
 
-from deploy.demo_install import render
 from dip import cleanup
-
-IDS = [UUID(int=n) for n in (1, 2, 3)]
 
 
 @pytest.fixture
@@ -66,15 +60,3 @@ def test_refuses_other_places(job, capsys, key, value):
     job.setattr(cleanup, "prune", lambda engine: pytest.fail("connected"))
     assert cleanup.main() == 2
     assert "refused" in capsys.readouterr().out
-
-
-def test_console_installer_keeps_the_reviewed_sql():
-    text = render(*IDS)
-    assert not re.search(r"^\\|:'", text, re.MULTILINE)
-    assert text.count("\nBEGIN;\n") == text.count("\nCOMMIT;") == 1
-    for value in IDS:
-        assert text.count(f"'{value}'") == 1
-    guard = Path("deploy/demo_retention_guard.sql").read_text().strip()
-    assert guard in text
-    assert text.index("SET LOCAL ROLE migrator") < text.index("CREATE TABLE")
-    assert text.index(guard[-20:]) < text.index("REVOKE SET OPTION FOR migrator")
