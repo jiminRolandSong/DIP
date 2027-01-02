@@ -108,6 +108,29 @@ def test_store_assignment(tmp_path):
             private_setup.managed(ref, host, tmp_path)
 
 
+def test_pooler_detection_stops_on_other_errors(monkeypatch, tmp_path):
+    tried = []
+
+    def managed(ref, host, ca):
+        def connect(role, password):
+            tried.append(host)
+            if "aws-0" in host:
+                raise private_setup.psycopg.OperationalError("Tenant or user not found")
+            if password == "wrong":
+                raise private_setup.psycopg.OperationalError("password authentication")
+            return type("Conn", (), {"close": lambda self: None})()
+
+        return connect
+
+    monkeypatch.setattr(private_setup, "managed", managed)
+    host, _ = private_setup.locate("a" * 20, tmp_path, "right")
+    assert host == "aws-1-ap-northeast-2.pooler.supabase.com" == tried[-1]
+    tried.clear()
+    with pytest.raises(private_setup.psycopg.OperationalError):
+        private_setup.locate("a" * 20, tmp_path, "wrong")
+    assert len(tried) == 2
+
+
 def test_secrets_travel_through_stdin(material, monkeypatch, capsys):
     calls = []
 

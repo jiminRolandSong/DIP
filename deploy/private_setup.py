@@ -84,6 +84,21 @@ def managed(ref: str, host: str, ca: Path) -> Connect:
     return connect
 
 
+def locate(ref: str, ca: Path, password: str) -> tuple[str, Connect]:
+    """Find the project's Seoul session pooler. TLS is verified before login."""
+    for host in (f"aws-{n}-ap-northeast-2.pooler.supabase.com" for n in range(3)):
+        connect = managed(ref, host, ca)
+        try:
+            connect("postgres", password).close()
+        except psycopg.OperationalError as error:
+            # Only a pooler that does not know the project justifies another try.
+            if "not found" in str(error).lower() or "resolve" in str(error).lower():
+                continue
+            raise
+        return host, connect
+    raise ValueError("No Seoul session pooler knows this project")
+
+
 def inspect(admin: psycopg.Connection) -> bool:
     """Return whether the invitation overlay exists. Refuse an unexpected store."""
     row = admin.execute(
@@ -288,8 +303,8 @@ def railway(project: UUID) -> Callable:
     return run
 
 
-def publish(run: Callable, secrets_: dict) -> None:
-    for service, values in secrets_.items():
+def publish(run: Callable, values_by_service: dict) -> None:
+    for service, values in values_by_service.items():
         for name, value in values.items():
             run(
                 "variable",
@@ -314,7 +329,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=("check", "apply", "invite", "lock"))
     parser.add_argument("--ref", required=True, help="private Supabase project")
-    parser.add_argument("--pooler", required=True, help="Seoul session pooler host")
+    parser.add_argument("--pooler", help="Seoul session pooler host, else detected")
     parser.add_argument("--ca", type=Path, required=True, help="Supabase CA file")
     parser.add_argument("--project", type=UUID, help="private Railway project")
     args = parser.parse_args()
@@ -322,7 +337,6 @@ def main() -> None:
         sys.exit("Run this in an interactive terminal")
     try:
         store_ca = verify_ca(args.ca)
-        connect = managed(args.ref, args.pooler, args.ca)
         token = ""
         if args.action == "apply":
             if not args.project:
@@ -333,9 +347,13 @@ def main() -> None:
             token = getpass("Tunnel token (hidden): ").strip()
             if not re.fullmatch(r"[A-Za-z0-9+/_=-]{40,1024}", token):
                 raise ValueError("Unexpected tunnel token")
-        with connect(
-            "postgres", getpass("Supabase database password (hidden): ")
-        ) as admin:
+        password = getpass("Supabase database password (hidden): ")
+        if args.pooler:
+            host, connect = args.pooler, managed(args.ref, args.pooler, args.ca)
+        else:
+            host, connect = locate(args.ref, args.ca, password)
+        print(f"Session pooler {host}")
+        with connect("postgres", password) as admin:
             ready = inspect(admin)
             if args.action == "check":
                 print(json.dumps({"store": "expected", "overlay": ready}))
@@ -351,7 +369,10 @@ def main() -> None:
                 passwords = {role: unlock(admin, role) for role in SERVICES}
                 for role, password in passwords.items():
                     reach(connect, role, password).close()
-                publish(run, bundle(passwords, store_ca, token))
+                services = bundle(passwords, store_ca, token)
+                for role in SERVICES:
+                    services[f"dip-{role}"]["STORE_HOST"] = host
+                publish(run, services)
                 print("Done. Nothing was deployed.")
     except (ValueError, OSError) as error:
         sys.exit(f"Stopped. {error}")

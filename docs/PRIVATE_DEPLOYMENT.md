@@ -60,10 +60,11 @@ Workspace receives the receiver trust CA. Never pass a signing key.
 Run on a trusted PC with the synced checkout and a signed-in Railway CLI.
 Download the CA from the private Supabase project (Database, SSL). Create the
 three services first. All identifiers below are public. Secrets are prompted.
+The console detects the Seoul session pooler and stores it as STORE_HOST.
 
 ```sh
-uv run python -m deploy.private_setup check --ref REF --pooler HOST --ca CA.crt
-uv run python -m deploy.private_setup apply --ref REF --pooler HOST --ca CA.crt --project UUID
+uv run python -m deploy.private_setup check --ref REF --ca CA.crt
+uv run python -m deploy.private_setup apply --ref REF --ca CA.crt --project UUID
 ```
 
 `apply` locks migrator again, leaves signup impossible and deploys nothing.
