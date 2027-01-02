@@ -14,7 +14,7 @@ from dip.agent import run_v2
 from dip.disk import snapshot
 from dip.hosted import Reporter, health
 from dip.origin import destination
-from dip.preflight import initialize, probe
+from dip.preflight import initialize, probe, refusal
 from dip.remote import Settings, installation, load, secret
 
 
@@ -209,7 +209,7 @@ def main(argv=None):
         finally:
             adapter.close()
     except ProbeError as error:
-        print("PostgreSQL probe:", error.reason)
+        print(refusal(error))
     except (OSError, ValueError, RuntimeError, sqlite3.Error, KeyError, TypeError):
         print(
             "Check profile, separate trust files, credentials and private data directory."

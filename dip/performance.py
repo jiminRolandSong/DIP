@@ -63,6 +63,23 @@ def frames(rows: list[dict]) -> list[Frame]:
     return result
 
 
+def visibility(rows: list[dict]) -> str | None:
+    """Why query groups are missing or partial in the newest sample."""
+    if not rows:
+        return None
+    p = rows[-1]["payload"]
+    if p["status"] != "available":
+        return p["status"]
+    q = p.get("queries")
+    if not q:
+        return None
+    if q["status"] != "available":
+        return q["status"]
+    if not q["groups"]:
+        return "empty"
+    return "partial" if q["truncated"] else "complete"
+
+
 def analyze(rows: list[dict], end: int, stale: bool = False) -> dict:
     points = frames(rows)
     status, hits = assess(points, datetime.fromtimestamp(end, UTC))
@@ -88,6 +105,7 @@ def analyze(rows: list[dict], end: int, stale: bool = False) -> dict:
     return {
         "version": VERSION,
         "assessment": status,
+        "visibility": visibility(rows),
         "engine": latest.get("engine"),
         "scope": latest.get("scope"),
         "end": end,

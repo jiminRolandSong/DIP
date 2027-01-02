@@ -14,6 +14,7 @@ from dip.adapters.base import Group, Snapshot
 from dip.agent import project
 from dip.performance import analyze
 from dip.query_advisor import TOPICS, advise
+from dip.query_view import dashboard, notice
 from dip.telemetry import Sample
 
 END = 1800000000
@@ -119,7 +120,6 @@ def test_diagnosis(ms, calls, locks, mysql, expected, monkeypatch):
         "skew",
         "restart",
         "evictions",
-        "truncated",
         "legacy",
         "reset",
         "clock",
@@ -139,8 +139,6 @@ def test_abstention(fault, monkeypatch):
         p["restart"] += 1
     elif fault == "evictions":
         q["evictions"] = 1
-    elif fault == "truncated":
-        q["truncated"] = True
     elif fault == "legacy":
         p.pop("queries")
     elif fault == "reset":
@@ -155,6 +153,47 @@ def test_abstention(fault, monkeypatch):
     report = analyze(rows, END, stale=fault == "stale")
     assert not report["ranking"] and not report["findings"]
     assert advise(report, "investigate")["source"] == "insufficient"
+
+
+def test_partial_list_still_diagnoses_and_says_so():
+    rows = incident(50)
+    for row in rows:
+        row["payload"]["queries"]["truncated"] = True
+    report = analyze(rows, END)
+    assert [f["code"] for f in report["findings"]] == ["slowdown"]
+    assert report["visibility"] == "partial"
+
+
+@pytest.mark.parametrize(
+    ("status", "queries", "state", "text"),
+    [
+        ("available", {"status": "restricted", "groups": []}, "restricted", "hidden"),
+        ("available", {"status": "absent", "groups": []}, "absent", "not installed"),
+        ("available", {"status": "denied", "groups": []}, "denied", "refused"),
+        ("available", {"status": "unsupported", "groups": []}, "unsupported", "off"),
+        ("available", {"status": "timeout", "groups": []}, "timeout", "timed out"),
+        ("available", {"groups": []}, "empty", "No statements recorded"),
+        ("available", {"truncated": True}, "partial", "heaviest"),
+        ("denied", {}, "denied", "refused"),
+        ("unavailable", {}, "unavailable", "could not be read"),
+    ],
+)
+def test_every_gap_is_explained(status, queries, state, text):
+    """The newest sample decides, even before a full window exists."""
+    rows = incident()[-3:]
+    rows[-1]["payload"]["status"] = status
+    rows[-1]["payload"]["queries"].update(queries)
+    report = analyze(rows, END)
+    report["copilot"] = advise(report, "investigate")
+    assert report["visibility"] == state
+    assert text in dashboard(uuid4(), report, "investigate").split("query-grid")[0]
+
+
+def test_complete_view_has_no_notice():
+    for rows in ([], incident()):
+        report = analyze(rows, END)
+        assert not notice(report["visibility"], report["engine"])
+    assert "setup guide" in notice("restricted", "mysql")
 
 
 def test_model_boundary(monkeypatch):

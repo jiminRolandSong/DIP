@@ -49,7 +49,18 @@ Use distinct unprivileged logins. Provision separately. Review inherited and PUB
 
 Observer needs LOGIN, CONNECT on lab, existing PUBLIC statistics view reads and public schema USAGE for extension reads. Keep the standard pg_stat_statements(boolean) execution and info view read for optional probes. No workload schema rights, TEMP, database or schema CREATE, reset function access or predefined monitoring role is needed for restricted operation. Role defaults and adapter transactions both request read-only access. ACL tests explicitly switch to read-write to test independent enforcement. This assumes the reviewed disposable schema and grants. Re-audit all memberships and executable functions after any change.
 
-The disposable test project alone grants pg_read_all_stats temporarily and revokes it before removal. Never grant it to the default development or hosted observer. [ADR 0022](adr/0022-hosted-agent-workload.md) defines the only exception, for one isolated synthetic cluster. The migrator owns the target table. Runtime gets only SELECT, INSERT, UPDATE and DELETE on that table. The API receives neither workload nor migration credentials.
+The disposable test project alone grants pg_read_all_stats temporarily and revokes it before removal. Never grant it to the default development or hosted observer. [ADR 0022](adr/0022-hosted-agent-workload.md) defines the exception for one isolated synthetic cluster and [ADR 0048](adr/0048-ordinary-databases.md) the one for a database whose owner opts in. The migrator owns the target table. Runtime gets only SELECT, INSERT, UPDATE and DELETE on that table. The API receives neither workload nor migration credentials.
+
+### Ordinary databases
+
+[ADR 0048](adr/0048-ordinary-databases.md) sets the rule outside the lab. TEMP
+that comes only from PUBLIC is accepted and reported as a warning. Superuser,
+role or database creation, replication, RLS bypass, CREATE on the database or any
+schema, a direct TEMP grant and membership in other roles stay refused, and the
+local check names the one it found. `deploy/observer-stats.sql` is the owner's
+optional statistics grant. Whoever holds the observer password can then read SQL
+text and session details of the whole server. DIP reads only identifiers, counts
+and times.
 
 ## M2 runtime access
 
@@ -275,7 +286,8 @@ its own kill switch.
 One exception to the statistics rule above is approved. The observer of the
 isolated synthetic M23.4 cluster may receive pg_read_all_stats when an operator
 sets DIP_OBSERVER_STATS=1. It is off by default. It must never be applied to
-production, Supabase, a customer database or a personal project database. Raw SQL
+production, Supabase or a personal project database. Customer databases need the
+owner's opt-in under ADR 0048. Raw SQL
 stays out of telemetry. A test rejects any new grant elsewhere in the code.
 Conditions and residual risk are in [ADR 0022](adr/0022-hosted-agent-workload.md).
 
