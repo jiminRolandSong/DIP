@@ -66,8 +66,8 @@ def assess(raw: bytes, folder: Path) -> dict:
     return result | {
         "installer_sha256": expected,
         "installer_bytes": len(release[1]),
-        "remaining_to_budget_review_cents": max(0, 1300 - result["monthly_cents"]),
-        "remaining_to_budget_stop_cents": max(0, 1500 - result["monthly_cents"]),
+        "remaining_to_budget_review_cents": max(0, 1800 - result["monthly_cents"]),
+        "remaining_to_budget_stop_cents": max(0, 2000 - result["monthly_cents"]),
     }
 
 

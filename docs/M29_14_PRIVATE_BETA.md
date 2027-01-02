@@ -49,8 +49,8 @@ uv run python -m deploy.candidate /path/to/release < candidate.json
 The check reads local files only. It verifies the detached signature over
 the specified host and exact bytes. Any failed check or hold returns nonzero.
 Zero permits owner review only. Verify Authenticode separately on Windows.
-The output includes executable size and the distance to the $13 review
-and $15 stop thresholds in cents. Reaching either threshold blocks release.
+The output includes executable size and the distance to the $18 review
+and $20 stop thresholds in cents. Reaching either threshold blocks release.
 The legacy estimate command remains available for what-if analysis.
 
 ## Infrastructure decision

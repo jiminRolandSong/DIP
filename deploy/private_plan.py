@@ -63,6 +63,10 @@ def render(plan: dict) -> dict:
                 "DIP_RECEIVER_KEY_PEM",
             ],
         },
+        "dip-tunnel": {
+            "settings": {},
+            "sealed_inputs": ["TUNNEL_TOKEN", "DIP_WORKSPACE_CA_PEM"],
+        },
     }
 
 

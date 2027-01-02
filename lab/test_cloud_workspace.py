@@ -328,11 +328,13 @@ def test_beta_estimate():
     assert result["decision"] == "ready_for_owner_review"
     assert result["agents_below_storage_warning"] == 1
     assert result["expected_slots"] == 40320
-    assert review(plan | {"agents": 2, "additional_cents": 200})["issues"] == [
+    assert review(plan | {"agents": 2, "additional_cents": 700})["issues"] == [
         "budget_review",
         "storage_review",
     ]
-    assert review(plan | {"used_bytes": 225_000_000, "other_cents": 500})["issues"] == [
+    assert review(plan | {"used_bytes": 225_000_000, "other_cents": 1000})[
+        "issues"
+    ] == [
         "budget_stop",
         "storage_stop",
     ]
@@ -418,11 +420,11 @@ def test_candidate_review_requires_exact_signed_release(tmp_path, monkeypatch):
     )
     result = check()
     assert result["decision"] == "ready_for_owner_review"
-    assert result["remaining_to_budget_review_cents"] == 100
-    assert result["remaining_to_budget_stop_cents"] == 300
+    assert result["remaining_to_budget_review_cents"] == 600
+    assert result["remaining_to_budget_stop_cents"] == 800
     assert result["projected_bytes"] == 195_000_000
     assert check(trial_ended=False, publisher_verified=False)["decision"] == "hold"
-    assert check(additional_cents=400)["issues"] == ["budget_stop"]
+    assert check(additional_cents=900)["issues"] == ["budget_stop"]
     with pytest.raises(ValueError):
         check(release_verified=True)
     with pytest.raises(ValueError):
@@ -442,8 +444,8 @@ def test_candidate_review_requires_exact_signed_release(tmp_path, monkeypatch):
     (tmp_path / "DIP-Setup.sig").write_bytes(
         key.sign(release_message(private["host"], digest))
     )
-    assert check(**private)["issues"] == ["budget_review"]
-    assert check(**private, additional_cents=300)["issues"] == ["budget_stop"]
+    assert check(**private, additional_cents=600)["issues"] == ["budget_review"]
+    assert check(**private, additional_cents=800)["issues"] == ["budget_stop"]
     assert check(**private, additional_cents=0)["decision"] == "ready_for_owner_review"
     assert check(**(private | {"rollback_rehearsed": False}), additional_cents=0)[
         "issues"
@@ -536,7 +538,11 @@ def test_offline_private_plan(monkeypatch, synthetic_ca):
         with pytest.raises(ValueError):
             render(plan | bad)
     services = render(plan)
-    assert set(services) == {"dip-workspace", "dip-receiver"}
+    assert set(services) == {"dip-workspace", "dip-receiver", "dip-tunnel"}
+    assert services.pop("dip-tunnel") == {
+        "settings": {},
+        "sealed_inputs": ["TUNNEL_TOKEN", "DIP_WORKSPACE_CA_PEM"],
+    }
     for name, spec in services.items():
         role = name.removeprefix("dip-")
         railway = json.loads((folder / f"{role}.railway.json").read_text())

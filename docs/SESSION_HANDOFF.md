@@ -1,6 +1,6 @@
 # Session handoff
 
-[Private staging deployment rehearsal](PRIVATE_DEPLOYMENT.md) · Offline service and tunnel templates only. Provisioning remains on hold.
+[Private staging deployment](PRIVATE_DEPLOYMENT.md) · M29.20.1 to M29.20.5 approved on January 3, 2027. Signup, signing and personal databases remain on hold. Total ceiling USD 20 a month.
 
 [M29.18 and M29.19](M29_18_19.md) · Private deployment, Windows GUI acceptance and signing remain pending.
 

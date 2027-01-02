@@ -18,6 +18,10 @@
 
 [M29.12](docs/M29_12_BETA.md) · After #71, connect invitation login, owner setup, passive port checks, scoped delivery status and offline cost and release checks. Rehearse before requesting rollout.
 
+## M29.20 · Private cloud beta
+
+Provision the [isolated private services](docs/PRIVATE_DEPLOYMENT.md) at app.dipcloud.dev. Keep signup closed until the owner starts M29.20.6.
+
 ## M29.11 · Desktop locations
 
 [One setup package](docs/M29_11_DESKTOP.md) for Windows, Ubuntu WSL2 and Docker Desktop. Test probes separately from enrollment and verify profile isolation.
