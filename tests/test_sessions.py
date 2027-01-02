@@ -194,19 +194,19 @@ def test_no_lock_lookup_without_wait_and_failure_isolation():
     db = Postgres(URL.create("postgresql"))
     conn = MagicMock()
     until = time.monotonic() + 5
-    assert db._sessions(conn, 42, until, "unsupported") == "unsupported"
-    assert db._sessions(conn, 42, 0, "available") == "timeout"
+    assert db._sessions(conn, 42, until, "unsupported", "grant") == "unsupported"
+    assert db._sessions(conn, 42, 0, "available", "grant") == "timeout"
     conn.execute.assert_not_called()
     result = MagicMock()
     result.fetchone.return_value = (1, 0, 1, 0, 0, 0, None, None, 0, True)
     conn.execute.side_effect = [None, result]
-    assert db._sessions(conn, 42, until, "available").idle == 1
+    assert db._sessions(conn, 42, until, "available", "grant").idle == 1
     assert conn.execute.call_count == 2
     conn.execute.side_effect = [None, psycopg.errors.InsufficientPrivilege()]
-    assert db._sessions(conn, 42, until, "restricted") == "denied"
+    assert db._sessions(conn, 42, until, "restricted", None) == "denied"
     result.fetchone.return_value = (1, 1, 0, 0, 0, 0, 12, 12, 1, False)
     conn.execute.side_effect = [None, result, None, psycopg.errors.QueryCanceled()]
-    data = db._sessions(conn, 42, until, "restricted")
+    data = db._sessions(conn, 42, until, "restricted", None)
     assert data.partial and data.lock_waiters == 1 and not data.links
 
 

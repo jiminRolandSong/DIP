@@ -39,13 +39,36 @@ cluster upgraded from 14 or older usually keeps that grant and is refused until
 the owner removes it. The local check and the Windows installer name the cause.
 The cause is not sent to the Workspace, so that page points to the local check.
 
-**Statistics access on an owner's database.** This amends ADR 0022, which
+**Numbers only, in one paste.** The owner already runs SQL once to create the
+observer. That paste now also adds schema `dip` with three read-only functions.
+They return identifiers, counts, times and wait states of the current database.
+A stolen observer password no longer exposes SQL text, which it does with
+`pg_read_all_stats`.
+
+- Role `dip_stats` owns the functions, holds `pg_read_all_stats` and cannot log in.
+  A superuser does not own them, so a replaced object in the extension's schema
+  cannot run with more rights than reading statistics.
+- The search path is fixed and the bodies take no arguments. Only the observer may
+  execute them.
+- It works for an admin without superuser rights, if that admin may grant
+  `pg_read_all_stats`. The temporary right to hand the functions over is withdrawn
+  in the same transaction.
+- It creates the extension `pg_stat_statements` only when the server has the library
+  loaded. Loading it needs a server setting and a restart, in any design.
+- `dip/observer-remove.sql` undoes it, or changes nothing when the login is still
+  used by another database.
+- Names end in `_v1`. A later Agent that needs other columns adds new functions.
+
+The Agent uses the functions when all three are present, otherwise the grant below.
+The Workspace only displays the SQL. It never runs it and never asks for a password.
+
+**The direct grant stays as an alternative.** This amends ADR 0022, which
 excluded customer databases. The product owner allowed it on 2026-12-25 with
 these conditions.
 
 | Condition | Enforcement |
 |---|---|
-| Off by default | `deploy/observer.sql` does not grant it. The Agent never grants anything |
+| Off by default | `dip/observer.sql` does not grant it to the observer. The Agent never grants anything |
 | The database owner opts in after reading the risk | A separate file, `deploy/observer-stats.sql`, states the risk and the undo |
 | No write or administrator right | `SET FALSE`, no admin option. Table reads and SET ROLE are tested as refused |
 | No SQL text read or sent | The adapter does not select it. The lab scans the packet |
@@ -75,5 +98,8 @@ This uses fields already in wire v2, so the receiver needs no change.
 
 - **A configurable login name.** Rejected. Most databases have several, and a
   wrong name brings back the silent empty list.
-- **Security definer functions.** Narrower than `pg_read_all_stats`, but they add
-  objects to the owner's database. Reconsider if owners reject the grant.
+- **Only the grant.** One line, but it exposes SQL text of the whole server to the
+  observer login.
+- **Connecting as the application's login.** It sees its own statements without a
+  grant, and gives the Agent write access.
+- **Reading server logs.** They can hold SQL text with values.

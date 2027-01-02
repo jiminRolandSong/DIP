@@ -35,11 +35,11 @@ printf '%s\n' "$key" > "$tmp/profile/password"
 admin() { docker exec -i "$name" psql -XqAt -v ON_ERROR_STOP=1 -U postgres "$@"; }
 # An unmodified database must work. PUBLIC keeps its default TEMP privilege.
 admin -c 'GRANT CREATE ON SCHEMA public TO PUBLIC'
-if admin < deploy/observer.sql > "$tmp/role" 2>&1; then exit 1; fi
+if admin < dip/observer.sql > "$tmp/role" 2>&1; then exit 1; fi
 grep -q 'Review inherited PUBLIC' "$tmp/role"
 admin -c 'REVOKE CREATE ON SCHEMA public FROM PUBLIC'
-admin < deploy/observer.sql
-if admin < deploy/observer.sql > "$tmp/reuse" 2>&1; then exit 1; fi
+admin < dip/observer.sql
+if admin < dip/observer.sql > "$tmp/reuse" 2>&1; then exit 1; fi
 grep -q 'already exists' "$tmp/reuse"
 printf '%s\n%s\n' "$key" "$key" | admin -c '\password observer'
 admin -c 'ALTER ROLE observer CREATEDB'

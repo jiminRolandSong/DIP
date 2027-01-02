@@ -57,9 +57,10 @@ The disposable test project alone grants pg_read_all_stats temporarily and revok
 that comes only from PUBLIC is accepted and reported as a warning. Superuser,
 role or database creation, replication, RLS bypass, CREATE on the database or any
 schema, a direct TEMP grant and membership in other roles stay refused, and the
-local check names the one it found. `deploy/observer-stats.sql` is the owner's
-optional statistics grant. Whoever holds the observer password can then read SQL
-text and session details of the whole server. DIP reads only identifiers, counts
+local check names the one it found. The recommended
+statistics access is `dip/observer-functions.sql`, three functions that return
+numbers only. `deploy/observer-stats.sql` is the alternative direct grant. With it, whoever holds the observer password can read SQL text and
+session details of the whole server. DIP reads only identifiers, counts
 and times.
 
 ## M2 runtime access

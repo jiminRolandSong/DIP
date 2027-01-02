@@ -44,7 +44,7 @@ CI cannot establish actual picker behavior or signed Windows acceptance.
    loopback listener locally. It cannot identify the process, distinguish
    Docker from Windows or prove TLS. Do not scan other ports or networks.
 4. Follow [desktop prerequisites](M29_11_DESKTOP.md). A DBA reviews
-   [PostgreSQL grants](../deploy/observer.sql) including inherited
+   [PostgreSQL grants](../dip/observer.sql) including inherited
    CREATE, read-only defaults and the connection limit. For MySQL 8.4 use
    REQUIRE SSL and only the observer column grants for statement summaries,
    global status and digest statistics in [the fixture](../lab/mysql-init.sh).

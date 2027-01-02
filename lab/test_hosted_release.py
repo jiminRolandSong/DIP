@@ -74,7 +74,7 @@ def test_statistics_grant_exists_only_for_the_synthetic_target():
     """ADR 0022 and 0048 name every place. Any other one needs a new decision."""
     allowed = {
         "deploy/observer-stats.sql",
-        "dip/query_view.py",  # Text for the database owner. Never executed.
+        "dip/observer-functions.sql",  # To dip_stats, which cannot log in.
         "lab/check_own_database.py",
         "deploy/target/target.sql",
         "lab/check.sh",

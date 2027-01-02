@@ -22,7 +22,7 @@ Review the target and PUBLIC grants with the DBA. In a fresh synthetic
 cluster only, connect as DBA to the intended database and use psql.
 
 ```sql
-\\i deploy/observer.sql
+\\i dip/observer.sql
 \\password observer
 ```
 
@@ -47,11 +47,16 @@ Query groups need two things. Without them DIP shows transactions only and the
 query page names the missing one.
 
 1. `pg_stat_statements` in shared_preload_libraries, a restart, then
-   `CREATE EXTENSION pg_stat_statements` in this database. Any schema works. Grant
-   the observer USAGE on it when it is not public.
-2. Permission to see other logins. Only the database owner decides this. Read the
-   risk in `deploy/observer-stats.sql`, then run that file. Undo it with
-   `REVOKE pg_read_all_stats FROM observer`.
+   `CREATE EXTENSION pg_stat_statements` in this database. Any schema works.
+   `dip/observer-functions.sql` creates the extension when the library is loaded.
+2. Access to the numbers of other logins. Run `dip/observer-functions.sql` as an
+   admin after `dip/observer.sql`. Both can be pasted together into any SQL client,
+   and the Workspace shows them under **Prepare PostgreSQL**. The functions never
+   return SQL text. For a second database on the same server, run only the functions
+   file there and grant the observer CONNECT.
+
+`dip/observer-remove.sql` removes everything again. `deploy/observer-stats.sql` is a
+shorter alternative with a larger risk, explained in that file.
 
 DIP compares at most the 100 groups with the most total execution time since the
 last statistics reset. The page says when the list is partial.
