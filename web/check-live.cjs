@@ -85,14 +85,18 @@ const path = require("node:path");
           ),
           fullPage: true,
         });
-      snapshot = { ...snapshot, clock: "relative" };
+      snapshot = {
+        ...snapshot,
+        clock: "relative",
+        points: snapshot.points.map((p) => [...p.slice(0, 6), null]),
+      };
       await page.clock.fastForward(15100);
       await page
         .getByText("Live rates are available")
         .waitFor({ timeout: 5000 });
       assert.match(
         await page.locator("#reason").innerText(),
-        /analysis is paused/,
+        /needs six steady minutes/,
       );
       snapshot = {
         ...snapshot,

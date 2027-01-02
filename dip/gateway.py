@@ -53,13 +53,43 @@ LOG = 20  # Newest incidents in the public log.
 OUTAGES = 10
 TRACED = 8  # Newest incidents that keep their intervals.
 TRACE_BYTES = 3500  # Their share of the Worker's 8192-byte limit.
+SPREAD = 2  # Seconds. Both stamps are whole, so a constant offset can vary by this.
+OFFSET = 300  # Seconds. Beyond this someone has to look at the clock.
 LOST = 60  # Seconds without a heartbeat before the agent counts as lost.
+
+
+def aligned(window: list[dict]) -> list[dict]:
+    """Remove a steady offset between the two wall clocks for incident rules.
+
+    The rules divide by the Agent's monotonic clock and read waits and counters
+    from one sample. A constant offset therefore changes no result. Anything
+    that is not constant returns the window unchanged and the shared
+    five-second guard rejects it. Works on copies, never on stored samples.
+    """
+    points = [r["payload"] for r in window]
+    offsets = sorted(p["target_time"] - p["observed"] for p in points)
+    if max(map(abs, offsets)) <= 5:
+        return window
+    if (
+        offsets[-1] - offsets[0] > SPREAD
+        or max(map(abs, offsets)) > OFFSET
+        or any(
+            abs(b["observed"] - a["observed"] - (b["tick"] - a["tick"])) > 2
+            for a, b in pairwise(points)
+        )
+    ):
+        return window
+    shift = offsets[len(offsets) // 2]
+    return [
+        {**r, "payload": {**p, "target_time": p["target_time"] - shift}}
+        for r, p in zip(window, points, strict=True)
+    ]
 
 
 def demo_rates(rows: list[dict]) -> str | None:
     """Recover local deltas only in the disposable public projection.
 
-    Never change raw samples or feed these rates back into incident detection.
+    Never change raw samples. Incident detection uses aligned() instead.
     Require two consecutive intervals with independently advancing clocks.
     """
     stable = 0
@@ -302,6 +332,7 @@ class Feed:
         ]
         if len(window) != WINDOW // 15 + 1:
             return None
+        window = aligned(window)
         report = analyze(window, end)
         if report["assessment"]["status"] == "insufficient":
             return None

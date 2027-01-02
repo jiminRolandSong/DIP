@@ -1,6 +1,7 @@
 # 0043 · Local rates during clock divergence
 
 Accepted for the single synthetic PostgreSQL gateway only.
+[ADR 0049](0049-steady-clock-offset.md) replaces the block on its incident rules.
 
 Two clocks can advance at the same rate while disagreeing on UTC. A
 transaction counter needs elapsed time. Incident correlation also depends

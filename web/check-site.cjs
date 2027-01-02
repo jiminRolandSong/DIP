@@ -229,6 +229,12 @@ async function screen(browser, width) {
   assert.equal(reads, 2); // Changing pages costs no request.
   for (const clock of ["relative", "unstable"]) {
     snapshot = { ...full(), clock };
+    if (clock === "relative") {
+      // A full steady window keeps its finding.
+      await page.clock.fastForward(15100);
+      await text("signal", "Possible lock contention");
+      snapshot.points = snapshot.points.map((p) => [...p.slice(0, 6), null]);
+    }
     await page.clock.fastForward(15100);
     await text(
       "signal",
@@ -239,7 +245,7 @@ async function screen(browser, width) {
     assert.match(
       await page.locator("#reason").innerText(),
       clock === "relative"
-        ? /Incident analysis is paused/
+        ? /needs six steady minutes/
         : /Rates and incident analysis are paused/,
     );
     assert.ok(
