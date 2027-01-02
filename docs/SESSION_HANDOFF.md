@@ -6,7 +6,7 @@
 
 [Continuous public demo](adr/0047-continuous-demo.md) · The owner approved a fresh synthetic connection with scoped hourly cleanup. Hosted steps follow the merge.
 
-[M29.18 and M29.19](M29_18_19.md) · Private deployment, Windows GUI acceptance and signing remain pending.
+[M29.18 and M29.19](M29_18_19.md) · Windows GUI acceptance and signing remain pending.
 
 [M29.17 demo clock investigation](M29_17_CLOCK.md) · Offline fix only. Host diagnosis and rollout are pending.
 
@@ -20,11 +20,11 @@
 
 [M29.13 Windows validation](M29_13_WINDOWS.md) · Rehearse onboarding and recovery with synthetic fixtures. Private enrollment remains on hold.
 
-[M29.12](M29_12_BETA.md) · After #71, rehearse the signed-download path and bounded beta offline. Next verify Windows 11 with synthetic targets, confirm trial shutdown and review total cost. No private rollout yet.
+[M29.12](M29_12_BETA.md) · After #71, rehearse the signed-download path and bounded beta offline. Next verify Windows 11 with synthetic targets, confirm trial shutdown and review total cost.
 
-After #70, [M29.11](M29_11_DESKTOP.md) adds a Windows runtime, Docker Desktop loopback and WSL2 choices. Verify the GUI on Windows 11 before signing or distribution. The private cloud remains undeployed.
+After #70, [M29.11](M29_11_DESKTOP.md) adds a Windows runtime, Docker Desktop loopback and WSL2 choices. Verify the GUI on Windows 11 before signing or distribution.
 
-[M29.10](M29_10_PRIVATE_CLOUD.md) follows #69. The primary product is cloud SaaS with an outbound Agent. Next verify Windows setup and WSL2 transport on a synthetic fixture, then review signed distribution, isolation and total cost before requesting any rollout. No personal endpoint is live.
+[M29.10](M29_10_PRIVATE_CLOUD.md) follows #69. The primary product is cloud SaaS with an outbound Agent. Next verify Windows setup and WSL2 transport on a synthetic fixture, then review signed distribution, isolation and total cost before requesting any rollout.
 
 After #66, [M29.9](M29_9_ONBOARDING.md) adds local setup and owner verification. No personal DB, hosted rollout or staging changes are included.
 
