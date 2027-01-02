@@ -213,6 +213,8 @@ def test_release_bound_to_host_and_owner(isolated, monkeypatch, tmp_path):
     guide = client.get("/download")
     assert 'name="release" value="' + digest + '" required' in guide.text
     assert 'value="windows"' in guide.text
+    assert "한국어 설치 및 복구 안내" in guide.text
+    assert "Manual update" in guide.text
     assert "Browse is disabled" in guide.text
     assert digest in guide.text and route in guide.text and "Check port" in guide.text
     assert client.get("/download?x=1").status_code == 400
@@ -429,6 +431,34 @@ def test_candidate_review_requires_exact_signed_release(tmp_path, monkeypatch):
         assess(b'{"days":2,' + json.dumps(plan).encode()[1:], tmp_path)
     with pytest.raises(InvalidSignature):
         check(host="other.example.org")
+    private = {
+        "host": "app.dipcloud.dev",
+        "private_ref": "a" * 20,
+        "demo_ref": "b" * 20,
+        "configured_ref": "a" * 20,
+        "domain_annual_cents": 1199,
+        "rollback_rehearsed": True,
+    }
+    (tmp_path / "DIP-Setup.sig").write_bytes(
+        key.sign(release_message(private["host"], digest))
+    )
+    assert check(**private)["issues"] == ["budget_review"]
+    assert check(**private, additional_cents=300)["issues"] == ["budget_stop"]
+    assert check(**private, additional_cents=0)["decision"] == "ready_for_owner_review"
+    assert check(**(private | {"rollback_rehearsed": False}), additional_cents=0)[
+        "issues"
+    ] == ["rollback_rehearsal"]
+    for invalid in (
+        {"domain_annual_cents": True},
+        {"demo_ref": "a" * 20},
+        {"configured_ref": "b" * 20},
+        {"rollback_rehearsed": 1},
+    ):
+        with pytest.raises(ValueError):
+            check(**(private | invalid))
+    (tmp_path / "DIP-Setup.sig").write_bytes(
+        key.sign(release_message(plan["host"], digest))
+    )
     exe.write_bytes(data + b"changed")
     with pytest.raises(InvalidSignature):
         check()
@@ -451,4 +481,35 @@ def test_dipcloud_private_authority(isolated, monkeypatch, host):
     with pytest.raises(ValueError):
         validate()
     monkeypatch.setenv("DIP_WORKSPACE_HOST", WORKSPACE_HOST)
+    with pytest.raises(ValueError, match="store assignment"):
+        validate()
+    monkeypatch.setenv("DIP_PRIVATE_STORE_REF", "a" * 20)
+    monkeypatch.setenv("DIP_DEMO_STORE_REF", "b" * 20)
     assert validate()[0] == "app.dipcloud.dev"
+
+
+def test_private_release_pin_and_closed_rollback(isolated, monkeypatch):
+    from dip import cloud_workspace as cloud
+
+    monkeypatch.setenv("DIP_WORKSPACE_HOST", "app.dipcloud.dev")
+    monkeypatch.setenv("DIP_PRIVATE_STORE_REF", "a" * 20)
+    monkeypatch.setenv("DIP_DEMO_STORE_REF", "b" * 20)
+    monkeypatch.setenv("DIP_APPROVED_SETUP_SHA256", "c" * 64)
+    with pytest.raises(ValueError, match="release assignment"):
+        cloud.create_app()
+    monkeypatch.setattr(cloud, "installer", lambda host: ("d" * 64, b"fixture"))
+    with pytest.raises(ValueError, match="release assignment"):
+        cloud.create_app()
+    monkeypatch.setenv("DIP_APPROVED_SETUP_SHA256", "d" * 64)
+    assert cloud.create_app().state.installer[0] == "d" * 64
+    monkeypatch.delenv("DIP_APPROVED_SETUP_SHA256")
+    with pytest.raises(ValueError, match="release assignment"):
+        cloud.create_app()
+    monkeypatch.setattr(cloud, "installer", lambda host: None)
+    assert cloud.create_app().state.installer is None
+
+
+def test_pinned_deployment_cannot_switch_to_lab_origin(isolated, monkeypatch):
+    monkeypatch.setenv("DIP_PRIVATE_STORE_REF", "a" * 20)
+    with pytest.raises(ValueError, match="approved Workspace host"):
+        validate()

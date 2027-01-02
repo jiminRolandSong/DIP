@@ -152,6 +152,8 @@ Supabase and Grafana Cloud.
 
 ## Documentation
 
+- [Private launch rehearsal and Windows handoff](docs/M29_18_19.md)
+
 - [Cloud release checks](docs/DIPCLOUD.md) · [Desktop setup](docs/M29_11_DESKTOP.md) · [Beta readiness](docs/M29_12_BETA.md) · [Windows release checks](docs/M29_14_PRIVATE_BETA.md)
 - [Windows validation](docs/M29_13_WINDOWS.md) · [Grafana for operators](https://orangehallway460.grafana.net/d/avv9lz?var-environment=staging&from=now-6h&to=now)
 - [Product tour](docs/TOUR.md) · [Telemetry diagrams](docs/TELEMETRY.md) · [Runbook](docs/RUNBOOK.md)

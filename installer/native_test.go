@@ -61,3 +61,25 @@ func TestSetupControls(t *testing.T) {
 		}
 	}
 }
+
+func TestExplicitTargetAndLocale(t *testing.T) {
+	unset := ^uintptr(0)
+	if validTarget(unset, 0) || validTarget(0, unset) || !validTarget(2, 1) {
+		t.Fatal("invalid selection guard")
+	}
+	for _, id := range []uintptr{6, 100, 101, 102, 103, 104} {
+		if available(id, unset, true) {
+			t.Fatal("no implicit location")
+		}
+	}
+	old := korean
+	defer func() { korean = old }()
+	korean = true
+	if tr("Test", "테스트") != "테스트" {
+		t.Fatal("Korean")
+	}
+	korean = false
+	if tr("Test", "테스트") != "Test" {
+		t.Fatal("English")
+	}
+}

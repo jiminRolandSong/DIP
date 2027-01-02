@@ -9,7 +9,8 @@ from pathlib import Path
 from cryptography.exceptions import InvalidSignature
 
 from deploy.beta import review
-from dip.cloud_workspace import installer
+from dip.cloud_workspace import check_store_assignment, installer
+from dip.origin import WORKSPACE_HOST
 
 
 def unique(pairs):
@@ -31,7 +32,34 @@ def assess(raw: bytes, folder: Path) -> dict:
     # Derive detached verification from the exact artifact, never a checklist flag.
     if "release_verified" in plan:
         raise ValueError
+    renewal = 0
+    rollback = True
+    if plan.get("host") == WORKSPACE_HOST:
+        check_store_assignment(
+            plan.pop("private_ref", None),
+            plan.pop("demo_ref", None),
+            plan.pop("configured_ref", None),
+        )
+        annual = plan.pop("domain_annual_cents", None)
+        rollback = plan.pop("rollback_rehearsed", None)
+        if (
+            type(annual) is not int
+            or not 0 < annual <= 10**15
+            or type(rollback) is not bool
+        ):
+            raise ValueError
+        renewal = (annual + 11) // 12
+    # Validate input types before adding the domain share (bool is an int subclass).
     result = review(plan | {"release_verified": True})
+    if renewal:
+        result = review(
+            plan
+            | {"release_verified": True, "other_cents": plan["other_cents"] + renewal}
+        )
+        result["domain_monthly_cents"] = renewal
+        if not rollback:
+            result["issues"].append("rollback_rehearsal")
+            result["decision"] = "hold"
     release = installer(plan["host"], folder)
     if not release or release[0] != expected:
         raise ValueError
