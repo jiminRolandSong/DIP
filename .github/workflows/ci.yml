@@ -70,6 +70,13 @@ jobs:
       - run: uv sync --locked
       - run: uv run --no-sync pytest -q -rs lab/test_desktop.py lab/test_cloud_workspace.py tests/test_tenants.py tests/test_performance.py
       - run: uv run --no-sync python -m installer.check_windows
+        env:
+          DIP_UI_IMAGES: ${{ runner.temp }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: setup-window
+          path: ${{ runner.temp }}/setup-*.png
+          retention-days: 7
       - name: Reject unsigned Windows candidates
         shell: pwsh
         run: |

@@ -86,6 +86,8 @@ before approving any rollout. No new paid resources are assumed.
 - On Windows, `uv run python -m installer.check_windows` exercises the native
   Go launcher and bundled interpreter with a missing profile. No WSL or
   database is needed. No installer is published.
+  It also opens the setup window in Korean and English, and checks that text
+  fits at 100%, 150% and 200% scaling. CI keeps both review images for a week.
 - On Linux run `uv run python -m installer.check_package`,
   `PG_MAJOR=17 bash lab/check-preflight.sh` and
   `bash lab/check-managed.sh workspace`. The last rehearsal uses a real
