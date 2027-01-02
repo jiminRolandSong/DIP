@@ -32,11 +32,16 @@ or live routing. Never give it a connection string, credential or PEM.
 ## Railway plan
 
 Use a separate project and a dedicated environment named `staging`.
-For each service use the repository root and pin the same reviewed commit.
+For each service use the repository root and pin the same release commit.
 A pinned commit disables automatic source deploys. New Railway services cannot
-use config files, so set the Dockerfile, one replica, ON_FAILURE and three
-retries from the indicated file directly. Confirm in the build log that the
-root railway.toml of the operator service was not applied.
+select a config file, so set the Dockerfile, one replica, ON_FAILURE and three
+retries from the indicated file directly. Railway still reads a root
+railway.toml and lets it override those settings. It belongs to the operator
+service and must stay on main. Pin a snapshot commit that differs from the
+reviewed commit only by the removal of that file, and compare them with
+`git diff REVIEWED SNAPSHOT`. A service that starts dip.main instead of its own
+module was built from the operator file. It refuses to start without operator
+credentials.
 Use the image CMD, a single replica, private IPv6 DNS and no public port.
 
 | Service | Reviewed settings | Private HTTPS authority | Login |
