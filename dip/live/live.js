@@ -117,11 +117,14 @@ function render(
     : "Waiting for samples";
   el("reason").textContent = recent ? FINDINGS[signal][1] : "";
   if (recent && !offline && clock) {
-    el("signal").textContent = "Database and Agent clocks differ";
+    el("signal").textContent =
+      clock === "relative"
+        ? "Live rates are available"
+        : "Waiting for stable samples";
     el("reason").textContent =
       clock === "relative"
-        ? "Local rates use elapsed time. Incident analysis is paused until the clocks agree."
-        : "Rates are paused. Waiting for stable sample intervals.";
+        ? "Incident analysis is paused while the database and Agent clocks differ."
+        : "Rates and incident analysis are paused until sample timing is stable.";
   }
   el("calendar").hidden = !schedule;
   if (schedule) {

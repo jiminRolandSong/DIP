@@ -88,9 +88,12 @@ const path = require("node:path");
       snapshot = { ...snapshot, clock: "relative" };
       await page.clock.fastForward(15100);
       await page
-        .getByText("Database and Agent clocks differ")
+        .getByText("Live rates are available")
         .waitFor({ timeout: 5000 });
-      assert.match(await page.locator("#reason").innerText(), /elapsed time/);
+      assert.match(
+        await page.locator("#reason").innerText(),
+        /analysis is paused/,
+      );
       snapshot = {
         ...snapshot,
         quiet: 1,
