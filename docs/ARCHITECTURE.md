@@ -283,3 +283,5 @@ See [ADR 0022](adr/0022-hosted-agent-workload.md).
 ## M29 · Weekly reports and evidence review
 
 [ADR 0033](adr/0033-consented-review.md) introduces an optional private provider adapter and revision-scoped weekly SQL aggregate. The public view continues to use the ADR 0024 feed.
+
+[ADR 0045](adr/0045-light-demo.md) limits synthetic light reads and distinguishes verified quiet intervals from missing measurements.

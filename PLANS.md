@@ -502,3 +502,5 @@ Owner-approved local synthetic work. Verify signed, compatible packages,
 reject replay, retain one rollback candidate, and test recovery from a
 lost connection, a changed password and a disposable database restart.
 See ADR 0027. No hosted updates, automatic downloads or real release keys.
+
+[Public demo activity](docs/DEMO_LIGHT.md) · Isolated read-only validation and clock diagnostics. Hosted rollout pending.

@@ -220,3 +220,39 @@ def test_a_restart_after_the_deadline_never_connects(monkeypatch, capsys):
 def test_unclear_deadline_is_refused(value):
     with pytest.raises(ValueError, match="UNTIL"):
         run.configure(ENV | {"DIP_WORKLOAD_UNTIL": value})
+
+
+def test_light_requires_deadline_and_read_only_session():
+    with pytest.raises(ValueError):
+        runner(DIP_SCHEDULE="light")
+    light = runner(DIP_SCHEDULE="light", DIP_WORKLOAD_UNTIL="2030-01-01T00:00:00Z")
+    assert not light.config.phases
+    for rows in [(("off",),), (("on",), (True,), (0, 300_000_000))]:
+        with pytest.raises(run.Halt):
+            light.light(conn(*rows), time.monotonic() + 10)
+    fake = conn(("on",), (False,))
+    light.light(fake, time.monotonic() + 10)
+    assert fake.execute.call_count == 2
+
+
+def test_light_rotation_and_stop():
+    light = runner(DIP_SCHEDULE="light", DIP_WORKLOAD_UNTIL="2030-01-01T00:00:00Z")
+    fake = conn(
+        ("on",),
+        (True,),
+        (time.time(), 100),
+        (1,),
+        (True,),
+        (2,),
+        (True,),
+        (3,),
+        (True,),
+        (4,),
+        (False,),
+    )
+    light.stop.wait = MagicMock()
+    light.light(fake, time.monotonic() + 15)
+    commands = [c.args[0] for c in fake.execute.call_args_list]
+    assert all(c.startswith(("SHOW ", "SELECT ")) for c in commands)
+    assert all(sql in commands for sql in run.LIGHT_READS)
+    assert light.stop.wait.call_count == 4

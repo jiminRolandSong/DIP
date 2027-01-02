@@ -61,6 +61,15 @@ class Config:
     deadline: float | None  # Unix time. A restart cannot move it.
 
 
+# Each query reads at most a small indexed range of the existing synthetic table.
+LIGHT_READS = (
+    "SELECT v FROM synthetic.demo_row WHERE id = 1",
+    "SELECT sum(v) FROM synthetic.demo_row WHERE id BETWEEN 1 AND 20",
+    "SELECT max(v) FROM synthetic.demo_row WHERE id BETWEEN 21 AND 60",
+    "SELECT avg(v) FROM synthetic.demo_row WHERE id BETWEEN 1 AND 100",
+)
+
+
 class Halt(Exception):
     """A limit or identity check failed. The message holds no server detail."""
 
@@ -110,11 +119,14 @@ def configure(env) -> Config:
         )
     ):
         raise ValueError("Expected an isolated staging workload")
+    light = env.get("DIP_SCHEDULE") == "light"
+    if light and not env.get("DIP_WORKLOAD_UNTIL"):
+        raise ValueError("Light mode requires an absolute deadline")
     return Config(
         identity=env["DIP_DEMO_ID"],
         password=env["WORKLOAD_PASSWORD"],
         ca=env["DIP_TARGET_CA_PEM"],
-        phases=parse(env.get("DIP_SCHEDULE", DEFAULT)),
+        phases=() if light else parse(env.get("DIP_SCHEDULE", DEFAULT)),
         seed=number(env, "DIP_WORKLOAD_SEED", 42, 0, 1_000_000),
         max_rate=number(env, "DIP_WORKLOAD_MAX_TPS", 10, 1, 20),
         max_mb=number(env, "DIP_WORKLOAD_MAX_MB", 256, 32, 1024),
@@ -173,7 +185,10 @@ class Runner:
             connect_timeout=3,
             autocommit=True,
             application_name="dip-workload-control",
-            options=TIMEOUTS,
+            options=TIMEOUTS
+            + (
+                " -c default_transaction_read_only=on" if not self.config.phases else ""
+            ),
             # Notice a dead server within seconds. Losing control stops the load.
             tcp_user_timeout=4000,
         )
@@ -295,6 +310,38 @@ class Runner:
             # Do not hammer a target that just rejected every client.
             self.stop.wait(5)
 
+    def light(self, conn, until: float) -> None:
+        """Use a single read-only session. Never seed or invoke pgbench."""
+        if conn.execute("SHOW transaction_read_only").fetchone() != ("on",):
+            raise Halt("Expected a read-only demo session")
+        step = 0
+        while not self.stop.is_set() and time.monotonic() < until:
+            if not allowed(conn):
+                emit(event="paused", reason="kill switch")
+                return
+            if step % 60 == 0:
+                start = time.monotonic()
+                wall = time.time()
+                stamp, size = conn.execute(
+                    "SELECT extract(epoch FROM clock_timestamp()), pg_database_size(current_database())"
+                ).fetchone()
+                elapsed = time.monotonic() - start
+                if size > self.config.max_mb * 1_000_000:
+                    raise Halt("Storage budget exceeded")
+                if abs(time.time() - wall - elapsed) < 0.05:
+                    emit(
+                        event="clock probe",
+                        target_minus_runner_ms=round(
+                            (float(stamp) - wall - elapsed / 2) * 1000
+                        ),
+                        round_trip_ms=round(elapsed * 1000),
+                    )
+            if time.monotonic() >= until or self.stop.is_set():
+                return
+            conn.execute(LIGHT_READS[step % len(LIGHT_READS)]).fetchone()
+            step += 1
+            self.stop.wait(max(0, min(2, until - time.monotonic())))
+
     def session(self, until: float) -> None:
         with self.connect() as conn:
             verify(conn, self.config)
@@ -302,6 +349,11 @@ class Runner:
                 0
             ]:
                 raise Halt("Another generator holds the target")
+            if not self.config.phases:
+                self.light(conn, until)
+                if not self.stop.is_set() and time.monotonic() < until:
+                    self.stop.wait(min(30, max(0, until - time.monotonic())))
+                return
             if allowed(conn):
                 self.seed(conn)
             paused = False

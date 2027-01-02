@@ -113,3 +113,5 @@ ADR 0025 and recheck disk attribution, recovery and the cost ceiling.
 M24.5 and M24.6 are a [local signed release rehearsal](M24_UPDATES.md).
 No production signing key, deployment, real customer connection or update
 of an existing installation is authorized. Keep the bounded week intact.
+
+[Public demo activity and clock evidence](DEMO_LIGHT.md) · M29.17 rollout reported complete. Light mode remains offline.

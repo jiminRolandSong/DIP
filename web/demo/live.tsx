@@ -38,6 +38,7 @@ export type Incident = [
 // Seconds since the heartbeats around a silence, samples recovered, expected.
 export type Outage = [number, number, number, number];
 export type View = import("./measured").Extra & {
+  quiet?: number; // Consecutive verified zero-call intervals, capped at four.
   clock?: "relative" | "unstable";
   heartbeat: number | null;
   agent: [string, number, number, boolean] | null;
@@ -402,6 +403,47 @@ function Scope({
   );
 }
 
+function ActivityWindow({
+  points,
+  minutes,
+}: {
+  points: Point[];
+  minutes: number;
+}) {
+  const total = minutes * 4;
+  const measured = points.filter((p) => p[5] !== null).length;
+  const circle = 2 * Math.PI * 86;
+  return (
+    <section className="cycle">
+      <h2>Statement activity</h2>
+      <div className="ring">
+        <svg viewBox="0 0 200 200" aria-hidden="true">
+          <circle cx="100" cy="100" r="86" data-tone="unknown" />
+          <circle
+            cx="100"
+            cy="100"
+            r="86"
+            data-tone="clear"
+            data-on="true"
+            transform="rotate(-90 100 100)"
+            strokeDasharray={`${circle * Math.min(1, measured / total)} ${circle}`}
+          />
+        </svg>
+        <div>
+          <strong>
+            {measured} {measured === 1 ? "interval" : "intervals"}
+          </strong>
+          <span>with a mean</span>
+        </div>
+      </div>
+      <p>
+        {points.length} samples received in the last {minutes} minutes. Quiet or
+        incomplete intervals have no mean.
+      </p>
+    </section>
+  );
+}
+
 function Cycle({ schedule }: { schedule: [string, number] }) {
   const [phase, left] = schedule;
   // Place the needle only while the known calendar agrees with the gateway.
@@ -458,7 +500,13 @@ function Cycle({ schedule }: { schedule: [string, number] }) {
   );
 }
 
-function Ranking({ queries }: { queries: Query[] | undefined }) {
+function Ranking({
+  queries,
+  quiet,
+}: {
+  queries: Query[] | undefined;
+  quiet: number;
+}) {
   const total = queries?.reduce((n, q) => n + q[2], 0) ?? 0;
   const top = queries?.[0]?.[2] || 1;
   return (
@@ -482,8 +530,8 @@ function Ranking({ queries }: { queries: Query[] | undefined }) {
                 <rect width={(100 * load) / top} height="6" />
               </svg>
               <span>
-                {show(calls, 1)} calls/s · {show(mean, mean < 100 ? 1 : 0)} ms
-                each
+                {show(calls, 1)} calls/s ·{" "}
+                {show(mean, mean < 0.1 ? 3 : mean < 100 ? 1 : 0)} ms each
                 {waits > 0 && (
                   <em>
                     {waits} lock {waits === 1 ? "wait" : "waits"}
@@ -495,9 +543,11 @@ function Ranking({ queries }: { queries: Query[] | undefined }) {
         </ol>
       ) : (
         <p className="none">
-          {queries
-            ? "The ranking needs one minute of continuous samples."
-            : "This gateway does not send a query ranking yet."}
+          {quiet === 4
+            ? "No completed statements in the last minute."
+            : queries
+              ? "The ranking needs one minute of continuous samples."
+              : "This gateway does not send a query ranking yet."}
         </p>
       )}
       <p>
@@ -525,8 +575,14 @@ function Path({ view, recent }: { view: View; recent?: Point }) {
       <h2>How each sample gets here</h2>
       <ol>
         <li>
-          <b>pgbench</b>
-          <span>Runs real transactions</span>
+          <b>Synthetic workload</b>
+          <span>
+            {view.quiet
+              ? "No recent completions"
+              : recent?.[5] != null
+                ? "Statements measured"
+                : "Awaiting measurements"}
+          </span>
         </li>
         <li>
           <b>PostgreSQL 18</b>
@@ -572,6 +628,9 @@ export function Live({ reading }: { reading: Reading }) {
   const status = statusOf(reading);
   const latest = points.at(-1);
   const recent = latest && latest[0] < 45 ? latest : undefined;
+  const quiet =
+    recent && !offline && recent[5] === null ? (view.quiet ?? 0) : 0;
+  const lastMean = [...view.points].reverse().find((p) => p[5] !== null);
   const past = chosen === null ? undefined : points[chosen];
   const shown = past ?? recent;
   const tone = recent ? toneOf(recent[6]) : "unknown";
@@ -692,14 +751,33 @@ export function Live({ reading }: { reading: Reading }) {
               </div>
               <div className="stat">
                 <strong id={m.id}>
-                  {show(value, value != null && value >= 100 ? 0 : m.digits)}
+                  {show(
+                    value,
+                    value != null && value >= 100
+                      ? 0
+                      : m.id === "mean" && value != null && value < 0.1
+                        ? 3
+                        : m.digits,
+                  )}
                 </strong>{" "}
                 {m.unit}
                 <small>
-                  Peak{" "}
-                  {show(
-                    readings.length ? Math.max(...readings) : null,
-                    m.digits,
+                  {m.id === "mean" && quiet && !past ? (
+                    lastMean ? (
+                      <>
+                        Last {show(lastMean[5], 3)} ms · {lastMean[0]}s ago
+                      </>
+                    ) : (
+                      "No calls this interval"
+                    )
+                  ) : (
+                    <>
+                      Peak{" "}
+                      {show(
+                        readings.length ? Math.max(...readings) : null,
+                        m.digits,
+                      )}
+                    </>
                   )}
                 </small>
               </div>
@@ -708,7 +786,9 @@ export function Live({ reading }: { reading: Reading }) {
                 metric={m}
                 chosen={past ? chosen : null}
                 choose={choose}
-                empty={empty}
+                empty={
+                  m.id === "mean" && quiet ? "No completed statements" : empty
+                }
                 minutes={minutes}
               />
             </section>
@@ -756,8 +836,13 @@ export function Live({ reading }: { reading: Reading }) {
         </div>
       </details>
       <div className="pair">
-        <Ranking queries={offline || !recent ? [] : queries} />
-        {schedule && <Cycle schedule={schedule} />}
+        <Ranking quiet={quiet} queries={offline || !recent ? [] : queries} />
+        {schedule ? (
+          <Cycle schedule={schedule} />
+        ) : (
+          !offline &&
+          recent && <ActivityWindow points={points} minutes={minutes} />
+        )}
       </div>
       <Path view={view} recent={recent} />
       <p id="note">
