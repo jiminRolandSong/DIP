@@ -13,6 +13,9 @@ NAMES = ("baseline", "surge", "recovery", "latency", "contention", "idle")
 DEFAULT = (
     "baseline:8,surge:2,recovery:6,latency:2,recovery:6,contention:2,recovery:6,idle:8"
 )
+# The continuous demo. One disturbance each quarter of an hour and no idle phase,
+# so a restart of the load never looks like a surge.
+DEMO = "baseline:13,surge:2,recovery:13,latency:2,recovery:13,contention:2"
 
 
 @dataclass(frozen=True)

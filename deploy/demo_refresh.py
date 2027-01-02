@@ -94,6 +94,7 @@ def put(cli: str, service: str, name: str, value: str) -> None:
         [cli, "variable", "set", name, "--stdin", "--skip-deploys", *where(service)],
         input=value.encode(),
         capture_output=True,
+        check=False,
     )
     if done.returncode:
         raise SystemExit(
@@ -105,7 +106,9 @@ def put(cli: str, service: str, name: str, value: str) -> None:
 def receiver_expiry(cli: str) -> str:
     """Read one public certificate. The other values stay in this process."""
     done = subprocess.run(
-        [cli, "variable", "list", "--json", *where("dip-receiver")], capture_output=True
+        [cli, "variable", "list", "--json", *where("dip-receiver")],
+        capture_output=True,
+        check=False,
     )
     try:
         return expires(json.loads(done.stdout)["DIP_RECEIVER_CERT_PEM"])
@@ -123,6 +126,7 @@ def main() -> None:
     if subprocess.run(
         ["git", "merge-base", "--is-ancestor", args.commit, "origin/main"],
         capture_output=True,
+        check=False,
     ).returncode:
         raise SystemExit("That commit is not on main. Run: git fetch origin main")
     cli = shutil.which("railway")
@@ -176,7 +180,7 @@ def run(cli: str, hosted, commit: str, apply: bool) -> None:
             print("  would upload dip-cleanup")
             print("Preview only. Nothing was changed.")
             return
-        if subprocess.run([cli, "whoami"], capture_output=True).returncode:
+        if subprocess.run([cli, "whoami"], capture_output=True, check=False).returncode:
             raise SystemExit("Sign in first: railway login")
         print("Setting variables without restarting a service", flush=True)
         for service, items in values.items():
@@ -193,6 +197,7 @@ def run(cli: str, hosted, commit: str, apply: bool) -> None:
                 f"Cleanup {commit[:12]}",
             ],
             cwd=tmp,
+            check=False,
         ).returncode
     print(f"\nUpload exit code: {uploaded}")
     print(f"Target certificate ends:   {expires(cert)}")

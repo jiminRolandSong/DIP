@@ -634,8 +634,12 @@ export function Live({ reading }: { reading: Reading }) {
   const past = chosen === null ? undefined : points[chosen];
   const shown = past ?? recent;
   const tone = recent ? toneOf(recent[6]) : "unknown";
+  // A steady clock offset leaves the incident rules intact once a window is full.
+  const waiting =
+    view.clock === "unstable" ||
+    (view.clock === "relative" && recent?.[6] === null);
   const finding =
-    recent && !offline && view.clock
+    recent && !offline && waiting
       ? {
           title:
             view.clock === "relative"
@@ -643,7 +647,7 @@ export function Live({ reading }: { reading: Reading }) {
               : "Waiting for stable samples",
           why:
             view.clock === "relative"
-              ? "Incident analysis is paused while the database and Agent clocks differ."
+              ? "Incident analysis needs six steady minutes of samples."
               : "Rates and incident analysis are paused until sample timing is stable.",
           next: "",
         }

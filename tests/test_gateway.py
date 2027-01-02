@@ -9,6 +9,7 @@ import pytest
 from starlette.testclient import TestClient
 
 from dip import gateway
+from dip.schedule import DEMO, at, parse
 from dip.telemetry import HEARTBEAT, SAMPLES, Heartbeat, Sample
 
 HOST = "demo.up.railway.app"
@@ -559,13 +560,14 @@ def drift(i, offset=6, **changes):
 
 
 @pytest.mark.parametrize("offset", [6, -6, 30])
-def test_relative_rates_do_not_restore_incidents_or_change_strict_history(offset):
+def test_relative_rates_do_not_change_strict_history(offset):
     feed = feed_of([drift(i, offset) for i in range(25)])
     now = START + 362
     view = feed.snapshot(now)
     assert view["clock"] == "relative"
     assert view["points"][1][3] is None
-    assert all(p[3:] == [2.0, 0.0, 5.0, None] for p in view["points"][2:])
+    assert all(p[3:] == [2.0, 0.0, 5.0, None] for p in view["points"][2:-1])
+    assert view["points"][-1][3:] == [2.0, 0.0, 5.0, []]
     assert view["queries"][0][1:4] == [2.0, 10.0, 5.0]
     assert not view["incidents"]
     assert "clock" not in feed.snapshot(now + 45)
@@ -652,6 +654,99 @@ def test_quiet_is_verified_fresh_and_reversible():
     )
     assert "quiet" not in feed_of(samples).snapshot(now)
     assert "quiet" not in feed_of([samples[0], samples[3]]).snapshot(now)
+
+
+def disturbed(offsets, **last):
+    """Five calm minutes, then one with ten times the time per call and locks."""
+    samples, calls, us = [], 0, 0
+    for i, offset in enumerate(offsets):
+        calls += 30
+        us += 30 * (50_000 if i > 20 else 5_000)
+        group = {"group": EPOCH, "calls": calls, "execution_us": us}
+        sample = drift(i, offset)
+        queries = sample.queries.model_dump() | {
+            "groups": ({**group, "locks": 2 if i > 20 else 0},)
+        }
+        changes = last if i == len(offsets) - 1 else {}
+        samples.append(
+            counters(
+                START + i * 15,
+                i,
+                target_time=START + i * 15 + 1 + offset,
+                locks=2 if i > 20 else 0,
+                queries=queries,
+                **changes,
+            )
+        )
+    return samples
+
+
+STEADY = [
+    [7] * 25,
+    [-7] * 25,
+    [5] * 12 + [6] * 13,  # Crosses the shared limit inside one window.
+    [6, 7] * 12 + [8],  # Whole seconds of a nearly constant offset.
+]
+
+
+@pytest.mark.parametrize("offsets", STEADY)
+def test_steady_offset_gives_the_same_incident_as_aligned_clocks(offsets):
+    now = START + 362
+    strict = feed_of(disturbed([0] * 25)).snapshot(now)
+    skewed = feed_of(disturbed(offsets))
+    stored = [dict(r["payload"]) for r in skewed.rows.values()]
+    view = skewed.snapshot(now)
+    assert strict["incidents"][0][2] == "lock"
+    for key in ("incidents", "details"):
+        assert view[key] == strict[key]
+    assert [r["payload"] for r in skewed.rows.values()] == stored
+    assert [p["target_time"] - p["observed"] for p in stored] == offsets
+
+
+@pytest.mark.parametrize(
+    "samples",
+    [
+        disturbed([7] * 12 + [10] * 13),  # The database clock was stepped.
+        disturbed([*range(-4, 21)]),  # One clock runs faster.
+        disturbed([301] * 25),
+        disturbed([7] * 25, tick=START + 365.0),  # The Agent clock was stepped.
+        disturbed([7] * 25, restart=2 * 10**15),
+        disturbed([7] * 25, epoch=uuid4()),
+    ],
+)
+def test_unsteady_clocks_and_resets_give_no_incident(samples):
+    view = feed_of(samples).snapshot(START + 362)
+    assert view["points"][-1][6] is None and not view["incidents"]
+
+
+def test_demo_calendar_shows_each_disturbance_once_under_a_steady_offset():
+    phases = parse(DEMO)
+    cycle = sum(seconds for _, seconds in phases)
+    start = cycle * 650_000
+    # Finished calls in 15 s and microseconds per call, near the measured trial.
+    loads = {
+        "surge": (120, 4_000),
+        "latency": (30, 60_000),
+        "contention": (48, 900_000),
+    }
+    feed, calls, us = gateway.Feed(), 0, 0
+    sample_queries = counters(start, 0).queries.model_dump()
+    for i in range(2 * cycle // 15 + 4):
+        slot = start + i * 15
+        name = at(phases, slot - 8).name
+        count, cost = loads.get(name, (30, 4_000))
+        calls += count
+        us += count * cost
+        locks = 3 if name == "contention" else 0
+        group = {"group": EPOCH, "calls": calls, "execution_us": us, "locks": locks}
+        queries = sample_queries | {"groups": (group,)}
+        feed.record(
+            counters(
+                slot, i, target_time=slot + 8 + i % 2, locks=locks, queries=queries
+            )
+        )
+    found = [entry[3] for entry in reversed(feed.incidents)]
+    assert found == ["volume", "slower", "lock"] * 2
 
 
 def test_incidents_resume_only_after_clean_window():

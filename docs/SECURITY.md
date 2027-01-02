@@ -2,7 +2,7 @@
 
 [ADR 0044](adr/0044-private-assignment.md) · Require reviewed store and release assignments for the private hostname.
 
-[ADR 0043](adr/0043-demo-clock.md) · Only the public synthetic projection can recover local rates during clock divergence. Preserve strict incident and private checks.
+[ADR 0043](adr/0043-demo-clock.md) · Only the public synthetic projection can recover local rates during clock divergence. Preserve strict private checks. [ADR 0049](adr/0049-steady-clock-offset.md) lets its incident rules run under a steady offset.
 
 [ADR 0042](adr/0042-dipcloud-origins.md) · Keep the static homepage isolated. Only app.dipcloud.dev may serve as a Workspace host within the zone.
 

@@ -39,6 +39,9 @@ for seven days of the new installation.
   generator still requires a UTC end, so the service uses a distant one. The
   size limit, the read-only session and the kill switch remain.
 
+[ADR 0049](0049-steady-clock-offset.md) replaces light mode with a calendar of
+small planned incidents.
+
 ## Order
 
 1. Merge and review. Set secrets from a trusted computer without printing them.
