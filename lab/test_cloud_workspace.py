@@ -582,9 +582,10 @@ def test_offline_private_plan(monkeypatch, synthetic_ca):
     assert fallback == {"service": "http_status:404"}
     assert route["hostname"] == "app.dipcloud.dev"
     assert route["service"] == "https://dip-workspace.railway.internal:8443"
+    # cloudflared adds X-Forwarded-Host, which the Workspace refuses, when
+    # httpHostHeader is set. The original Host already passes unchanged.
     assert route["originRequest"] == {
         "originServerName": "dip-workspace.railway.internal",
-        "httpHostHeader": route["hostname"],
         "caPool": "/run/dip-trust/workspace-ca.pem",
         "noTLSVerify": False,
     }

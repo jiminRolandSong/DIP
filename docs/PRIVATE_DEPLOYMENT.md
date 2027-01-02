@@ -84,7 +84,9 @@ dedicated cloudflared configuration. Run the connector inside the same
 isolated private network. Include its resource usage in the budget.
 Keep the tunnel credential exclusively on the connector. The launcher writes
 the public Workspace CA to the indicated path. Apply the ingress section
-unchanged as the remotely managed configuration of a dedicated tunnel. Before exposing DNS, validate with
+unchanged as the remotely managed configuration of a dedicated tunnel. Do not
+set httpHostHeader: cloudflared then adds X-Forwarded-Host and the Workspace
+refuses every request with 403. Before exposing DNS, validate with
 `cloudflared tunnel --config /secure/config.yml ingress validate` and
 `cloudflared tunnel --config /secure/config.yml ingress rule https://app.dipcloud.dev/`.
 Check that the apex and unrelated hosts hit the final 404 rule.
