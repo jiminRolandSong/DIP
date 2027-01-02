@@ -15,6 +15,8 @@ with socket.create_server(("127.0.0.1", 443)), socket.create_server(("127.0.0.1"
     pass
 PYTHON
 fi
+# The live private store runs PostgreSQL 17, and so does its backup tool.
+if [[ ${1:-} == private ]]; then PG_MAJOR=${PG_MAJOR:-17}; fi
 tmp=$(mktemp -d)
 name=dip-managed-$(openssl rand -hex 8)
 cleanup() {
