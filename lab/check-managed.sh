@@ -92,7 +92,15 @@ if [[ ${DIP_RETENTION_TEST:-0} == 1 ]]; then
   docker exec "$name" mkdir /tmp/dip-retention
   tar -cf - deploy/demo_retention*.sql lab/demo_*.sql lab/check-demo-retention.sh |
     docker exec -i "$name" tar -xf - -C /tmp/dip-retention
+  .venv/bin/python -m deploy.demo_install 00000000-0000-4000-8000-00000000000{1,2,3} |
+    docker exec -i "$name" sh -c 'cat >/tmp/dip-retention/console.sql'
   docker exec "$name" bash /tmp/dip-retention/lab/check-demo-retention.sh
+  key=$(openssl rand -hex 32)
+  printf '%s' "$key" >"$tmp/dip_demo_cleanup"
+  .venv/bin/python -m deploy.hosted verifier <"$tmp/dip_demo_cleanup" |
+    sed "s/.*/ALTER ROLE dip_demo_cleanup LOGIN PASSWORD '&';/" |
+    docker exec -i "$name" psql -XqAt -v ON_ERROR_STOP=1 -U postgres -d postgres
+  .venv/bin/python -m lab.check_cleanup "$tmp" "${port##*:}"
   # Restore the synthetic archive with independent cluster roles and no network.
   docker run -d --network none --name "$name-restore" -e POSTGRES_USER=bootstrap \
     -e POSTGRES_PASSWORD="$(openssl rand -hex 32)" "postgres:${PG_MAJOR:-18}-bookworm" >/dev/null

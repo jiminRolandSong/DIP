@@ -49,11 +49,13 @@ IMAGES = {
         "dip/spool.py",
         "dip/telemetry.py",
     ),
+    "cleanup": ("Dockerfile.cleanup", *PYTHON, "dip/cleanup.py", "dip/config.py"),
 }
 SERVICES = {
     "target": "dip-demo-target",
     "workload": "dip-workload",
     "agent": "dip-agent",
+    "cleanup": "dip-cleanup",
 }
 # Names only. Values belong in the service, never in a file or a terminal log.
 VARIABLES = {
@@ -85,6 +87,14 @@ VARIABLES = {
         "OBSERVER_PASSWORD",
         "DIP_TARGET_CA_PEM",
         "RAILWAY_RUN_UID",
+    ),
+    "cleanup": (
+        "DIP_CLOUD",
+        "DIP_STORE_PROFILE",
+        "DIP_SUPABASE_REF",
+        "STORE_HOST",
+        "DIP_CA_PEM",
+        "DIP_DEMO_CLEANUP_PASSWORD",
     ),
 }
 

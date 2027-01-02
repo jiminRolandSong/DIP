@@ -504,3 +504,5 @@ lost connection, a changed password and a disposable database restart.
 See ADR 0027. No hosted updates, automatic downloads or real release keys.
 
 [Public demo activity](docs/DEMO_LIGHT.md) · Isolated read-only validation and clock diagnostics. Hosted rollout pending.
+
+[Continuous public demo](docs/adr/0047-continuous-demo.md) · Owner-approved fresh connection, scoped hourly cleanup and light load without a near end.

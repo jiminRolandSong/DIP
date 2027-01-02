@@ -63,7 +63,9 @@ def test_invalid_store(isolated, monkeypatch, key, value):
     assert os.environ["RECEIVER_PASSWORD"].strip() not in str(exc) or not value.strip()
 
 
-@pytest.mark.parametrize("role", ["migrator", "dip_maintenance", "workspace"])
+@pytest.mark.parametrize(
+    "role", ["migrator", "dip_maintenance", "dip_demo_cleanup", "workspace"]
+)
 def test_separate_credentials(isolated, monkeypatch, role):
     with pytest.raises(ValueError):
         managed_store(role)
