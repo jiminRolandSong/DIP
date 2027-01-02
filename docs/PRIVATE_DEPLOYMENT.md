@@ -103,8 +103,9 @@ It reads the remaining values in memory to tell them apart and prints names only
 
 ## Pinned release and branch
 
-All three services run snapshot `ce67f15` of branch
-`claude/project-thread-hdvfpg`. Do not delete that branch, also after the pull
+All three services run snapshot `e0bd559` of branch
+`claude/project-thread-hdvfpg`, main `094a72c` without the root railway.toml.
+The previous release is `ce67f15`. Do not delete that branch, also after the pull
 request is merged, and do not force-push it. A squash merge does not carry the
 snapshot into main, so Railway could no longer build it again. Before removing
 the branch, pin all three services to a newer snapshot on another kept branch
