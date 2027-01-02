@@ -1,5 +1,7 @@
 # Session handoff
 
+[Continuous public demo](adr/0047-continuous-demo.md) · The owner approved a fresh synthetic connection with scoped hourly cleanup. Hosted steps follow the merge.
+
 [Private staging deployment rehearsal](PRIVATE_DEPLOYMENT.md) · Offline service and tunnel templates only. Provisioning remains on hold.
 
 [M29.18 and M29.19](M29_18_19.md) · Private deployment, Windows GUI acceptance and signing remain pending.

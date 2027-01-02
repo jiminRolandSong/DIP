@@ -1,5 +1,8 @@
 # 0023 · Seven-day retention for one new synthetic installation
 
+[ADR 0047](0047-continuous-demo.md) allows one hosted use for the synthetic
+public demo and one reviewer there.
+
 Local validation only. Never schedule global prune or the cross-organization
 evaluator for this purpose. See [ADR 0025](0025-demo-counter-pairs.md) for the corrected counter scope.
 
