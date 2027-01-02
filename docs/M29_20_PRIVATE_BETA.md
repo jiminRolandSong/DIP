@@ -23,6 +23,15 @@ identifiers stay outside Git.
 Independent Railway project, staging environment, Singapore, one replica each.
 Commits are pinned. Two later pushes to the branch started no deployment.
 
+## Update, January 3, 2027, 02:23 KST
+
+All three services were redeployed from snapshot `e0bd559`, main `094a72c`
+without the root railway.toml. This adds the PostgreSQL setup SQL from
+[ADR 0048](adr/0048-ordinary-databases.md) to the Workspace. There was no
+migration. Every service started with its sealed values, and the public checks
+below passed again. The setup SQL page needs a signed-in owner, so it is
+verified in CI only. Roll back by pinning `ce67f15`.
+
 ## Verified on the live service
 
 | Check | Result |
@@ -82,8 +91,8 @@ the production service, so none was set.
 1. Delete the app DNS record. The site disappears and no data changes.
 2. Remove the dip-tunnel deployment. Nothing else can reach the Workspace.
 3. Run `deploy.private_setup lock` to disable all database logins.
-4. For a bad release, pin the previous snapshot or roll back in Railway. Only
-   one working release exists today.
+4. For a bad release, pin the previous snapshot or roll back in Railway. The
+   previous release is `ce67f15`.
 
 Do not delete the store. Keep the release branch while services pin its commit.
 
@@ -95,14 +104,13 @@ Do not delete the store. Keep the release branch while services pin its commit.
 - The in-app login limit is shared by all visitors, 20 attempts a minute.
 - Five secrets are sealed, checked by name only: RECEIVER_PASSWORD,
   DIP_RECEIVER_KEY_PEM, WORKSPACE_PASSWORD, DIP_WORKSPACE_KEY_PEM and TUNNEL_TOKEN.
-  Sealing started no deployment, so a start with sealed values is not verified.
 - The console was used once, before its failure handling and target checks were
   strengthened in review. The new version has run against the lab store and a
   simulated CLI, not yet against the real Railway CLI.
 
 ## M29.20.6 readiness
 
-Infrastructure is ready. Before the first signup: merge PR 84, take a manual
+Infrastructure is ready. Before the first signup: take a manual
 pg_dump from a trusted PC and restore it in isolation, then issue one owner code
 with `deploy.private_setup invite`. The placeholder code is unusable and
 expires on January 4, 2027, 01:06 KST.
