@@ -64,9 +64,17 @@ against the real images and a disposable PostgreSQL in
 restore passed on a synthetic PostgreSQL 17 store. None of these ran on the
 live store, because signup is closed.
 
+## Live backup
+
+The owner ran `deploy.private_backup create` on a Windows PC on January 3, 2027,
+02:48 KST (commit `3a5e413`). The console reported the restored copy identical:
+13 tables, 29 functions, and only the schema version and the placeholder
+invitation as rows. One encrypted file exists on that PC. This proves the
+procedure and the schema, not the recovery of real user data. Repeat it after
+the first signup.
+
 ## Not verified
 
-- A backup or restore of the live store. The Supabase free plan has no automatic backups.
 - Live signup, live tenant isolation and a real Agent delivery.
 - The public certificate chain and TLS 1.0/1.1 refusal from an ordinary network.
   The test host sits behind a TLS-inspecting proxy.
@@ -110,9 +118,8 @@ Do not delete the store. Keep the release branch while services pin its commit.
 
 ## M29.20.6 readiness
 
-Infrastructure is ready. Before the first signup: take a manual
-pg_dump from a trusted PC and restore it in isolation, then issue one owner code
-with `deploy.private_setup invite`. The placeholder code is unusable and
+Infrastructure is ready and the live backup was restored in isolation. Before
+the first signup, issue one owner code with `deploy.private_setup invite`. The placeholder code is unusable and
 expires on January 4, 2027, 01:06 KST.
 
 Before M30: first signup, two-tenant isolation on the live store, Windows 11
